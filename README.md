@@ -248,6 +248,31 @@ For detailed architectural and API specifications, refer to the documentation in
 
 ---
 
+## 📜 Publications, Patents & Lab Research
+
+This project is developed under the guidance of **Dr. Ramani G**, Department of CSE / AIML, **AMC Engineering College, Bengaluru**.
+
+### 1. Indian Patent
+- **Title**: *A System and Method for Deterministic Self-Healing and Fault-Tolerant Task Orchestration in Autonomous Multi-Agent Desktop Automation*
+- **Application Number**: `202641126132 A`
+- **Official Gazette**: The Patent Office Journal No. 44/2026 (Published 30/10/2026)
+- **Inventors**: Kaushal K, Akshitha V G, CG Kruthin Shanmuk Yadav, Dhanyashree G V, Dr. Ramani G
+
+### 2. Conference Paper (Accepted)
+- **Title**: *Phoenix: Deterministic Self-Healing and Fault Tolerance for Autonomous Desktop Automation*
+- **Conference**: **NQComp 2027**, Manipal Institute of Technology, Manipal
+- **Status**: Accepted for Presentation & Publication
+
+### 3. Affiliated / Lab Journal Paper
+- **Title**: *VisionX: A Decoupled, Intent-Routed Architecture for Conversational Analysis of Live Multi-Camera Video*
+- **Authors**: Benny Daniel Paul, Chinmayi S, Ankitha H R, Abhinav Tiwari, Dr. Ramani G (AMC Engineering College, Bengaluru)
+- **Journal**: **International Research Journal of Multidisciplinary Technovation (IRJMT)**
+- **Status**: Manuscript ready; about to be submitted to IRJMT
+
+For complete publication records and abstracts, see [research/PUBLICATIONS.md](research/PUBLICATIONS.md).
+
+---
+
 ## 📄 License
 
 Internal Project Repository — Proprietary / All Rights Reserved.
