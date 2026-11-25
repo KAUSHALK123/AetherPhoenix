@@ -258,12 +258,19 @@ This project is developed under the guidance of **Dr. Ramani G**, Department of 
 - **Official Gazette**: The Patent Office Journal No. 44/2026 (Published 30/10/2026)
 - **Inventors**: Kaushal K, Akshitha V G, CG Kruthin Shanmuk Yadav, Dhanyashree G V, Dr. Ramani G
 
-### 2. Conference Paper (Accepted)
+### 2. Journal Publication (Manuscript Ready)
+- **Title**: *Phoenix: Deterministic Self-Healing and Fault Tolerance for Autonomous Desktop Automation*
+- **Authors**: Kaushal K, Akshitha V G, CG Kruthin Shanmuk Yadav, Dhanyashree G V, Dr. Ramani G (AMC Engineering College, Bengaluru)
+- **Journal**: **International Research Journal of Multidisciplinary Technovation (IRJMT)**
+- **Status**: Manuscript ready; about to be submitted to IRJMT
+- **Faculty Guide**: Dr. Ramani G (AMC Engineering College, Bengaluru)
+
+### 3. Conference Paper (Accepted)
 - **Title**: *Phoenix: Deterministic Self-Healing and Fault Tolerance for Autonomous Desktop Automation*
 - **Conference**: **NQComp 2027**, Manipal Institute of Technology, Manipal
 - **Status**: Accepted for Presentation & Publication
 
-### 3. Affiliated / Lab Journal Paper
+### 4. Affiliated / Lab Journal Paper
 - **Title**: *VisionX: A Decoupled, Intent-Routed Architecture for Conversational Analysis of Live Multi-Camera Video*
 - **Authors**: Benny Daniel Paul, Chinmayi S, Ankitha H R, Abhinav Tiwari, Dr. Ramani G (AMC Engineering College, Bengaluru)
 - **Journal**: **International Research Journal of Multidisciplinary Technovation (IRJMT)**

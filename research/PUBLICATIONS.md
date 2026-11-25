@@ -8,9 +8,10 @@ This registry tracks patents, accepted papers, and submitted journal manuscripts
 
 | Index | Title | Authors | Venue / Outlet | Status | Identifier / Ref |
 | :---: | :--- | :--- | :--- | :---: | :--- |
-| **01** | **Phoenix: Deterministic Self-Healing and Fault Tolerance for Autonomous Desktop Automation** | Kaushal K, Akshitha V G, CG Kruthin Shanmuk Yadav, Dhanyashree G V, Dr. Ramani G | **NQComp 2027** (Manipal Institute of Technology) | **Accepted** | Conf. Paper (NQComp-2027) |
-| **02** | **A System and Method for Deterministic Self-Healing and Fault-Tolerant Task Orchestration in Autonomous Multi-Agent Desktop Automation** | Kaushal K, Akshitha V G, CG Kruthin Shanmuk Yadav, Dhanyashree G V, Dr. Ramani G | **Indian Patent Office** | **Published** | Patent App: `202641126132 A` (Journal 44/2026) |
-| **03** | **VisionX: A Decoupled, Intent-Routed Architecture for Conversational Analysis of Live Multi-Camera Video** | Benny Daniel Paul, Chinmayi S, Ankitha H R, Abhinav Tiwari, Dr. Ramani G | **International Research Journal of Multidisciplinary Technovation (IRJMT)** | **Manuscript Ready** | *About to be submitted to IRJMT* |
+| **01** | **Phoenix: Deterministic Self-Healing and Fault Tolerance for Autonomous Desktop Automation** | Kaushal K, Akshitha V G, CG Kruthin Shanmuk Yadav, Dhanyashree G V, Dr. Ramani G | **International Research Journal of Multidisciplinary Technovation (IRJMT)** | **Manuscript Ready** | *About to be submitted to IRJMT* |
+| **02** | **Phoenix: Deterministic Self-Healing and Fault Tolerance for Autonomous Desktop Automation** | Kaushal K, Akshitha V G, CG Kruthin Shanmuk Yadav, Dhanyashree G V, Dr. Ramani G | **NQComp 2027** (Manipal Institute of Technology) | **Accepted** | Conf. Paper (NQComp-2027) |
+| **03** | **A System and Method for Deterministic Self-Healing and Fault-Tolerant Task Orchestration in Autonomous Multi-Agent Desktop Automation** | Kaushal K, Akshitha V G, CG Kruthin Shanmuk Yadav, Dhanyashree G V, Dr. Ramani G | **Indian Patent Office** | **Published** | Patent App: `202641126132 A` (Journal 44/2026) |
+| **04** | **VisionX: A Decoupled, Intent-Routed Architecture for Conversational Analysis of Live Multi-Camera Video** | Benny Daniel Paul, Chinmayi S, Ankitha H R, Abhinav Tiwari, Dr. Ramani G | **International Research Journal of Multidisciplinary Technovation (IRJMT)** | **Manuscript Ready** | *About to be submitted to IRJMT* |
 
 ---
 
