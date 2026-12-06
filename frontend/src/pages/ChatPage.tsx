@@ -12,6 +12,7 @@ import { DesktopAppPopcard } from '../components/chat/DesktopAppPopcard';
 import { BrowserPopcard } from '../components/chat/BrowserPopcard';
 import { HumanHandoffCard } from '../components/chat/HumanHandoffCard';
 import { ResearchPopcard } from '../components/chat/ResearchPopcard';
+import { LiveBrowserPanel } from '../components/browser/LiveBrowserPanel';
 
 export const ChatPage: React.FC = () => {
   const messages = useChatStore((state) => state.messages);
@@ -24,12 +25,17 @@ export const ChatPage: React.FC = () => {
 
   const [inputVal, setInputVal] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [liveBrowserManual, setLiveBrowserManual] = useState<boolean | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const chatContainerRef = useRef<HTMLDivElement | null>(null);
 
   // Active terminal or tool output payload for right side inspector panel
   const latestTerminalData = [...messages].reverse().find((m) => m.terminalOutputData)?.terminalOutputData;
+  const hasBrowserActivity = messages.some(
+    (m) => m.browserData || m.planData?.tasks?.some((t) => t.category === 'BROWSER'),
+  );
+  const showLiveBrowser = liveBrowserManual !== null ? liveBrowserManual : hasBrowserActivity;
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -69,12 +75,20 @@ export const ChatPage: React.FC = () => {
         backgroundPosition: 'center',
       }}
     >
-      {/* Split View Container: Left Chat + Right Live Tool Output Inspector Panel */}
-      <div className="flex-1 flex w-full overflow-hidden z-10 pt-16">
-        {/* Left Column: Chat Conversation Stream */}
+      {/* Split View Container: Optional Left Live Browser Screen + Right Chat Side-by-Side */}
+      <div className="flex-1 flex w-full overflow-hidden z-10 pt-16 px-4 gap-4">
+        {showLiveBrowser && (
+          <div className="hidden lg:flex flex-col w-[60%] pb-4 h-[calc(100vh-8.5rem)] shrink-0">
+            <LiveBrowserPanel onClose={() => setLiveBrowserManual(false)} />
+          </div>
+        )}
+
+        {/* Chat Conversation Stream (right side when Live Browser is open) */}
         <div
           ref={chatContainerRef}
-          className="flex-1 overflow-y-auto w-full px-4 sm:px-6 md:px-8 pb-6 space-y-6 max-w-4xl mx-auto no-scrollbar"
+          className={`flex-1 overflow-y-auto w-full px-2 sm:px-4 pb-6 space-y-6 ${
+            showLiveBrowser ? 'max-w-xl' : 'max-w-4xl mx-auto'
+          } no-scrollbar`}
         >
           {messages.length === 0 ? (
             /* Empty State / Copilot Stitch View */
@@ -339,7 +353,16 @@ export const ChatPage: React.FC = () => {
             </button>
           </div>
           <div className="flex items-center justify-between text-[11px] text-slate-400 px-2 font-mono drop-shadow">
-            <span>Powered by AetherPhoenix Agent Engine</span>
+            <div className="flex items-center gap-3">
+              <span>Powered by AetherPhoenix Agent Engine</span>
+              <button
+                type="button"
+                onClick={() => setLiveBrowserManual(!showLiveBrowser)}
+                className="px-2 py-0.5 rounded-full bg-slate-800/80 hover:bg-slate-700 text-sky-300 border border-slate-700 cursor-pointer"
+              >
+                {showLiveBrowser ? 'Hide Live Browser' : 'Show Live Browser'}
+              </button>
+            </div>
             <span>Enter to Send</span>
           </div>
         </div>

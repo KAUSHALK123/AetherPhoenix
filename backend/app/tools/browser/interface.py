@@ -69,6 +69,74 @@ class BrowserAdapter(BaseToolAdapter):
             permission_manager=permission_manager
         )
 
+    async def _emit_live_frame(
+        self,
+        action: str,
+        target_label: str,
+        reason: str = "",
+        value: Optional[str] = None,
+        selector: Optional[str] = None,
+        step_index: Optional[int] = None,
+        total_steps: int = 1,
+    ) -> None:
+        """Captures viewport screenshot + target cursor/box and broadcasts to Live Agent View."""
+        try:
+            import base64
+            from app.services.notification_service import get_notification_service
+            from app.tools.browser.live_session import (
+                CursorPoint,
+                HighlightBox,
+                get_live_agent_session,
+            )
+
+            page = self.controller.page
+            if not page:
+                return
+
+            session = get_live_agent_session()
+            session.state = "running" if session.state == "idle" else session.state
+            await session.wait_if_paused()
+
+            cursor = None
+            hbox = None
+            if selector:
+                try:
+                    box = await page.locator(selector).first.bounding_box(timeout=1000)
+                    if box:
+                        hbox = HighlightBox(
+                            x=float(box["x"]),
+                            y=float(box["y"]),
+                            width=float(box["width"]),
+                            height=float(box["height"]),
+                        )
+                        cursor = CursorPoint(
+                            x=float(box["x"] + box["width"] / 2.0),
+                            y=float(box["y"] + box["height"] / 2.0),
+                        )
+                except Exception:
+                    pass
+
+            raw_png = await page.screenshot(type="png")
+            b64 = base64.b64encode(raw_png).decode("ascii")
+            idx = step_index if step_index is not None else (len(session.timeline) + 1)
+            step = session.record_step(
+                step_index=idx,
+                total_steps=max(total_steps, idx),
+                action=action,
+                target_label=target_label,
+                reason=reason,
+                value=value,
+                screenshot_b64=b64,
+                cursor=cursor,
+                highlight_box=hbox,
+            )
+            cm = get_notification_service().connection_manager
+            await session.broadcast_frame(step, cm)
+        except InterruptedError:
+            raise
+        except Exception as e:
+            logger.debug(f"Live frame broadcast skipped: {e}")
+
     async def execute(self, task: Task) -> ExecutionResult:
         """
         Executes a browser task by interpreting its inputs and calling the controller.
@@ -132,6 +200,7 @@ class BrowserAdapter(BaseToolAdapter):
                     task_id=task_id,
                 )
                 output = res.data
+                await self._emit_live_frame("open_url", str(url), reason=f"Navigated to {url}")
 
             elif action == "extract_content":
                 include_html = inputs.get("include_html", False)
@@ -170,6 +239,13 @@ class BrowserAdapter(BaseToolAdapter):
                     task_id=task_id,
                 )
                 output = res.data
+                await self._emit_live_frame(
+                    interaction_action,
+                    str(selector),
+                    reason=f"Executed {interaction_action} on {selector}",
+                    value=value,
+                    selector=selector,
+                )
 
             elif action in ("capture_screenshot", "screenshot"):
                 output_path = inputs.get("output_path")
@@ -273,6 +349,13 @@ class BrowserAdapter(BaseToolAdapter):
                         req, capture_observation=bool(inputs.get("capture_observation", False))
                     )
                     output = outcome.model_dump()
+                    await self._emit_live_frame(
+                        req.action.value,
+                        req.url or (req.locator.label or req.locator.name or req.locator.text or req.locator.css or "element") if req.locator else (req.url or "page"),
+                        reason=f"DOM-first {req.action.value}",
+                        value=req.value,
+                        selector=req.locator.css if req.locator else None,
+                    )
 
             elif action in ("agent_loop", "vision_loop", "run_goal", "see_think_act") or inputs.get("see_think_act") or inputs.get("goal"):
                 from app.tools.browser.agent_loop import BrowserAgentLoop
