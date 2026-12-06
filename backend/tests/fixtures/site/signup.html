@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Fixture Signup</title></head>
+<body>
+  <h1>Create Account</h1>
+  <form id="signup-form" onsubmit="event.preventDefault(); const name=document.getElementById('fullname').value.trim(); const terms=document.getElementById('terms').checked; const err=document.getElementById('err'); const ok=document.getElementById('ok'); if(!name){err.textContent='Full name is required'; ok.textContent=''; return;} if(!terms){err.textContent='You must accept terms'; ok.textContent=''; return;} err.textContent=''; ok.textContent='Account created for ' + name + ' (' + document.getElementById('role').value + ')';">
+    <label for="fullname">Full Name</label>
+    <input id="fullname" type="text" placeholder="Jane Doe" />
+    <label for="role">Role</label>
+    <select id="role">
+      <option value="developer">Developer</option>
+      <option value="researcher">Researcher</option>
+    </select>
+    <label><input type="radio" name="plan" value="free" checked /> Free</label>
+    <label><input type="radio" name="plan" value="pro" /> Pro</label>
+    <label><input id="terms" type="checkbox" /> Accept Terms</label>
+    <button type="submit">Register</button>
+  </form>
+  <p id="err" role="alert"></p>
+  <p id="ok"></p>
+</body>
+</html>

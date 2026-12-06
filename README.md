@@ -10,7 +10,7 @@
 | :--- | :---: | :--- |
 | **Multi-Agent Architecture** | ✅ Implemented | Planner, Worker, Supervisor, and Healing agents integrated via Pipeline Orchestrator. |
 | **Planner & Goal Engine** | ✅ Implemented | Goal parsing, clarification engine, DAG task decomposition, risk analysis, and priority ranking. |
-| **Worker Execution Engine** | ✅ Implemented | Capability Registry & Tool Adapters (Browser, Desktop, File System, OCR, PDF/PPTX Export, Web Research, PowerShell). |
+| **Worker Execution Engine** | ✅ Implemented | Capability Registry & Tool Adapters (Browser, Desktop, File System, OCR, PDF/PPTX Export, Web Research, PowerShell). Typed DOM-first browser actions behind `DOM_BROWSER_ENABLED` (default `False`). |
 | **Supervisor Agent** | ✅ Implemented | Step validation, outcome quality checks, and real-time failure detection. |
 | **Self-Healing Loop** | ✅ Implemented | Root cause analysis, error classification, dynamic retry strategy, and recovery plan execution. |
 | **Permission System & Safe Mode** | ✅ Implemented | Fine-grained permission approvals, safe execution policies, URL scheme validation, and restricted hotkey enforcement. |
@@ -20,6 +20,29 @@
 | **Browser Extension Integration** | 🟡 Partially Implemented | WebSocket bridge and API contract established; live store extension installation pending. |
 | **Distributed Multi-Worker Execution** | 🔮 Planned | Scaling execution across multiple remote worker nodes (Version 2.0). |
 | **Plugin Marketplace** | 🔮 Planned | Community plugin distribution ecosystem (Version 2.0). |
+
+---
+
+## 🌐 Live Browser Automation: What Works & What Does Not (Measured)
+
+All new browser, vision, live-view, memory, and state-safety features are gated behind feature flags in `backend/app/core/config.py` that default to **`False`**:
+- `DOM_BROWSER_ENABLED=false`
+- `VISION_CONTROL_ENABLED=false`
+- `LIVE_AGENT_VIEW_ENABLED=false`
+- `MEMORY_ASSISTED_HEALING_ENABLED=false`
+- `VERIFY_BEFORE_RETRY_ENABLED=false`
+
+| Capability | Status | Measured Result / Evidence |
+| :--- | :---: | :--- |
+| **Typed DOM-First Browser Actions** | ✅ Works | **20/20 (100.0%)** across all 8 local fixture tasks (`login`, `signup_validation`, `wizard`, `upload`, `overlays_delayed`, `iframe`, `slow_endpoint`, `tabs_keys_observe`) in `tests/tools/test_phase1_dom_acceptance.py` |
+| **Path-With-Spaces Decomposer Fix** | ✅ Works | **3/3** unit tests passing in `tests/planner/test_decomposer_paths.py` |
+| **Vision & Mouse/Keyboard Fallback** | ✅ Works | **20/20 (100.0%)** across all 4 broken-DOM-locator fixture tasks (`broken_login`, `broken_signup`, `broken_wizard`, `broken_overlays`) with sensitive-field screenshot redaction in `tests/tools/test_phase2_vision_acceptance.py` |
+| **Live Agent View & Safe UI Timeout** | ✅ Works | **4/4** backend tests (`tests/tools/test_phase3_live_agent.py`) + **1/1** frontend test (`LiveAgentPage.test.tsx`) + Vite build passing |
+| **4-Type Local Memory & PII Blocklist** | ✅ Works | **4/4** tests passing (`tests/memory/test_phase4_agent_memory.py`); blocks passwords, OTP, CVV, card, Aadhaar, PAN, bank accounts |
+| **Verify-Before-Retry Order Safety** | ✅ Works | **25/25 completions, 0 duplicates, 0 lost orders** (`phoenix_with_guard`) vs **75 duplicates** (`naive_retry` / `phoenix_without_guard`) and **25 lost** (`fail_fast`) in `tests/tools/test_phase5_order_safety.py` |
+| **5 Scripted Fixture Demos** | ✅ Works | **1/1** end-to-end demo suite passing (`tests/tools/test_phase6_demos.py`) |
+| **FAISS Vector Index / Tesseract OCR** | 🟡 Fallback | `faiss` and `tesseract` are not installed in this environment; `AgentMemoryStore` uses `numpy` cosine similarity and `VisionClient` falls back cleanly |
+| **Generic Unqualified Form Planner** | 🔴 Limited | Plain `"fill this registration form"` without a URL still triggers clarification in `PlannerAgent` (`DIAGNOSIS.md`); live open-web CAPTCHA bypass is intentionally unsupported (handed to user via Takeover mode) |
 
 ---
 
@@ -82,6 +105,38 @@ npm run dev
 ```
 
 > **Frontend Application**: Open [http://localhost:5173](http://localhost:5173) in your web browser.
+
+---
+
+### 4. Multimodal Vision Model Setup (Free Tier & Local)
+
+AetherPhoenix integrates a unified vision client (`app.llm.vision_client`) with a provider switch between Google Gemini (Free Tier) and Ollama (Local Models):
+
+#### Option A: Google Gemini Free Tier (Recommended Default)
+1. Get a free API key from [Google AI Studio](https://aistudio.google.com/).
+2. Set the environment variable in your `backend/.env` file:
+```env
+VISION_PROVIDER=gemini
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_VISION_MODEL=gemini-2.5-flash
+```
+
+#### Option B: Local Vision Model via Ollama
+1. Install [Ollama](https://ollama.ai/) and pull a vision-capable model:
+```bash
+ollama run qwen2.5-vl
+# or
+ollama run llama3.2-vision
+```
+2. Configure your `backend/.env`:
+```env
+VISION_PROVIDER=ollama
+OLLAMA_HOST=http://localhost:11434
+OLLAMA_VISION_MODEL=qwen2.5-vl
+```
+
+> [!NOTE]
+> If vision API calls encounter rate limits (HTTP 429), exponential backoff is automatically applied. If the call cannot complete, the system automatically falls back to local Tesseract OCR text extraction. API keys are never logged.
 
 ---
 
@@ -213,6 +268,38 @@ For detailed architectural and API specifications, refer to the documentation in
 - [Technology Stack](file:///c:/Users/dhany/majorproject/AetherPhoenix/docs/TECH_STACK.md)
 - [Product Requirements (PRD)](file:///c:/Users/dhany/majorproject/AetherPhoenix/docs/PRD.md)
 - [Development Guide](file:///c:/Users/dhany/majorproject/AetherPhoenix/docs/IMPLEMENTATION/DEV_GUIDE.md)
+
+---
+
+## 📜 Publications, Patents & Lab Research
+
+This project is developed under the guidance of **Dr. Ramani G**, Department of CSE / AIML, **AMC Engineering College, Bengaluru**.
+
+### 1. Indian Patent
+- **Title**: *A System and Method for Deterministic Self-Healing and Fault-Tolerant Task Orchestration in Autonomous Multi-Agent Desktop Automation*
+- **Application Number**: `202641126132 A`
+- **Official Gazette**: The Patent Office Journal No. 44/2026 (Published 30/10/2026)
+- **Inventors**: Kaushal K, Akshitha V G, CG Kruthin Shanmuk Yadav, Dhanyashree G V, Dr. Ramani G
+
+### 2. Journal Publication (Manuscript Ready)
+- **Title**: *Phoenix: Deterministic Self-Healing and Fault Tolerance for Autonomous Desktop Automation*
+- **Authors**: Kaushal K, Akshitha V G, CG Kruthin Shanmuk Yadav, Dhanyashree G V, Dr. Ramani G (AMC Engineering College, Bengaluru)
+- **Journal**: **International Research Journal of Multidisciplinary Technovation (IRJMT)**
+- **Status**: Manuscript ready; about to be submitted to IRJMT
+- **Faculty Guide**: Dr. Ramani G (AMC Engineering College, Bengaluru)
+
+### 3. Conference Paper (Accepted)
+- **Title**: *Phoenix: Deterministic Self-Healing and Fault Tolerance for Autonomous Desktop Automation*
+- **Conference**: **NQComp 2027**, Manipal Institute of Technology, Manipal
+- **Status**: Accepted for Presentation & Publication
+
+### 4. Affiliated / Lab Journal Paper
+- **Title**: *VisionX: A Decoupled, Intent-Routed Architecture for Conversational Analysis of Live Multi-Camera Video*
+- **Authors**: Benny Daniel Paul, Chinmayi S, Ankitha H R, Abhinav Tiwari, Dr. Ramani G (AMC Engineering College, Bengaluru)
+- **Journal**: **International Research Journal of Multidisciplinary Technovation (IRJMT)**
+- **Status**: Manuscript ready; about to be submitted to IRJMT
+
+For complete publication records and abstracts, see [research/PUBLICATIONS.md](research/PUBLICATIONS.md).
 
 ---
 

@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>YouTube Topic Fixture</title></head>
+<body>
+  <header>
+    <input id="search" type="text" placeholder="Search" aria-label="Search" />
+    <button type="button" onclick="const q=document.getElementById('search').value.trim(); document.getElementById('results').style.display='block'; document.getElementById('vid-title').textContent='Intro to ' + (q || 'topic');">Search</button>
+  </header>
+  <main id="results" style="display:none;">
+    <a id="vid-title" href="#watch" onclick="event.preventDefault(); document.getElementById('player').textContent='Playing: ' + this.textContent;">Intro to topic</a>
+    <p id="player"></p>
+  </main>
+</body>
+</html>

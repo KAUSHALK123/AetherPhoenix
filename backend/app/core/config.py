@@ -93,6 +93,28 @@ class RuntimeSettings(BaseSettings):
         description="Base directory for permitted filesystem operations",
     )
 
+    # Phase 1+ Feature Flags (default OFF to preserve frozen paper behavior)
+    DOM_BROWSER_ENABLED: bool = Field(
+        default=False,
+        description="Enable typed DOM-first browser automation actions",
+    )
+    VISION_CONTROL_ENABLED: bool = Field(
+        default=False,
+        description="Enable vision and mouse/keyboard fallback control when DOM fails",
+    )
+    LIVE_AGENT_VIEW_ENABLED: bool = Field(
+        default=False,
+        description="Enable live browser frame streaming and interactive dashboard controls",
+    )
+    MEMORY_ASSISTED_HEALING_ENABLED: bool = Field(
+        default=False,
+        description="Enable memory-assisted healing hints (never overrides PermissionManager)",
+    )
+    VERIFY_BEFORE_RETRY_ENABLED: bool = Field(
+        default=False,
+        description="Enable verify-before-retry postcondition check on state-changing timeouts",
+    )
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

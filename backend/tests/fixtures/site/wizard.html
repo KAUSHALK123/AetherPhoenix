@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Multi-Step Wizard</title></head>
+<body>
+  <h1>Onboarding Wizard</h1>
+  <div id="step1">
+    <label for="org">Organization</label>
+    <input id="org" type="text" placeholder="Acme Lab" />
+    <button type="button" onclick="document.getElementById('step1').style.display='none'; document.getElementById('step2').style.display='block';">Next Step</button>
+  </div>
+  <div id="step2" style="display:none;">
+    <label for="env">Environment</label>
+    <select id="env"><option value="local">Local</option><option value="staging">Staging</option></select>
+    <button type="button" onclick="document.getElementById('step2').style.display='none'; document.getElementById('step3').style.display='block'; document.getElementById('summary').textContent='Wizard Complete: ' + document.getElementById('org').value + ' / ' + document.getElementById('env').value;">Finish</button>
+  </div>
+  <div id="step3" style="display:none;">
+    <p id="summary"></p>
+  </div>
+</body>
+</html>

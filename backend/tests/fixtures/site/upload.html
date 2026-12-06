@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>File Upload</title></head>
+<body>
+  <h1>Upload Document</h1>
+  <label for="docfile">Select File</label>
+  <input id="docfile" type="file" onchange="document.getElementById('fileinfo').textContent='Selected: ' + (this.files[0] ? this.files[0].name : 'none');" />
+  <button type="button" onclick="document.getElementById('uploadstatus').textContent = document.getElementById('docfile').files.length ? 'Uploaded: ' + document.getElementById('docfile').files[0].name : 'No file selected';">Upload Now</button>
+  <p id="fileinfo"></p>
+  <p id="uploadstatus"></p>
+</body>
+</html>
