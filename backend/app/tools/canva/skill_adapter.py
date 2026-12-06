@@ -5,10 +5,8 @@ Handles skill routing, CRITICAL risk policy gating, screenshot/OCR verification 
 and returns structured ExecutionResult contracts.
 """
 
-import logging
 import time
 from typing import Any, Dict, Optional
-from uuid import UUID
 
 from shared.contracts.execution import ExecutionMetrics, ExecutionResult, TaskError
 from shared.contracts.task import Task
@@ -23,7 +21,7 @@ from app.services.artifact_storage import (
 from app.tools.adapter import BaseToolAdapter
 from app.tools.browser.controller import BrowserController
 from app.tools.canva.controller import CanvaBrowserController
-from app.tools.canva.skills import CRITICAL_SKILLS, CanvaSkills
+from app.tools.canva.skills import CanvaSkills
 from app.tools.ocr.engine import OCREngine
 
 logger = get_logger(__name__)
@@ -94,13 +92,26 @@ class CanvaSkillAdapter(BaseToolAdapter):
                 skill_action = "add_slide"
             elif "upload" in lower_name or "image" in lower_name:
                 skill_action = "upload_image"
-            elif "color" in lower_name or "theme" in lower_name or "palette" in lower_name:
+            elif (
+                "color" in lower_name
+                or "theme" in lower_name
+                or "palette" in lower_name
+            ):
                 skill_action = "apply_brand_colors"
             elif "template" in lower_name:
                 skill_action = "pick_template"
-            elif "text" in lower_name or "content" in lower_name or "heading" in lower_name:
+            elif (
+                "text" in lower_name
+                or "content" in lower_name
+                or "heading" in lower_name
+            ):
                 skill_action = "edit_text"
-            elif "create" in lower_name or "design" in lower_name or "poster" in lower_name or "presentation" in lower_name:
+            elif (
+                "create" in lower_name
+                or "design" in lower_name
+                or "poster" in lower_name
+                or "presentation" in lower_name
+            ):
                 skill_action = "create_design"
             else:
                 skill_action = "open_canva"
@@ -137,7 +148,9 @@ class CanvaSkillAdapter(BaseToolAdapter):
                 )
 
             elif norm_action in ("pick_template", "template", "apply_template"):
-                query = inputs.get("query") or inputs.get("template_name") or "presentation"
+                query = (
+                    inputs.get("query") or inputs.get("template_name") or "presentation"
+                )
                 report = await self.skills.pick_template(
                     query=query,
                     workflow_id=workflow_id,
@@ -173,7 +186,11 @@ class CanvaSkillAdapter(BaseToolAdapter):
                 )
 
             elif norm_action in ("apply_brand_colors", "colors", "theme", "palette"):
-                colors = inputs.get("colors") or inputs.get("palette") or ["#7D2AE8", "#00C4CC"]
+                colors = (
+                    inputs.get("colors")
+                    or inputs.get("palette")
+                    or ["#7D2AE8", "#00C4CC"]
+                )
                 if isinstance(colors, str):
                     colors = [colors]
                 bg = inputs.get("background_color")
@@ -210,7 +227,11 @@ class CanvaSkillAdapter(BaseToolAdapter):
                 )
 
             elif norm_action in ("purchase_template", "purchase"):
-                template_id = inputs.get("template_id") or inputs.get("template_name") or "premium_template"
+                template_id = (
+                    inputs.get("template_id")
+                    or inputs.get("template_name")
+                    or "premium_template"
+                )
                 report = await self.skills.purchase_template(
                     template_id_or_name=template_id,
                     workflow_id=workflow_id,
@@ -224,7 +245,9 @@ class CanvaSkillAdapter(BaseToolAdapter):
 
             # 2. Check report status
             if report.status == "WAITING_FOR_HUMAN":
-                logs_captured.append(f"Skill '{norm_action}' is WAITING_FOR_HUMAN: {report.stuck_reason}")
+                logs_captured.append(
+                    f"Skill '{norm_action}' is WAITING_FOR_HUMAN: {report.stuck_reason}"
+                )
                 return ExecutionResult(
                     task_id=task.task_id,
                     workflow_id=task.workflow_id,
@@ -239,14 +262,19 @@ class CanvaSkillAdapter(BaseToolAdapter):
                     },
                     error=TaskError(
                         error_code="WAITING_FOR_HUMAN",
-                        error_message=report.stuck_reason or "Canva authentication barrier requires human intervention.",
+                        error_message=report.stuck_reason
+                        or "Canva authentication barrier requires human intervention.",
                     ),
                     logs=logs_captured,
-                    metrics=ExecutionMetrics(execution_time_ms=duration_ms, exit_code=2),
+                    metrics=ExecutionMetrics(
+                        execution_time_ms=duration_ms, exit_code=2
+                    ),
                 )
 
             if not report.success:
-                logs_captured.append(f"Skill '{norm_action}' failed verification: {report.stuck_reason}")
+                logs_captured.append(
+                    f"Skill '{norm_action}' failed verification: {report.stuck_reason}"
+                )
                 return ExecutionResult(
                     task_id=task.task_id,
                     workflow_id=task.workflow_id,
@@ -261,14 +289,19 @@ class CanvaSkillAdapter(BaseToolAdapter):
                     },
                     error=TaskError(
                         error_code="VERIFICATION_FAILED",
-                        error_message=report.stuck_reason or "Skill goal state could not be verified by screenshot/OCR.",
+                        error_message=report.stuck_reason
+                        or "Skill goal state could not be verified by screenshot/OCR.",
                     ),
                     logs=logs_captured,
-                    metrics=ExecutionMetrics(execution_time_ms=duration_ms, exit_code=1),
+                    metrics=ExecutionMetrics(
+                        execution_time_ms=duration_ms, exit_code=1
+                    ),
                 )
 
             # Verified success
-            logs_captured.append(f"Skill '{norm_action}' successfully completed and verified: {report.message}")
+            logs_captured.append(
+                f"Skill '{norm_action}' successfully completed and verified: {report.message}"
+            )
             return ExecutionResult(
                 task_id=task.task_id,
                 workflow_id=task.workflow_id,
@@ -289,7 +322,9 @@ class CanvaSkillAdapter(BaseToolAdapter):
 
         except PermissionDeniedException as pde:
             duration_ms = (time.time() - start_time) * 1000.0
-            logs_captured.append(f"PermissionDeniedException in skill '{norm_action}': {pde}")
+            logs_captured.append(
+                f"PermissionDeniedException in skill '{norm_action}': {pde}"
+            )
             return ExecutionResult(
                 task_id=task.task_id,
                 workflow_id=task.workflow_id,
@@ -304,7 +339,10 @@ class CanvaSkillAdapter(BaseToolAdapter):
 
         except Exception as e:
             duration_ms = (time.time() - start_time) * 1000.0
-            logger.error(f"CanvaSkillAdapter execution error in '{norm_action}': {e}", exc_info=True)
+            logger.error(
+                f"CanvaSkillAdapter execution error in '{norm_action}': {e}",
+                exc_info=True,
+            )
             logs_captured.append(f"Execution error: {str(e)}")
             return ExecutionResult(
                 task_id=task.task_id,

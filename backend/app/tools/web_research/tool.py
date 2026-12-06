@@ -44,13 +44,19 @@ class WebResearchTool(BaseResearchTool):
         """
         successful_sources = [s for s in sources if s.status == SourceStatus.SUCCESS]
         content_by_url = {
-            c.url: c for c in contents if c.status == SourceStatus.SUCCESS and c.content.strip()
+            c.url: c
+            for c in contents
+            if c.status == SourceStatus.SUCCESS and c.content.strip()
         }
 
         # Filter sources that actually yielded substantive content or search snippet
         valid_sources = [
-            s for s in successful_sources
-            if (s.url in content_by_url and len(content_by_url[s.url].content.strip()) > 30)
+            s
+            for s in successful_sources
+            if (
+                s.url in content_by_url
+                and len(content_by_url[s.url].content.strip()) > 30
+            )
             or (s.snippet and len(s.snippet.strip()) > 20)
         ]
 
@@ -73,8 +79,12 @@ class WebResearchTool(BaseResearchTool):
                 for idx, source in enumerate(valid_sources[:5], 1):
                     title = source.title or source.domain or f"Source {idx}"
                     page_content = content_by_url.get(source.url)
-                    text_body = page_content.content[:1500] if page_content else source.snippet
-                    source_context += f"\n\nSource {idx} ({title}) - URL: {source.url}\n{text_body}"
+                    text_body = (
+                        page_content.content[:1500] if page_content else source.snippet
+                    )
+                    source_context += (
+                        f"\n\nSource {idx} ({title}) - URL: {source.url}\n{text_body}"
+                    )
 
                 prompt = (
                     f"You are the AetherPhoenix Web Research Assistant.\n"
@@ -97,11 +107,15 @@ class WebResearchTool(BaseResearchTool):
                     resp = client.post(url, json=payload)
                     if resp.status_code == 200:
                         data = resp.json()
-                        llm_text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+                        llm_text = data["candidates"][0]["content"]["parts"][0][
+                            "text"
+                        ].strip()
                         if len(llm_text) > 100:
                             return llm_text
             except Exception as e:
-                logger.warning(f"LLM research synthesis via Gemini failed, falling back to deterministic synthesis: {e}")
+                logger.warning(
+                    f"LLM research synthesis via Gemini failed, falling back to deterministic synthesis: {e}"
+                )
 
         # Deterministic structured synthesis fallback (clean, small paragraphs, >= 2 verified sources)
         summary_lines = [
@@ -118,12 +132,21 @@ class WebResearchTool(BaseResearchTool):
             page_content = content_by_url.get(source.url)
             insight = ""
             if page_content and page_content.content:
-                sentences = [s.strip() for s in page_content.content.split(".") if 30 < len(s.strip()) < 180]
-                insight = ". ".join(sentences[:2]) + "." if sentences else source.snippet
+                sentences = [
+                    s.strip()
+                    for s in page_content.content.split(".")
+                    if 30 < len(s.strip()) < 180
+                ]
+                insight = (
+                    ". ".join(sentences[:2]) + "." if sentences else source.snippet
+                )
             else:
                 insight = source.snippet
             if not insight or len(insight) < 15:
-                insight = source.snippet or "Key architectural findings and telemetry recorded from source."
+                insight = (
+                    source.snippet
+                    or "Key architectural findings and telemetry recorded from source."
+                )
 
             insight = insight.replace("\n", " ").strip()
             if len(insight) > 220:

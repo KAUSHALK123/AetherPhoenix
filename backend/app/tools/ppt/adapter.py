@@ -17,8 +17,8 @@ from app.services.artifact_storage import (
     get_artifact_storage_service,
 )
 from app.tools.adapter import BaseToolAdapter
-from app.tools.ppt.generator import PPTGenerator
 from app.tools.ppt.content_generator import PPTContentGenerator
+from app.tools.ppt.generator import PPTGenerator
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +73,9 @@ class PPTToolAdapter(BaseToolAdapter):
         slide_count = max(1, slide_count)
 
         # Sanitize filename
-        clean_topic = re.sub(r"[^\w\s-]", "", str(title)).strip().replace(" ", "_").lower()
+        clean_topic = (
+            re.sub(r"[^\w\s-]", "", str(title)).strip().replace(" ", "_").lower()
+        )
         if not clean_topic or clean_topic in ["presentation", "ppt"]:
             clean_topic = "presentation"
         filename = f"{clean_topic}.pptx"

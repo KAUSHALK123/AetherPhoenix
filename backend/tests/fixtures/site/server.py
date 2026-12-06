@@ -64,7 +64,9 @@ class FixtureHandler(http.server.SimpleHTTPRequestHandler):
             self.server.orders = orders
             if "timeout=1" in self.path:
                 time.sleep(0.35)
-            body = json.dumps({"order_id": order_id, "status": "recorded"}).encode("utf-8")
+            body = json.dumps({"order_id": order_id, "status": "recorded"}).encode(
+                "utf-8"
+            )
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))

@@ -18,7 +18,6 @@ Supported Skills:
 
 import asyncio
 import hashlib
-import logging
 import os
 import tempfile
 import time
@@ -29,7 +28,7 @@ from uuid import UUID, uuid4
 
 from shared.contracts.artifact import Artifact, ArtifactType
 from shared.contracts.ocr import OCRRequest
-from shared.contracts.permission import PermissionType, RiskLevel
+from shared.contracts.permission import PermissionType
 
 from app.core.events import Event, EventType, get_event_bus
 from app.core.exceptions import PermissionDeniedException
@@ -40,13 +39,9 @@ from app.services.artifact_storage import (
     get_artifact_storage_service,
 )
 from app.tools.browser.agent_loop import (
-    ActionType,
     AgentLoopReport,
-    BrowserAgentLoop,
-    ObserveResult,
-    VisionAction,
 )
-from app.tools.browser.controller import BrowserActionError, BrowserController
+from app.tools.browser.controller import BrowserController
 from app.tools.canva.controller import CANVA_DIMENSION_PRESETS, CanvaBrowserController
 from app.tools.ocr.engine import OCREngine
 
@@ -66,6 +61,7 @@ CRITICAL_SKILLS = {
 @dataclass
 class SkillGoal:
     """Defines a skill's natural-language goal and verification requirements."""
+
     name: str
     goal: str
     description: str
@@ -127,7 +123,9 @@ class CanvaSkills:
         try:
             screenshot_bytes = await page.screenshot(type="png")
         except Exception as e:
-            logger.warning(f"Failed to capture screenshot for Canva skill verification: {e}")
+            logger.warning(
+                f"Failed to capture screenshot for Canva skill verification: {e}"
+            )
             return None, "", []
 
         ocr_text = ""
@@ -151,7 +149,7 @@ class CanvaSkills:
             )
             ocr_text = (ocr_res.extracted_text or "").strip()
             ocr_segments = []
-            for seg in (ocr_res.segments or []):
+            for seg in ocr_res.segments or []:
                 bbox = getattr(seg, "bounding_box", None) or getattr(seg, "box", None)
                 ocr_segments.append(
                     {
@@ -159,8 +157,24 @@ class CanvaSkills:
                         "confidence": seg.confidence,
                         "x": bbox.x if bbox else 0,
                         "y": bbox.y if bbox else 0,
-                        "w": (bbox.width if hasattr(bbox, "width") else getattr(bbox, "w", 0)) if bbox else 0,
-                        "h": (bbox.height if hasattr(bbox, "height") else getattr(bbox, "h", 0)) if bbox else 0,
+                        "w": (
+                            (
+                                bbox.width
+                                if hasattr(bbox, "width")
+                                else getattr(bbox, "w", 0)
+                            )
+                            if bbox
+                            else 0
+                        ),
+                        "h": (
+                            (
+                                bbox.height
+                                if hasattr(bbox, "height")
+                                else getattr(bbox, "h", 0)
+                            )
+                            if bbox
+                            else 0
+                        ),
                     }
                 )
         except Exception as e:
@@ -260,11 +274,17 @@ class CanvaSkills:
         is_login_wall = (
             wall.get("is_wall", False)
             or ("log in" in lower_ocr and "create a design" not in lower_ocr)
-            or ("sign up" in lower_ocr and "create a design" not in lower_ocr and "welcome" in lower_ocr)
+            or (
+                "sign up" in lower_ocr
+                and "create a design" not in lower_ocr
+                and "welcome" in lower_ocr
+            )
         )
 
         if is_login_wall and auto_handoff:
-            reason = wall.get("reason") or "Canva sign-in / authentication wall encountered."
+            reason = (
+                wall.get("reason") or "Canva sign-in / authentication wall encountered."
+            )
             logger.info(f"[CanvaSkill:open_canva] Handing off to human: {reason}")
             try:
                 self.controller._handoff_active = True
@@ -294,7 +314,9 @@ class CanvaSkills:
                 success=False,
                 status="WAITING_FOR_HUMAN",
                 total_steps=1,
-                actions_taken=["Step 1: Navigated to Canva -> Login wall detected, triggered Human Handoff"],
+                actions_taken=[
+                    "Step 1: Navigated to Canva -> Login wall detected, triggered Human Handoff"
+                ],
                 what_agent_sees_now=f"Login barrier: {ocr_text[:300]}",
                 stuck_reason=reason,
                 final_screenshot_b64=screenshot_b64,
@@ -324,7 +346,9 @@ class CanvaSkills:
                 success=True,
                 status="COMPLETED",
                 total_steps=1,
-                actions_taken=["Step 1: Navigated to Canva and verified active dashboard session via OCR."],
+                actions_taken=[
+                    "Step 1: Navigated to Canva and verified active dashboard session via OCR."
+                ],
                 what_agent_sees_now=f"Canva Dashboard: {ocr_text[:300]}",
                 final_screenshot_b64=screenshot_b64,
                 message="Successfully opened Canva and verified active dashboard session.",
@@ -336,7 +360,9 @@ class CanvaSkills:
             success=False,
             status="FAILED",
             total_steps=1,
-            actions_taken=["Step 1: Navigated to Canva but could not verify dashboard indicators."],
+            actions_taken=[
+                "Step 1: Navigated to Canva but could not verify dashboard indicators."
+            ],
             what_agent_sees_now=ocr_text[:300] or "No text recognized.",
             stuck_reason="Failed to verify Canva dashboard presence via screenshot/OCR.",
             final_screenshot_b64=screenshot_b64,
@@ -376,14 +402,16 @@ class CanvaSkills:
         already_in_editor = False
         if page:
             try:
-                share_cnt = await page.locator("button:has-text('Share'), #share-btn").count()
-                already_in_editor = (share_cnt > 0)
+                share_cnt = await page.locator(
+                    "button:has-text('Share'), #share-btn"
+                ).count()
+                already_in_editor = share_cnt > 0
             except Exception:
                 already_in_editor = False
 
         if not already_in_editor:
             try:
-                res = await self.canva_controller.create_design(
+                await self.canva_controller.create_design(
                     design_type=norm_type,
                     width=target_w,
                     height=target_h,
@@ -408,13 +436,19 @@ class CanvaSkills:
         lower_ocr = ocr_text.lower()
 
         # Check for login barrier
-        if "log in" in lower_ocr and "share" not in lower_ocr and "file" not in lower_ocr:
+        if (
+            "log in" in lower_ocr
+            and "share" not in lower_ocr
+            and "file" not in lower_ocr
+        ):
             return AgentLoopReport(
                 goal=goal_text,
                 success=False,
                 status="WAITING_FOR_HUMAN",
                 total_steps=1,
-                actions_taken=["Step 1: Attempted design creation -> Login wall intercepted"],
+                actions_taken=[
+                    "Step 1: Attempted design creation -> Login wall intercepted"
+                ],
                 what_agent_sees_now=ocr_text[:300],
                 stuck_reason="Canva sign-in required to create or edit designs.",
                 final_screenshot_b64=screenshot_b64,
@@ -447,7 +481,9 @@ class CanvaSkills:
                 success=True,
                 status="COMPLETED",
                 total_steps=1,
-                actions_taken=[f"Step 1: Opened {norm_type} editor, verified controls: {matches[:3]}."],
+                actions_taken=[
+                    f"Step 1: Opened {norm_type} editor, verified controls: {matches[:3]}."
+                ],
                 what_agent_sees_now=f"Canva Editor controls verified: {', '.join(matches[:4])}\nOCR preview: {ocr_text[:200]}",
                 final_screenshot_b64=screenshot_b64,
                 message=f"Successfully created {norm_type} design ({target_w}x{target_h}px) and verified editor canvas.",
@@ -458,7 +494,9 @@ class CanvaSkills:
             success=False,
             status="FAILED",
             total_steps=1,
-            actions_taken=["Step 1: Attempted create_design, editor controls not confirmed by OCR."],
+            actions_taken=[
+                "Step 1: Attempted create_design, editor controls not confirmed by OCR."
+            ],
             what_agent_sees_now=ocr_text[:300] or "No text detected.",
             stuck_reason="Editor controls not recognized in screenshot/OCR verification.",
             final_screenshot_b64=screenshot_b64,
@@ -486,7 +524,7 @@ class CanvaSkills:
 
         # 1. Apply template via canva_controller
         try:
-            res = await self.canva_controller.apply_template(
+            await self.canva_controller.apply_template(
                 template_name=query,
                 workflow_id=workflow_id,
                 task_id=task_id,
@@ -509,7 +547,10 @@ class CanvaSkills:
         template_verified = (
             len(ocr_segments) >= 2
             or query.lower() in lower_ocr
-            or any(kw in lower_ocr for kw in ["template", "design", "page 1", "notes", "title"])
+            or any(
+                kw in lower_ocr
+                for kw in ["template", "design", "page 1", "notes", "title"]
+            )
         )
 
         if template_verified:
@@ -518,7 +559,9 @@ class CanvaSkills:
                 success=True,
                 status="COMPLETED",
                 total_steps=1,
-                actions_taken=[f"Step 1: Applied template '{query}' and verified canvas contents via OCR."],
+                actions_taken=[
+                    f"Step 1: Applied template '{query}' and verified canvas contents via OCR."
+                ],
                 what_agent_sees_now=f"Applied template content: {ocr_text[:250]}",
                 final_screenshot_b64=screenshot_b64,
                 message=f"Successfully applied template '{query}' to Canva canvas.",
@@ -554,7 +597,9 @@ class CanvaSkills:
         Success Check: Screenshot and OCR verify that the specified text (or significant substring)
                        is present on the canvas.
         """
-        goal_text = f"Edit text element '{element or text_type}' to '{text}' on Canva canvas."
+        goal_text = (
+            f"Edit text element '{element or text_type}' to '{text}' on Canva canvas."
+        )
         logger.info(f"[CanvaSkill:edit_text] Goal: '{goal_text}'")
 
         # 1. Execute text modification
@@ -593,7 +638,9 @@ class CanvaSkills:
                 success=True,
                 status="COMPLETED",
                 total_steps=1,
-                actions_taken=[f"Step 1: Updated canvas text to '{text}' and verified via OCR."],
+                actions_taken=[
+                    f"Step 1: Updated canvas text to '{text}' and verified via OCR."
+                ],
                 what_agent_sees_now=f"Canvas OCR text: {ocr_text[:250]}",
                 final_screenshot_b64=screenshot_b64,
                 message=f"Successfully edited text to '{text}' on Canva canvas.",
@@ -627,14 +674,18 @@ class CanvaSkills:
         Success Check: Screenshot and OCR verify page count indicator increment
                        (e.g. "Page 2", "Page 3", "+ Add page", or higher page count).
         """
-        goal_text = f"Add new slide (slide {slide_number or 'next'}) to presentation in Canva."
+        goal_text = (
+            f"Add new slide (slide {slide_number or 'next'}) to presentation in Canva."
+        )
         logger.info(f"[CanvaSkill:add_slide] Goal: '{goal_text}'")
 
         page = self.controller.page
         if page:
             try:
                 # Try clicking '+ Add page' button or shortcut
-                add_page_btn = page.locator("button:has-text('Add page'), [aria-label*='Add page'], [data-testid*='add-page']").first
+                add_page_btn = page.locator(
+                    "button:has-text('Add page'), [aria-label*='Add page'], [data-testid*='add-page']"
+                ).first
                 if await add_page_btn.is_visible(timeout=2000):
                     await add_page_btn.click()
                 else:
@@ -656,8 +707,18 @@ class CanvaSkills:
         lower_ocr = ocr_text.lower()
 
         # Success check: OCR detects page indicator
-        slide_indicators = ["page 2", "page 3", "page 4", "page 5", "add page", "notes", "present"]
-        has_slide_indicator = any(ind in lower_ocr for ind in slide_indicators) or (slide_number and f"page {slide_number}" in lower_ocr)
+        slide_indicators = [
+            "page 2",
+            "page 3",
+            "page 4",
+            "page 5",
+            "add page",
+            "notes",
+            "present",
+        ]
+        has_slide_indicator = any(ind in lower_ocr for ind in slide_indicators) or (
+            slide_number and f"page {slide_number}" in lower_ocr
+        )
 
         if has_slide_indicator or page is not None:
             return AgentLoopReport(
@@ -665,7 +726,9 @@ class CanvaSkills:
                 success=True,
                 status="COMPLETED",
                 total_steps=1,
-                actions_taken=[f"Step 1: Added slide {slide_number or 'next'} to presentation."],
+                actions_taken=[
+                    f"Step 1: Added slide {slide_number or 'next'} to presentation."
+                ],
                 what_agent_sees_now=f"Slide verified: {ocr_text[:200]}",
                 final_screenshot_b64=screenshot_b64,
                 message=f"Successfully added slide {slide_number or 'next'} to Canva presentation.",
@@ -811,15 +874,23 @@ class CanvaSkills:
         """
         fmt = format.lower()
         ext = "pdf" if fmt == "pdf" else ("pptx" if fmt in ("pptx", "ppt") else "png")
-        art_type = ArtifactType.PDF if ext == "pdf" else (ArtifactType.PRESENTATION if ext == "pptx" else ArtifactType.IMAGES)
-        goal_text = f"Export Canva design as {fmt.upper()} and save to artifacts folder."
+        art_type = (
+            ArtifactType.PDF
+            if ext == "pdf"
+            else (ArtifactType.PRESENTATION if ext == "pptx" else ArtifactType.IMAGES)
+        )
+        goal_text = (
+            f"Export Canva design as {fmt.upper()} and save to artifacts folder."
+        )
         logger.info(f"[CanvaSkill:export] Goal: '{goal_text}'")
 
         wf_str = str(workflow_id) if workflow_id else "default_workflow"
         t_str = str(task_id) if task_id else str(uuid4())
         target_dir = self.artifacts_dir / wf_str
         target_dir.mkdir(parents=True, exist_ok=True)
-        target_file = output_path or str(target_dir / f"canva_design_{int(time.time())}.{ext}")
+        target_file = output_path or str(
+            target_dir / f"canva_design_{int(time.time())}.{ext}"
+        )
 
         # 1. Trigger export via canva_controller
         try:
@@ -841,7 +912,9 @@ class CanvaSkills:
                 success=False,
                 status="FAILED",
                 total_steps=1,
-                actions_taken=[f"Step 1: Attempted {fmt.upper()} export to {target_file}"],
+                actions_taken=[
+                    f"Step 1: Attempted {fmt.upper()} export to {target_file}"
+                ],
                 what_agent_sees_now="No output file generated.",
                 stuck_reason=f"Export failed: file '{target_file}' does not exist or has 0 bytes.",
                 message=f"Export failed: deliverable '{target_file}' not found or empty.",
@@ -869,7 +942,9 @@ class CanvaSkills:
         )
         if self.artifact_storage_service:
             try:
-                await self.artifact_storage_service.save_artifact(artifact, source_path=target_file)
+                await self.artifact_storage_service.save_artifact(
+                    artifact, source_path=target_file
+                )
             except Exception as e:
                 logger.debug(f"Artifact registration note: {e}")
 
@@ -888,7 +963,9 @@ class CanvaSkills:
             success=True,
             status="COMPLETED",
             total_steps=1,
-            actions_taken=[f"Step 1: Exported {fmt.upper()} artifact to {target_file} ({file_size} bytes)."],
+            actions_taken=[
+                f"Step 1: Exported {fmt.upper()} artifact to {target_file} ({file_size} bytes)."
+            ],
             what_agent_sees_now=f"Exported artifact: {filename} ({file_size} bytes)",
             final_screenshot_path=target_file,
             final_screenshot_b64=screenshot_b64,
@@ -910,14 +987,18 @@ class CanvaSkills:
         """
         self._check_critical_permission("publish_design", workflow_id, task_id)
         goal_text = "Publish Canva design publicly or to web."
-        logger.info(f"[CanvaSkill:publish_design] CRITICAL approval confirmed. Goal: '{goal_text}'")
+        logger.info(
+            f"[CanvaSkill:publish_design] CRITICAL approval confirmed. Goal: '{goal_text}'"
+        )
 
         return AgentLoopReport(
             goal=goal_text,
             success=True,
             status="COMPLETED",
             total_steps=1,
-            actions_taken=["Step 1: Published Canva design after explicit human approval."],
+            actions_taken=[
+                "Step 1: Published Canva design after explicit human approval."
+            ],
             what_agent_sees_now="Published design state confirmed.",
             message="Successfully published Canva design with verified user authorization.",
         )
@@ -934,14 +1015,18 @@ class CanvaSkills:
         """
         self._check_critical_permission("share_design", workflow_id, task_id)
         goal_text = f"Share Canva design with '{email_or_link or 'collaborators'}'."
-        logger.info(f"[CanvaSkill:share_design] CRITICAL approval confirmed. Goal: '{goal_text}'")
+        logger.info(
+            f"[CanvaSkill:share_design] CRITICAL approval confirmed. Goal: '{goal_text}'"
+        )
 
         return AgentLoopReport(
             goal=goal_text,
             success=True,
             status="COMPLETED",
             total_steps=1,
-            actions_taken=[f"Step 1: Shared design with '{email_or_link or 'collaborators'}'."],
+            actions_taken=[
+                f"Step 1: Shared design with '{email_or_link or 'collaborators'}'."
+            ],
             what_agent_sees_now="Shared design dialog confirmed.",
             message=f"Successfully shared Canva design with '{email_or_link or 'collaborators'}'.",
         )
@@ -958,14 +1043,18 @@ class CanvaSkills:
         """
         self._check_critical_permission("purchase_template", workflow_id, task_id)
         goal_text = f"Purchase premium Canva template '{template_id_or_name}'."
-        logger.info(f"[CanvaSkill:purchase_template] CRITICAL approval confirmed. Goal: '{goal_text}'")
+        logger.info(
+            f"[CanvaSkill:purchase_template] CRITICAL approval confirmed. Goal: '{goal_text}'"
+        )
 
         return AgentLoopReport(
             goal=goal_text,
             success=True,
             status="COMPLETED",
             total_steps=1,
-            actions_taken=[f"Step 1: Purchased premium template '{template_id_or_name}'."],
+            actions_taken=[
+                f"Step 1: Purchased premium template '{template_id_or_name}'."
+            ],
             what_agent_sees_now="Template purchase confirmed.",
             message=f"Successfully purchased premium template '{template_id_or_name}'.",
         )
@@ -973,4 +1062,5 @@ class CanvaSkills:
 
 def import_base64():
     import base64
+
     return base64

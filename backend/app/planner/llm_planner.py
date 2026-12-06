@@ -463,13 +463,10 @@ class LLMPlanner:
                 )
 
         # PowerPoint / Presentation Generation Intent
-        if (
-            any(
-                w in lower
-                for w in ["ppt", "presentation", "powerpoint", "slide", "slides", "deck"]
-            )
-            and not ("canva" in lower or "instagram" in lower or "poster" in lower)
-        ):
+        if any(
+            w in lower
+            for w in ["ppt", "presentation", "powerpoint", "slide", "slides", "deck"]
+        ) and not ("canva" in lower or "instagram" in lower or "poster" in lower):
             if "ppt_tool" in registered_tools:
                 from app.planner.decomposer import TaskDecompositionEngine
 
@@ -563,23 +560,28 @@ class LLMPlanner:
                 )
 
         # YouTube & General Browser Interaction Intent
-        if (
-            any(
-                w in lower
-                for w in [
-                    "youtube",
-                    "utube",
-                    "play lofi",
-                    "play music",
-                    "open browser",
-                    "navigate to",
-                    "browse to",
-                ]
-            )
-            and not ("canva" in lower or "instagram" in lower or "poster" in lower)
-        ):
+        if any(
+            w in lower
+            for w in [
+                "youtube",
+                "utube",
+                "play lofi",
+                "play music",
+                "open browser",
+                "navigate to",
+                "browse to",
+            ]
+        ) and not ("canva" in lower or "instagram" in lower or "poster" in lower):
             browser_tool_name = next(
-                (name for name in ["browser_automation", "browser_tool", "browser_adapter"] if name in registered_tools),
+                (
+                    name
+                    for name in [
+                        "browser_automation",
+                        "browser_tool",
+                        "browser_adapter",
+                    ]
+                    if name in registered_tools
+                ),
                 None,
             )
             if browser_tool_name:
@@ -592,7 +594,11 @@ class LLMPlanner:
                 for t in browser_tasks:
                     if t.task_type == TaskType.LEAF and not t.required_tool:
                         t.required_tool = browser_tool_name
-                    elif t.required_tool in ("browser_extension", "browser_tool", "browser_adapter"):
+                    elif t.required_tool in (
+                        "browser_extension",
+                        "browser_tool",
+                        "browser_adapter",
+                    ):
                         t.required_tool = browser_tool_name
 
                 leaf_tasks = [t for t in browser_tasks if t.task_type == TaskType.LEAF]

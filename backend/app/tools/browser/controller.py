@@ -1,6 +1,5 @@
 import asyncio
 import base64
-import logging
 import os
 import sys
 import time
@@ -10,7 +9,13 @@ from typing import Any, Dict, Optional
 from uuid import UUID
 
 try:
-    from playwright.async_api import Browser, BrowserContext, Page, Playwright, async_playwright
+    from playwright.async_api import (
+        Browser,
+        BrowserContext,
+        Page,
+        Playwright,
+        async_playwright,
+    )
 except ImportError:
     Browser = Any  # type: ignore
     BrowserContext = Any  # type: ignore
@@ -231,9 +236,10 @@ class BrowserController:
         target_dir = Path(user_data_dir or self._user_data_dir).resolve()
         os.makedirs(target_dir, exist_ok=True)
 
-        is_container_headless = os.environ.get("HEADLESS", "").lower() in ("1", "true") or (
-            sys.platform.startswith("linux") and not os.environ.get("DISPLAY")
-        )
+        is_container_headless = os.environ.get("HEADLESS", "").lower() in (
+            "1",
+            "true",
+        ) or (sys.platform.startswith("linux") and not os.environ.get("DISPLAY"))
         effective_headless = True if is_container_headless else headless
         chrome_args = [
             "--disable-blink-features=AutomationControlled",
@@ -249,13 +255,17 @@ class BrowserController:
 
             # Attempt persistent context if requested and supported
             launched_persistent = False
-            if persistent and hasattr(self._playwright.chromium, "launch_persistent_context"):
+            if persistent and hasattr(
+                self._playwright.chromium, "launch_persistent_context"
+            ):
                 try:
-                    self._context = await self._playwright.chromium.launch_persistent_context(
-                        user_data_dir=str(target_dir),
-                        headless=effective_headless,
-                        viewport={"width": 1280, "height": 800},
-                        args=chrome_args,
+                    self._context = (
+                        await self._playwright.chromium.launch_persistent_context(
+                            user_data_dir=str(target_dir),
+                            headless=effective_headless,
+                            viewport={"width": 1280, "height": 800},
+                            args=chrome_args,
+                        )
                     )
                     # Register visible cursor overlay script
                     await self._context.add_init_script(AGENT_CURSOR_SCRIPT)
@@ -404,14 +414,18 @@ class BrowserController:
                 "/sign-up",
             ]
             if url and any(pat in url for pat in login_url_patterns):
-                wall_reasons.append(f"Authentication/Sign-in URL detected: {current_url_str}")
+                wall_reasons.append(
+                    f"Authentication/Sign-in URL detected: {current_url_str}"
+                )
 
             # 2. Password field check
             pw_count = 0
             try:
                 if hasattr(self._page, "locator"):
                     cnt_res = self._page.locator("input[type='password']").count()
-                    pw_count = await cnt_res if hasattr(cnt_res, "__await__") else cnt_res
+                    pw_count = (
+                        await cnt_res if hasattr(cnt_res, "__await__") else cnt_res
+                    )
                     if pw_count > 0:
                         wall_reasons.append("Password input field detected on page")
             except Exception:
@@ -434,24 +448,45 @@ class BrowserController:
                         c_res = self._page.locator(c_sel).count()
                         c_cnt = await c_res if hasattr(c_res, "__await__") else c_res
                         if c_cnt > 0:
-                            wall_reasons.append(f"Captcha or anti-bot challenge detected ({c_sel})")
+                            wall_reasons.append(
+                                f"Captcha or anti-bot challenge detected ({c_sel})"
+                            )
                             break
                 except Exception:
                     continue
 
             # 4. Prominent Sign-in buttons
-            for btn_text in ["Sign in", "Log in", "Sign In", "Log In", "Continue with Google"]:
+            for btn_text in [
+                "Sign in",
+                "Log in",
+                "Sign In",
+                "Log In",
+                "Continue with Google",
+            ]:
                 try:
                     if hasattr(self._page, "locator"):
-                        btn_loc = self._page.locator(f"button:has-text('{btn_text}'), a:has-text('{btn_text}')")
+                        btn_loc = self._page.locator(
+                            f"button:has-text('{btn_text}'), a:has-text('{btn_text}')"
+                        )
                         if hasattr(btn_loc, "first"):
                             btn_loc = btn_loc.first
                         if hasattr(btn_loc, "is_visible"):
                             vis_res = btn_loc.is_visible(timeout=250)
-                            is_vis = await vis_res if hasattr(vis_res, "__await__") else vis_res
+                            is_vis = (
+                                await vis_res
+                                if hasattr(vis_res, "__await__")
+                                else vis_res
+                            )
                             if is_vis:
-                                if "login" in url or "signin" in url or "auth" in url or pw_count > 0:
-                                    wall_reasons.append(f"Authentication action button '{btn_text}'")
+                                if (
+                                    "login" in url
+                                    or "signin" in url
+                                    or "auth" in url
+                                    or pw_count > 0
+                                ):
+                                    wall_reasons.append(
+                                        f"Authentication action button '{btn_text}'"
+                                    )
                                     break
                 except Exception:
                     continue
@@ -560,7 +595,9 @@ class BrowserController:
             )
             return False
 
-        logger.info("Human handoff barrier cleared successfully. Resuming task execution.")
+        logger.info(
+            "Human handoff barrier cleared successfully. Resuming task execution."
+        )
         return True
 
     def resume_human_handoff(

@@ -10,32 +10,27 @@ Tests:
 5. End-to-end execution: reaching verified design OR cleanly handing off at sign-in.
 """
 
-import asyncio
 import os
 import shutil
 import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
 from shared.contracts.browser import BrowserResult
 from shared.contracts.ocr import OCRBoundingBox, OCRResult, OCRTextSegment
 from shared.contracts.permission import PermissionType, RiskLevel
-from shared.contracts.task import Task, TaskCategory, TaskPriority, TaskStatus, TaskType
+from shared.contracts.task import Task, TaskCategory, TaskType
 
-from app.core.exceptions import PermissionDeniedException
 from app.core.permissions.manager import PermissionManager
 from app.core.permissions.models import ExecutionMode
 from app.core.permissions.policies import SafeExecutionPolicy
 from app.planner.decomposer import TaskDecompositionEngine
-from app.services.artifact_storage import ArtifactStorageService
 from app.tools.browser.controller import BrowserController
 from app.tools.canva import (
     CANVA_SKILL_NAMES,
-    CRITICAL_SKILLS,
     CanvaBrowserController,
     CanvaSkillAdapter,
     CanvaSkills,
@@ -121,10 +116,11 @@ class MockCanvaServer:
 # Test 1: ToolRegistry Registration
 # ------------------------------------------------------------------------------
 
+
 def test_canva_skills_registered_in_tool_registry():
     """Verify all Canva skill tools are registered in ToolRegistry."""
     registry = ToolRegistry()
-    registered = register_canva_skills(registry)
+    register_canva_skills(registry)
 
     for skill_name in CANVA_SKILL_NAMES:
         tool = registry.get(skill_name)
@@ -137,6 +133,7 @@ def test_canva_skills_registered_in_tool_registry():
 # ------------------------------------------------------------------------------
 # Test 2: Decomposer Mapping for 5-Slide Presentation
 # ------------------------------------------------------------------------------
+
 
 def test_canva_decomposer_routes_5_slide_presentation():
     """
@@ -159,11 +156,17 @@ def test_canva_decomposer_routes_5_slide_presentation():
     assert "canva_skill_edit_text" in tools_used
 
     # Verify 4 add_slide tasks (for slides 2, 3, 4, 5)
-    add_slide_tasks = [t for t in leaf_tasks if t.required_tool == "canva_skill_add_slide"]
-    assert len(add_slide_tasks) == 4, f"Expected 4 add_slide tasks, got {len(add_slide_tasks)}"
+    add_slide_tasks = [
+        t for t in leaf_tasks if t.required_tool == "canva_skill_add_slide"
+    ]
+    assert (
+        len(add_slide_tasks) == 4
+    ), f"Expected 4 add_slide tasks, got {len(add_slide_tasks)}"
 
     # Verify input parameters contain the extracted topic and slide numbers
-    create_task = next(t for t in leaf_tasks if t.required_tool == "canva_skill_create_design")
+    create_task = next(
+        t for t in leaf_tasks if t.required_tool == "canva_skill_create_design"
+    )
     assert create_task.inputs.get("design_type") == "presentation"
     assert "Ai" in create_task.inputs.get("topic", "")
 
@@ -177,6 +180,7 @@ def test_canva_decomposer_routes_5_slide_presentation():
 # Test 3: CRITICAL Risk Gating for Publish, Share, and Purchase
 # ------------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_critical_skills_require_explicit_approval():
     """
@@ -187,7 +191,9 @@ async def test_critical_skills_require_explicit_approval():
     assert SafeExecutionPolicy.classify_risk("publish_design") == RiskLevel.CRITICAL
     assert SafeExecutionPolicy.classify_risk("share_design") == RiskLevel.CRITICAL
     assert SafeExecutionPolicy.classify_risk("purchase_template") == RiskLevel.CRITICAL
-    assert SafeExecutionPolicy.classify_risk("canva_skill_publish") == RiskLevel.CRITICAL
+    assert (
+        SafeExecutionPolicy.classify_risk("canva_skill_publish") == RiskLevel.CRITICAL
+    )
 
     # 2. Setup PermissionManager in SAFE mode (requires explicit approval for critical)
     pm = PermissionManager(mode=ExecutionMode.SAFE)
@@ -246,6 +252,7 @@ async def test_critical_skills_require_explicit_approval():
 # Test 4: Verification Guard (Screenshot & OCR Required, Never Assumed)
 # ------------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_skill_verification_guard_never_assumes_success():
     """
@@ -291,6 +298,7 @@ async def test_skill_verification_guard_never_assumes_success():
 # Test 5: End-to-End Presentation Workflow (Clean Handoff at Sign-in Wall)
 # ------------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_create_5_slide_presentation_clean_handoff_at_signin():
     """
@@ -314,8 +322,16 @@ async def test_create_5_slide_presentation_clean_handoff_at_signin():
                 extracted_text="Welcome back. Log in to Canva. Email Password Log in",
                 source_artifact="screenshot.png",
                 segments=[
-                    OCRTextSegment(text="Welcome back", confidence=0.98, bounding_box=OCRBoundingBox(x=50, y=50, width=100, height=20)),
-                    OCRTextSegment(text="Log in to Canva", confidence=0.99, bounding_box=OCRBoundingBox(x=50, y=80, width=120, height=20)),
+                    OCRTextSegment(
+                        text="Welcome back",
+                        confidence=0.98,
+                        bounding_box=OCRBoundingBox(x=50, y=50, width=100, height=20),
+                    ),
+                    OCRTextSegment(
+                        text="Log in to Canva",
+                        confidence=0.99,
+                        bounding_box=OCRBoundingBox(x=50, y=80, width=120, height=20),
+                    ),
                 ],
             )
         )
@@ -337,7 +353,17 @@ async def test_create_5_slide_presentation_clean_handoff_at_signin():
         # Clean handoff check: must reach WAITING_FOR_HUMAN with screenshot attached
         assert report.status == "WAITING_FOR_HUMAN"
         assert not report.success
-        assert any(term in report.stuck_reason.lower() for term in ["log in", "login", "sign-in", "sign in", "password", "authentication"])
+        assert any(
+            term in report.stuck_reason.lower()
+            for term in [
+                "log in",
+                "login",
+                "sign-in",
+                "sign in",
+                "password",
+                "authentication",
+            ]
+        )
         assert report.final_screenshot_b64 is not None
 
         await controller.close()
@@ -350,6 +376,7 @@ async def test_create_5_slide_presentation_clean_handoff_at_signin():
 # ------------------------------------------------------------------------------
 # Test 6: End-to-End Presentation Workflow (Verified Design Editor State)
 # ------------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_create_5_slide_presentation_verified_design():
@@ -379,11 +406,31 @@ async def test_create_5_slide_presentation_verified_design():
                 extracted_text="File Resize Share Present AI Presentation Overview Page 1 of 5 Add page",
                 source_artifact="screenshot.png",
                 segments=[
-                    OCRTextSegment(text="File", confidence=0.95, bounding_box=OCRBoundingBox(x=10, y=10, width=30, height=15)),
-                    OCRTextSegment(text="Share", confidence=0.95, bounding_box=OCRBoundingBox(x=100, y=10, width=40, height=15)),
-                    OCRTextSegment(text="AI Presentation Overview", confidence=0.97, bounding_box=OCRBoundingBox(x=200, y=200, width=300, height=40)),
-                    OCRTextSegment(text="Page 1 of 5", confidence=0.94, bounding_box=OCRBoundingBox(x=500, y=700, width=80, height=20)),
-                    OCRTextSegment(text="Add page", confidence=0.96, bounding_box=OCRBoundingBox(x=600, y=700, width=70, height=20)),
+                    OCRTextSegment(
+                        text="File",
+                        confidence=0.95,
+                        bounding_box=OCRBoundingBox(x=10, y=10, width=30, height=15),
+                    ),
+                    OCRTextSegment(
+                        text="Share",
+                        confidence=0.95,
+                        bounding_box=OCRBoundingBox(x=100, y=10, width=40, height=15),
+                    ),
+                    OCRTextSegment(
+                        text="AI Presentation Overview",
+                        confidence=0.97,
+                        bounding_box=OCRBoundingBox(x=200, y=200, width=300, height=40),
+                    ),
+                    OCRTextSegment(
+                        text="Page 1 of 5",
+                        confidence=0.94,
+                        bounding_box=OCRBoundingBox(x=500, y=700, width=80, height=20),
+                    ),
+                    OCRTextSegment(
+                        text="Add page",
+                        confidence=0.96,
+                        bounding_box=OCRBoundingBox(x=600, y=700, width=70, height=20),
+                    ),
                 ],
             )
 
@@ -478,9 +525,11 @@ def test_canva_dimension_prompts_not_flagged_as_nonsense():
     Verifies that Canva design requests with dimensions (1080×1080, 1920x1080, 1080 1080)
     are recognized as actionable goals and NOT falsely flagged as keyboard-mash nonsense.
     """
-    from app.planner.llm_planner import LLMPlanner
-    from shared.contracts.planner import PlannerRequest
     import json
+
+    from shared.contracts.planner import PlannerRequest
+
+    from app.planner.llm_planner import LLMPlanner
 
     planner = LLMPlanner()
 
@@ -494,20 +543,30 @@ def test_canva_dimension_prompts_not_flagged_as_nonsense():
 
     for prompt in dimension_prompts:
         # 1. Must not be classified as nonsense
-        assert not planner.is_nonsense(prompt), f"Prompt '{prompt}' falsely flagged as nonsense"
+        assert not planner.is_nonsense(
+            prompt
+        ), f"Prompt '{prompt}' falsely flagged as nonsense"
 
         # 2. Plan generation must produce a ready plan, not error
         session_id = f"test-dim-{uuid4()}"
-        res = planner.plan(PlannerRequest(message=prompt, session_id=session_id), uuid4())
-        assert res.status == "ready", f"Expected 'ready' status for '{prompt}', got '{res.status}': {res.reply}"
+        res = planner.plan(
+            PlannerRequest(message=prompt, session_id=session_id), uuid4()
+        )
+        assert (
+            res.status == "ready"
+        ), f"Expected 'ready' status for '{prompt}', got '{res.status}': {res.reply}"
         assert res.action == "execute_plan"
 
         plan = json.loads(res.reply)
         task_names = [t.get("task_name") for t in plan.get("tasks", [])]
-        assert any("canva" in n.lower() or "design" in n.lower() or "post" in n.lower() for n in task_names)
+        assert any(
+            "canva" in n.lower() or "design" in n.lower() or "post" in n.lower()
+            for n in task_names
+        )
 
     # Verify that true gibberish is still properly caught
     nonsense_prompts = ["asdfghjk", "flkjsdflkjsd", "blabla random qwertyuiop"]
     for prompt in nonsense_prompts:
-        assert planner.is_nonsense(prompt), f"True nonsense prompt '{prompt}' was not flagged"
-
+        assert planner.is_nonsense(
+            prompt
+        ), f"True nonsense prompt '{prompt}' was not flagged"

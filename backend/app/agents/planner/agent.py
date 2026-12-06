@@ -332,12 +332,34 @@ class PlannerAgent:
             last_goal = history[-1]
             lower_msg = request.message.lower().strip()
             followup_triggers = [
-                "play", "open", "start", "click", "first", "continue", "again",
-                "listen", "watch", "why", "it", "music", "song", "video",
-                "slide", "ppt", "pdf", "summarize", "search", "more", "now",
+                "play",
+                "open",
+                "start",
+                "click",
+                "first",
+                "continue",
+                "again",
+                "listen",
+                "watch",
+                "why",
+                "it",
+                "music",
+                "song",
+                "video",
+                "slide",
+                "ppt",
+                "pdf",
+                "summarize",
+                "search",
+                "more",
+                "now",
             ]
-            if len(lower_msg.split()) <= 8 and any(trig in lower_msg for trig in followup_triggers):
-                combined_message = f"{last_goal} (Follow-up instruction: {request.message})"
+            if len(lower_msg.split()) <= 8 and any(
+                trig in lower_msg for trig in followup_triggers
+            ):
+                combined_message = (
+                    f"{last_goal} (Follow-up instruction: {request.message})"
+                )
                 request.message = combined_message
             else:
                 combined_message = request.message

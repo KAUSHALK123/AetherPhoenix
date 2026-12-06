@@ -29,7 +29,9 @@ class UpdateMemoryRequest(BaseModel):
 @router.get("")
 async def list_memories(memory_type: Optional[MemoryType] = Query(None)):
     store = get_agent_memory_store()
-    return {"items": [m.model_dump() for m in store.list_memories(memory_type=memory_type)]}
+    return {
+        "items": [m.model_dump() for m in store.list_memories(memory_type=memory_type)]
+    }
 
 
 @router.get("/search")

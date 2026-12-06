@@ -6,11 +6,6 @@ import urllib.request
 
 import pytest
 from playwright.async_api import async_playwright
-
-from app.memory.agent_memory import AgentMemoryStore, MemoryType
-from app.tools.browser.dom import DOMAutomation
-from app.tools.browser.live_session import LiveAgentSession
-from app.tools.browser.state_safety import execute_state_changing_with_verify
 from shared.contracts.browser_actions import (
     BrowserActionRequest,
     BrowserActionType,
@@ -18,6 +13,11 @@ from shared.contracts.browser_actions import (
     PostconditionSpec,
     PostconditionType,
 )
+
+from app.memory.agent_memory import AgentMemoryStore, MemoryType
+from app.tools.browser.dom import DOMAutomation
+from app.tools.browser.live_session import LiveAgentSession
+from app.tools.browser.state_safety import execute_state_changing_with_verify
 from tests.fixtures.site.server import start_fixture_server
 
 
@@ -43,7 +43,11 @@ async def test_phase6_five_scripted_demos(tmp_path):
             dom = DOMAutomation(page)
 
             # Demo 1: Autofilled registration with user-approved profile memory
-            await dom.execute_typed_action(BrowserActionRequest(action=BrowserActionType.OPEN_URL, url=f"{base_url}/signup.html"))
+            await dom.execute_typed_action(
+                BrowserActionRequest(
+                    action=BrowserActionType.OPEN_URL, url=f"{base_url}/signup.html"
+                )
+            )
             sug = store.suggest_autofill("Full Name", domain="127.0.0.1")
             assert sug is not None and sug["requires_user_confirmation"] is True
             await dom.execute_typed_action(
@@ -53,45 +57,107 @@ async def test_phase6_five_scripted_demos(tmp_path):
                     value=sug["suggested_value"],
                 )
             )
-            await dom.execute_typed_action(BrowserActionRequest(action=BrowserActionType.CHECK, locator=LocatorSpec(label="Accept Terms"), checked=True))
+            await dom.execute_typed_action(
+                BrowserActionRequest(
+                    action=BrowserActionType.CHECK,
+                    locator=LocatorSpec(label="Accept Terms"),
+                    checked=True,
+                )
+            )
             await dom.execute_typed_action(
                 BrowserActionRequest(
                     action=BrowserActionType.CLICK,
                     locator=LocatorSpec(role="button", name="Register"),
                     is_submit=True,
-                    postcondition=PostconditionSpec(type=PostconditionType.TEXT_VISIBLE, expected="Account created for Demo User (developer)"),
+                    postcondition=PostconditionSpec(
+                        type=PostconditionType.TEXT_VISIBLE,
+                        expected="Account created for Demo User (developer)",
+                    ),
                 )
             )
-            sess.record_step(1, 5, "type", "Full Name", reason="Demo 1: Autofilled from approved profile memory", value=sug["suggested_value"])
+            sess.record_step(
+                1,
+                5,
+                "type",
+                "Full Name",
+                reason="Demo 1: Autofilled from approved profile memory",
+                value=sug["suggested_value"],
+            )
 
             # Demo 2: Multi-step wizard + validation error recovery
-            await dom.execute_typed_action(BrowserActionRequest(action=BrowserActionType.OPEN_URL, url=f"{base_url}/wizard.html"))
-            await dom.execute_typed_action(BrowserActionRequest(action=BrowserActionType.TYPE, locator=LocatorSpec(label="Organization"), value="DemoOrg"))
-            await dom.execute_typed_action(BrowserActionRequest(action=BrowserActionType.CLICK, locator=LocatorSpec(role="button", name="Next Step")))
+            await dom.execute_typed_action(
+                BrowserActionRequest(
+                    action=BrowserActionType.OPEN_URL, url=f"{base_url}/wizard.html"
+                )
+            )
+            await dom.execute_typed_action(
+                BrowserActionRequest(
+                    action=BrowserActionType.TYPE,
+                    locator=LocatorSpec(label="Organization"),
+                    value="DemoOrg",
+                )
+            )
+            await dom.execute_typed_action(
+                BrowserActionRequest(
+                    action=BrowserActionType.CLICK,
+                    locator=LocatorSpec(role="button", name="Next Step"),
+                )
+            )
             await dom.execute_typed_action(
                 BrowserActionRequest(
                     action=BrowserActionType.CLICK,
                     locator=LocatorSpec(role="button", name="Finish"),
-                    postcondition=PostconditionSpec(type=PostconditionType.TEXT_VISIBLE, expected="Wizard Complete: DemoOrg / local"),
+                    postcondition=PostconditionSpec(
+                        type=PostconditionType.TEXT_VISIBLE,
+                        expected="Wizard Complete: DemoOrg / local",
+                    ),
                 )
             )
-            sess.record_step(2, 5, "click", "Finish", reason="Demo 2: Multi-step wizard completed")
+            sess.record_step(
+                2, 5, "click", "Finish", reason="Demo 2: Multi-step wizard completed"
+            )
 
             # Demo 3: Overlay safely dismissed
-            await dom.execute_typed_action(BrowserActionRequest(action=BrowserActionType.OPEN_URL, url=f"{base_url}/overlays.html"))
-            await dom.execute_typed_action(BrowserActionRequest(action=BrowserActionType.CLICK, locator=LocatorSpec(role="button", name="Close Notice")))
-            await dom.execute_typed_action(BrowserActionRequest(action=BrowserActionType.CLICK, locator=LocatorSpec(role="button", name="Accept Cookies")))
+            await dom.execute_typed_action(
+                BrowserActionRequest(
+                    action=BrowserActionType.OPEN_URL, url=f"{base_url}/overlays.html"
+                )
+            )
+            await dom.execute_typed_action(
+                BrowserActionRequest(
+                    action=BrowserActionType.CLICK,
+                    locator=LocatorSpec(role="button", name="Close Notice"),
+                )
+            )
+            await dom.execute_typed_action(
+                BrowserActionRequest(
+                    action=BrowserActionType.CLICK,
+                    locator=LocatorSpec(role="button", name="Accept Cookies"),
+                )
+            )
             await dom.execute_typed_action(
                 BrowserActionRequest(
                     action=BrowserActionType.CLICK,
                     locator=LocatorSpec(role="button", name="Proceed"),
-                    postcondition=PostconditionSpec(type=PostconditionType.TEXT_VISIBLE, expected="Action Confirmed"),
+                    postcondition=PostconditionSpec(
+                        type=PostconditionType.TEXT_VISIBLE, expected="Action Confirmed"
+                    ),
                 )
             )
-            sess.record_step(3, 5, "click", "Proceed", reason="Demo 3: Overlays dismissed before proceed")
+            sess.record_step(
+                3,
+                5,
+                "click",
+                "Proceed",
+                reason="Demo 3: Overlays dismissed before proceed",
+            )
 
             # Demo 4: CAPTCHA handed to user (Takeover mode, never bypassed)
-            await dom.execute_typed_action(BrowserActionRequest(action=BrowserActionType.OPEN_URL, url=f"{base_url}/captcha.html"))
+            await dom.execute_typed_action(
+                BrowserActionRequest(
+                    action=BrowserActionType.OPEN_URL, url=f"{base_url}/captcha.html"
+                )
+            )
             sess.enter_takeover("CAPTCHA challenge detected; awaiting user")
             assert sess.state == "takeover"
             # Simulate user solving CAPTCHA and handing control back
@@ -99,12 +165,20 @@ async def test_phase6_five_scripted_demos(tmp_path):
                 BrowserActionRequest(
                     action=BrowserActionType.CLICK,
                     locator=LocatorSpec(role="button", name="I am human"),
-                    postcondition=PostconditionSpec(type=PostconditionType.TEXT_VISIBLE, expected="Verified by User"),
+                    postcondition=PostconditionSpec(
+                        type=PostconditionType.TEXT_VISIBLE, expected="Verified by User"
+                    ),
                 )
             )
             sess.hand_back()
             assert sess.state == "running"
-            sess.record_step(4, 5, "takeover", "CAPTCHA", reason="Demo 4: Handed CAPTCHA to user and resumed")
+            sess.record_step(
+                4,
+                5,
+                "takeover",
+                "CAPTCHA",
+                reason="Demo 4: Handed CAPTCHA to user and resumed",
+            )
 
             # Demo 5: Order-timeout comparison (verify-before-retry prevents duplicate)
             def post_order():
@@ -126,12 +200,24 @@ async def test_phase6_five_scripted_demos(tmp_path):
 
             res = await execute_state_changing_with_verify(
                 action_fn=lambda: asyncio.to_thread(post_order),
-                verify_fn=lambda: asyncio.to_thread(lambda: "confirmed" if get_count() >= 1 else "not_applied"),
+                verify_fn=lambda: asyncio.to_thread(
+                    lambda: "confirmed" if get_count() >= 1 else "not_applied"
+                ),
                 max_retries=3,
                 verify_before_retry=True,
             )
-            assert res.success is True and res.verified_already_applied is True and get_count() == 1
-            sess.record_step(5, 5, "verify_order", "place_order", reason="Demo 5: Verified postcondition after timeout; 0 duplicates")
+            assert (
+                res.success is True
+                and res.verified_already_applied is True
+                and get_count() == 1
+            )
+            sess.record_step(
+                5,
+                5,
+                "verify_order",
+                "place_order",
+                reason="Demo 5: Verified postcondition after timeout; 0 duplicates",
+            )
             log_file = sess.save_replay_log()
             assert log_file.exists()
 

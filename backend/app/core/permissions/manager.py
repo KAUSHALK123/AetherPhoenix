@@ -76,7 +76,11 @@ class AwaitablePermissionCheck:
 
                 # Fail fast if UI-aware mode is enabled and no UI WebSocket client is connected
                 ui_checker = getattr(self.manager, "ui_connected_checker", None)
-                if getattr(self.manager, "abort_if_no_ui", False) and callable(ui_checker) and not ui_checker():
+                if (
+                    getattr(self.manager, "abort_if_no_ui", False)
+                    and callable(ui_checker)
+                    and not ui_checker()
+                ):
                     logger.warning(
                         f"Permission request {self.request_id} aborted: no active UI client connected."
                     )

@@ -1,16 +1,13 @@
 from uuid import uuid4
-import pytest
 
+import pytest
 from shared.contracts.execution import ExecutionResult
 from shared.contracts.planner import PlannerRequest
-from shared.contracts.task import Task, TaskCategory, TaskStatus
-from shared.contracts.tool import ToolState
+from shared.contracts.task import Task, TaskCategory
 
 from app.agents.planner.agent import PlannerAgent
 from app.agents.supervisor.failure_detector import FailureDetectorService
 from app.engine.validator import OutputValidationService
-from app.tools.registry import ToolRegistry
-from app.tools.web_research import register_web_research_tool
 from app.tools.web_research.adapter import WebResearchToolAdapter
 from app.tools.web_research.schemas import SourceMetadata, SourceStatus
 from app.tools.web_research.search import MockSearchEngine
@@ -58,6 +55,7 @@ async def test_planner_decomposes_research_goal_to_web_research_tool():
     assert res.action == "execute_plan"
 
     import json
+
     plan_data = json.loads(res.reply)
     leaf_tasks = [t for t in plan_data["tasks"] if t.get("required_tool")]
     assert len(leaf_tasks) >= 1
@@ -164,4 +162,6 @@ def test_supervisor_validates_research_contract(mock_edge_ai_sources):
     assert is_valid is True, f"Output validation failed: {issues}"
 
     is_missing = fd._is_output_missing(task, exec_result)
-    assert is_missing is False, "FailureDetector incorrectly flagged valid research output as missing"
+    assert (
+        is_missing is False
+    ), "FailureDetector incorrectly flagged valid research output as missing"

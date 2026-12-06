@@ -37,9 +37,15 @@ async def get_live_status():
         "speed_ms": session.speed_ms,
         "takeover_reason": session.takeover_reason,
         "last_frame_b64": session.last_frame_b64,
-        "last_cursor": session.last_cursor.model_dump() if session.last_cursor else None,
-        "last_highlight": session.last_highlight.model_dump() if session.last_highlight else None,
-        "pending_approval": session.pending_approval.model_dump() if session.pending_approval else None,
+        "last_cursor": (
+            session.last_cursor.model_dump() if session.last_cursor else None
+        ),
+        "last_highlight": (
+            session.last_highlight.model_dump() if session.last_highlight else None
+        ),
+        "pending_approval": (
+            session.pending_approval.model_dump() if session.pending_approval else None
+        ),
         "timeline": [s.model_dump() for s in session.timeline],
     }
 
@@ -65,8 +71,15 @@ async def control_live_agent(req: LiveControlRequest):
     elif cmd == "hand_back":
         session.hand_back()
     else:
-        raise HTTPException(status_code=400, detail=f"Unsupported live control command: {req.command}")
-    return {"ok": True, "state": session.state, "headed": session.headed, "speed_ms": session.speed_ms}
+        raise HTTPException(
+            status_code=400, detail=f"Unsupported live control command: {req.command}"
+        )
+    return {
+        "ok": True,
+        "state": session.state,
+        "headed": session.headed,
+        "speed_ms": session.speed_ms,
+    }
 
 
 @router.post("/run-browser")
@@ -89,12 +102,19 @@ async def run_live_browser(req: RunBrowserRequest):
             persistent=False,
         )
 
-        nav_res = await controller.navigate(req.url, timeout_ms=30000.0, workflow_id=req.workflow_id)
+        nav_res = await controller.navigate(
+            req.url, timeout_ms=30000.0, workflow_id=req.workflow_id
+        )
         if not nav_res.success:
             session.state = "stopped"
             return {"ok": False, "error": nav_res.error, "steps": len(session.timeline)}
 
-        await adapter._emit_live_frame("open_url", req.url, reason=f"Navigated to {req.url}", total_steps=2 if req.selector else 1)
+        await adapter._emit_live_frame(
+            "open_url",
+            req.url,
+            reason=f"Navigated to {req.url}",
+            total_steps=2 if req.selector else 1,
+        )
 
         if req.selector:
             inter_res = await controller.interact(
@@ -113,7 +133,12 @@ async def run_live_browser(req: RunBrowserRequest):
                 total_steps=2,
             )
             if not inter_res.success:
-                return {"ok": False, "url": req.url, "error": inter_res.error, "steps": len(session.timeline)}
+                return {
+                    "ok": False,
+                    "url": req.url,
+                    "error": inter_res.error,
+                    "steps": len(session.timeline),
+                }
 
         session.state = "completed"
         return {"ok": True, "url": req.url, "steps": len(session.timeline)}

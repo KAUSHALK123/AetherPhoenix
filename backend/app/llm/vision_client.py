@@ -11,11 +11,12 @@ import json
 import os
 import re
 import tempfile
-from typing import Any, Dict, Optional, Type, Union
 from pathlib import Path
-from pydantic import BaseModel
+from typing import Any, Dict, Optional, Type, Union
 
 import httpx
+from pydantic import BaseModel
+
 from app.core.logging.logger import get_logger
 
 logger = get_logger(__name__)
@@ -32,11 +33,13 @@ def _mask_key(key: Optional[str]) -> str:
 
 class VisionClientError(Exception):
     """Base exception for VisionClient failures."""
+
     pass
 
 
 class VisionRateLimitError(VisionClientError):
     """Raised when the vision provider rate limit is exceeded after retries."""
+
     pass
 
 
@@ -57,17 +60,25 @@ class VisionClient:
         max_retries: int = 3,
         backoff_factor: float = 1.5,
     ) -> None:
-        self.provider = (provider or os.getenv("VISION_PROVIDER", "gemini")).lower().strip()
+        self.provider = (
+            (provider or os.getenv("VISION_PROVIDER", "gemini")).lower().strip()
+        )
         self.api_key = api_key or os.getenv("GEMINI_API_KEY", "")
         self.max_retries = max_retries
         self.backoff_factor = backoff_factor
 
         if self.provider == "ollama":
-            self.model = model or os.getenv("OLLAMA_VISION_MODEL", os.getenv("VISION_MODEL", "qwen2.5-vl"))
-            self.base_url = (base_url or os.getenv("OLLAMA_HOST", "http://localhost:11434")).rstrip("/")
+            self.model = model or os.getenv(
+                "OLLAMA_VISION_MODEL", os.getenv("VISION_MODEL", "qwen2.5-vl")
+            )
+            self.base_url = (
+                base_url or os.getenv("OLLAMA_HOST", "http://localhost:11434")
+            ).rstrip("/")
         else:
             self.provider = "gemini"
-            self.model = model or os.getenv("GEMINI_VISION_MODEL", os.getenv("VISION_MODEL", "gemini-2.5-flash"))
+            self.model = model or os.getenv(
+                "GEMINI_VISION_MODEL", os.getenv("VISION_MODEL", "gemini-2.5-flash")
+            )
             self.base_url = "https://generativelanguage.googleapis.com"
 
         logger.info(
@@ -100,7 +111,9 @@ class VisionClient:
                 f"Vision provider '{self.provider}' call failed: {type(e).__name__} - {e}. "
                 "Falling back to OCR text extraction."
             )
-            return await self._fallback_ocr(image_bytes, prompt, json_schema, error=str(e))
+            return await self._fallback_ocr(
+                image_bytes, prompt, json_schema, error=str(e)
+            )
 
     def analyze_sync(
         self,
@@ -113,10 +126,15 @@ class VisionClient:
             loop = asyncio.get_event_loop()
             if loop.is_running():
                 import concurrent.futures
+
                 with concurrent.futures.ThreadPoolExecutor() as pool:
-                    return pool.submit(asyncio.run, self.analyze(image_bytes, prompt, json_schema)).result()
+                    return pool.submit(
+                        asyncio.run, self.analyze(image_bytes, prompt, json_schema)
+                    ).result()
             else:
-                return loop.run_until_complete(self.analyze(image_bytes, prompt, json_schema))
+                return loop.run_until_complete(
+                    self.analyze(image_bytes, prompt, json_schema)
+                )
         except RuntimeError:
             return asyncio.run(self.analyze(image_bytes, prompt, json_schema))
 
@@ -145,7 +163,9 @@ class VisionClient:
                 if isinstance(json_schema, type) and issubclass(json_schema, BaseModel)
                 else json.dumps(json_schema, indent=2)
             )
-            schema_prompt = f"\nOutput MUST strictly conform to this JSON schema:\n{schema_repr}\n"
+            schema_prompt = (
+                f"\nOutput MUST strictly conform to this JSON schema:\n{schema_repr}\n"
+            )
 
         full_prompt = f"{system_instruction}\n{schema_prompt}\nTASK: {prompt}"
 
@@ -172,7 +192,7 @@ class VisionClient:
                 async with httpx.AsyncClient(timeout=45.0) as client:
                     resp = await client.post(url, json=payload)
                     if resp.status_code == 429:
-                        delay = self.backoff_factor ** attempt
+                        delay = self.backoff_factor**attempt
                         logger.warning(
                             f"Gemini Vision rate limited (429). Backing off for {delay:.1f}s (Attempt {attempt}/{self.max_retries})."
                         )
@@ -193,10 +213,12 @@ class VisionClient:
             except httpx.HTTPStatusError as e:
                 last_err = e
                 if e.response.status_code == 429 and attempt < self.max_retries:
-                    delay = self.backoff_factor ** attempt
+                    delay = self.backoff_factor**attempt
                     await asyncio.sleep(delay)
                     continue
-                raise VisionClientError(f"Gemini Vision HTTP error {e.response.status_code}: {e}") from e
+                raise VisionClientError(
+                    f"Gemini Vision HTTP error {e.response.status_code}: {e}"
+                ) from e
             except Exception as e:
                 last_err = e
                 if attempt < self.max_retries:
@@ -260,7 +282,9 @@ class VisionClient:
             match = re.search(r"(\{.*\})", cleaned, re.DOTALL)
             if match:
                 return json.loads(match.group(1))
-            raise VisionClientError(f"Failed to parse JSON from vision response: {cleaned[:200]}")
+            raise VisionClientError(
+                f"Failed to parse JSON from vision response: {cleaned[:200]}"
+            )
 
     def _validate_json(
         self,
@@ -296,6 +320,7 @@ class VisionClient:
             try:
                 import pytesseract
                 from PIL import Image
+
                 with Image.open(temp_file) as img:
                     extracted_text = pytesseract.image_to_string(img).strip()
             except Exception as ocr_ex:
@@ -304,10 +329,14 @@ class VisionClient:
             # 2. Try OCREngine if available
             if not extracted_text:
                 try:
-                    from app.tools.ocr.engine import OCREngine
                     from shared.contracts.ocr import OCRRequest
+
+                    from app.tools.ocr.engine import OCREngine
+
                     engine = OCREngine()
-                    res = await engine.extract_text(OCRRequest(image_path=str(temp_file)))
+                    res = await engine.extract_text(
+                        OCRRequest(image_path=str(temp_file))
+                    )
                     extracted_text = res.raw_text or res.text or ""
                 except Exception as ocr_ex:
                     logger.debug(f"OCREngine fallback note: {ocr_ex}")
@@ -320,7 +349,11 @@ class VisionClient:
                     pass
 
         # Build fallback output compatible with schema
-        ocr_summary = extracted_text[:1000] if extracted_text else "No text detected via OCR fallback."
+        ocr_summary = (
+            extracted_text[:1000]
+            if extracted_text
+            else "No text detected via OCR fallback."
+        )
         fallback_dict: Dict[str, Any] = {
             "thought": f"Vision model unavailable ({error}). OCR fallback extracted page text: {ocr_summary[:200]}",
             "action": "wait",
@@ -345,11 +378,19 @@ class VisionClient:
                         # Fill safe placeholders
                         if field_info.annotation in (str, Optional[str]):
                             constructed[field_name] = ocr_summary[:100]
-                        elif field_info.annotation in (int, float, Optional[int], Optional[float]):
+                        elif field_info.annotation in (
+                            int,
+                            float,
+                            Optional[int],
+                            Optional[float],
+                        ):
                             constructed[field_name] = 0
                         elif field_info.annotation in (bool, Optional[bool]):
                             constructed[field_name] = False
-                        elif getattr(field_info.annotation, "__name__", "") == "ActionType":
+                        elif (
+                            getattr(field_info.annotation, "__name__", "")
+                            == "ActionType"
+                        ):
                             constructed[field_name] = "wait"
                         else:
                             constructed[field_name] = None
@@ -359,7 +400,9 @@ class VisionClient:
                 try:
                     return json_schema.model_validate(constructed).model_dump()
                 except Exception as ex:
-                    logger.warning(f"Could not coerce OCR fallback into schema {json_schema}: {ex}")
+                    logger.warning(
+                        f"Could not coerce OCR fallback into schema {json_schema}: {ex}"
+                    )
 
         return fallback_dict
 

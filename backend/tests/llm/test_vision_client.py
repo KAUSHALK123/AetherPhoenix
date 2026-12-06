@@ -10,14 +10,13 @@ Tests:
 
 import os
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import httpx
 import pytest
 from pydantic import BaseModel, Field
 
 from app.llm.vision_client import (
     VisionClient,
-    VisionClientError,
-    VisionRateLimitError,
     _mask_key,
 )
 
@@ -39,14 +38,23 @@ def test_mask_key_security():
 
 def test_provider_switch_initialization():
     # 1. Default Gemini
-    with patch.dict(os.environ, {"VISION_PROVIDER": "gemini", "GEMINI_API_KEY": "test-key-123"}):
+    with patch.dict(
+        os.environ, {"VISION_PROVIDER": "gemini", "GEMINI_API_KEY": "test-key-123"}
+    ):
         client = VisionClient()
         assert client.provider == "gemini"
         assert client.model == "gemini-2.5-flash"
         assert client.api_key == "test-key-123"
 
     # 2. Ollama provider
-    with patch.dict(os.environ, {"VISION_PROVIDER": "ollama", "OLLAMA_VISION_MODEL": "qwen2.5-vl", "OLLAMA_HOST": "http://127.0.0.1:11434"}):
+    with patch.dict(
+        os.environ,
+        {
+            "VISION_PROVIDER": "ollama",
+            "OLLAMA_VISION_MODEL": "qwen2.5-vl",
+            "OLLAMA_HOST": "http://127.0.0.1:11434",
+        },
+    ):
         client = VisionClient()
         assert client.provider == "ollama"
         assert client.model == "qwen2.5-vl"
@@ -91,7 +99,9 @@ async def test_gemini_vision_successful_call_with_schema():
 
 @pytest.mark.asyncio
 async def test_gemini_rate_limit_backoff_and_retry():
-    client = VisionClient(provider="gemini", api_key="valid-key", max_retries=2, backoff_factor=1.1)
+    client = VisionClient(
+        provider="gemini", api_key="valid-key", max_retries=2, backoff_factor=1.1
+    )
 
     mock_429_resp = MagicMock()
     mock_429_resp.status_code = 429
@@ -99,7 +109,17 @@ async def test_gemini_rate_limit_backoff_and_retry():
     mock_200_resp = MagicMock()
     mock_200_resp.status_code = 200
     mock_200_resp.json.return_value = {
-        "candidates": [{"content": {"parts": [{"text": '{"thought": "Recovered after backoff", "action": "wait", "summary": "ok"}'}]}}]
+        "candidates": [
+            {
+                "content": {
+                    "parts": [
+                        {
+                            "text": '{"thought": "Recovered after backoff", "action": "wait", "summary": "ok"}'
+                        }
+                    ]
+                }
+            }
+        ]
     }
     mock_200_resp.raise_for_status.return_value = None
 
@@ -120,9 +140,13 @@ async def test_gemini_rate_limit_backoff_and_retry():
 async def test_fallback_to_ocr_when_vision_call_fails():
     client = VisionClient(provider="gemini", api_key="failing-key", max_retries=1)
 
-    with patch("httpx.AsyncClient.post", side_effect=httpx.ConnectError("Network unreachable")):
+    with patch(
+        "httpx.AsyncClient.post", side_effect=httpx.ConnectError("Network unreachable")
+    ):
         # Mock OCR fallback text extraction
-        with patch.object(client, "_fallback_ocr", new_callable=AsyncMock) as mock_fallback:
+        with patch.object(
+            client, "_fallback_ocr", new_callable=AsyncMock
+        ) as mock_fallback:
             mock_fallback.return_value = {
                 "thought": "OCR fallback: Detected heading text",
                 "action": "wait",
@@ -142,7 +166,9 @@ async def test_fallback_to_ocr_when_vision_call_fails():
 
 @pytest.mark.asyncio
 async def test_ollama_vision_call():
-    client = VisionClient(provider="ollama", model="qwen2.5-vl", base_url="http://127.0.0.1:11434")
+    client = VisionClient(
+        provider="ollama", model="qwen2.5-vl", base_url="http://127.0.0.1:11434"
+    )
 
     mock_resp = MagicMock()
     mock_resp.status_code = 200

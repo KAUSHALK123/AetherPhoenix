@@ -247,7 +247,9 @@ class PPTGenerator:
             # Check all slides have non-empty titles
             for idx, slide in enumerate(prs.slides, 1):
                 title_shape = slide.shapes.title
-                title_text = title_shape.text.strip() if title_shape and title_shape.text else ""
+                title_text = (
+                    title_shape.text.strip() if title_shape and title_shape.text else ""
+                )
                 if not title_text:
                     raise ToolExecutionException(
                         message=f"Validation failed: Slide {idx} has an empty title."
@@ -260,6 +262,7 @@ class PPTGenerator:
             if soffice_cmd:
                 try:
                     import tempfile
+
                     with tempfile.TemporaryDirectory() as tmp_dir:
                         # Convert slide to PDF/image with headless LibreOffice
                         cmd = [
@@ -272,13 +275,22 @@ class PPTGenerator:
                             tmp_dir,
                         ]
                         subprocess.run(cmd, capture_output=True, timeout=15)
-                        pdf_candidate = os.path.join(tmp_dir, os.path.splitext(os.path.basename(file_path))[0] + ".pdf")
+                        pdf_candidate = os.path.join(
+                            tmp_dir,
+                            os.path.splitext(os.path.basename(file_path))[0] + ".pdf",
+                        )
                         if os.path.exists(pdf_candidate):
-                            logger.info("LibreOffice rendered presentation to PDF for visual sanity check.")
+                            logger.info(
+                                "LibreOffice rendered presentation to PDF for visual sanity check."
+                            )
                 except Exception as ex:
-                    logger.debug(f"LibreOffice visual rendering optional check skipped: {ex}")
+                    logger.debug(
+                        f"LibreOffice visual rendering optional check skipped: {ex}"
+                    )
             else:
-                logger.debug("LibreOffice not installed; verified via python-pptx structural checks.")
+                logger.debug(
+                    "LibreOffice not installed; verified via python-pptx structural checks."
+                )
 
         except ToolExecutionException:
             raise

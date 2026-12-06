@@ -6,7 +6,7 @@ import logging
 import re
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
@@ -38,7 +38,9 @@ class TimelineStep(BaseModel):
     narration: str
     reason: str = ""
     status: str = "completed"
-    timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    timestamp: str = Field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
     cursor: Optional[CursorPoint] = None
     highlight_box: Optional[HighlightBox] = None
     screenshot_b64: Optional[str] = None
@@ -84,7 +86,9 @@ class LiveAgentSession:
     def __init__(self, run_id: Optional[str] = None, logs_dir: Optional[Path] = None):
         self.run_id = run_id or str(uuid4())
         self.logs_dir = logs_dir or Path("artifacts") / "live_runs"
-        self.state: str = "idle"  # idle | running | paused | takeover | stopped | completed
+        self.state: str = (
+            "idle"  # idle | running | paused | takeover | stopped | completed
+        )
         self.headed: bool = False
         self.speed_ms: int = 250
         self.takeover_reason: Optional[str] = None
@@ -163,7 +167,9 @@ class LiveAgentSession:
         highlight_box: Optional[HighlightBox] = None,
         status: str = "completed",
     ) -> TimelineStep:
-        narration = format_plain_narration(step_index, total_steps, action, target_label, value)
+        narration = format_plain_narration(
+            step_index, total_steps, action, target_label, value
+        )
         entry = TimelineStep(
             step_index=step_index,
             total_steps=total_steps,
@@ -182,7 +188,9 @@ class LiveAgentSession:
         self.last_highlight = highlight_box
         return entry
 
-    async def broadcast_frame(self, step: TimelineStep, connection_manager: Any = None) -> None:
+    async def broadcast_frame(
+        self, step: TimelineStep, connection_manager: Any = None
+    ) -> None:
         """Streams frame + dashboard-layer cursor/highlight metadata over WebSocket."""
         if connection_manager is None:
             return
@@ -195,7 +203,9 @@ class LiveAgentSession:
             "narration": step.narration,
             "reason": step.reason,
             "cursor": step.cursor.model_dump() if step.cursor else None,
-            "highlight_box": step.highlight_box.model_dump() if step.highlight_box else None,
+            "highlight_box": (
+                step.highlight_box.model_dump() if step.highlight_box else None
+            ),
             "screenshot_b64": step.screenshot_b64,
         }
         await connection_manager.broadcast(payload)

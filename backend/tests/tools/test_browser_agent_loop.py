@@ -1,13 +1,11 @@
-import asyncio
-import os
 import shutil
 import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from pathlib import Path
 from uuid import uuid4
 
 import pytest
+
 from app.core.events import Event, get_event_bus
 from app.tools.browser.agent_loop import (
     ActionType,
@@ -130,7 +128,9 @@ def temp_user_dir():
 @pytest.mark.asyncio
 async def test_agent_loop_button_flow_completion(flow_server, temp_user_dir):
     """Verifies that BrowserAgentLoop operates through a multi-step button flow to goal completion."""
-    controller = BrowserController(permission_manager=False, user_data_dir=temp_user_dir)
+    controller = BrowserController(
+        permission_manager=False, user_data_dir=temp_user_dir
+    )
     event_bus = get_event_bus()
 
     streamed_steps = []
@@ -204,7 +204,9 @@ async def test_agent_loop_button_flow_completion(flow_server, temp_user_dir):
 @pytest.mark.asyncio
 async def test_agent_loop_stall_detection(flow_server, temp_user_dir):
     """Verifies that repeating identical actions on an unchanged screen 3 times halts as STALLED."""
-    controller = BrowserController(permission_manager=False, user_data_dir=temp_user_dir)
+    controller = BrowserController(
+        permission_manager=False, user_data_dir=temp_user_dir
+    )
     try:
         await controller.start_session(headless=True, persistent=True)
         target_url = f"http://127.0.0.1:{flow_server.port}/stall-page"
@@ -245,7 +247,9 @@ async def test_agent_loop_stall_detection(flow_server, temp_user_dir):
 @pytest.mark.asyncio
 async def test_agent_loop_hard_step_cap(flow_server, temp_user_dir):
     """Verifies that the loop terminates strictly when reaching max_steps."""
-    controller = BrowserController(permission_manager=False, user_data_dir=temp_user_dir)
+    controller = BrowserController(
+        permission_manager=False, user_data_dir=temp_user_dir
+    )
     try:
         await controller.start_session(headless=True, persistent=True)
         target_url = f"http://127.0.0.1:{flow_server.port}/stall-page"
@@ -297,7 +301,9 @@ async def test_agent_loop_hard_step_cap(flow_server, temp_user_dir):
 @pytest.mark.asyncio
 async def test_agent_loop_final_report_content(flow_server, temp_user_dir):
     """Verifies that final report details actions, what it sees, screenshots, and does not claim false success."""
-    controller = BrowserController(permission_manager=False, user_data_dir=temp_user_dir)
+    controller = BrowserController(
+        permission_manager=False, user_data_dir=temp_user_dir
+    )
     try:
         await controller.start_session(headless=True, persistent=True)
         target_url = f"http://127.0.0.1:{flow_server.port}/stall-page"
@@ -328,7 +334,10 @@ async def test_agent_loop_final_report_content(flow_server, temp_user_dir):
 
         assert report.goal == "Look for secret button that does not exist"
         assert len(report.actions_taken) >= 1
-        assert "Static Page" in report.what_agent_sees_now or "btn-broken" in report.what_agent_sees_now
+        assert (
+            "Static Page" in report.what_agent_sees_now
+            or "btn-broken" in report.what_agent_sees_now
+        )
         assert report.final_screenshot_b64 is not None
         assert len(report.final_screenshot_b64) > 100
         assert report.message is not None
@@ -337,12 +346,17 @@ async def test_agent_loop_final_report_content(flow_server, temp_user_dir):
 
 
 @pytest.mark.asyncio
-async def test_browser_tool_adapter_see_think_act_safety_net(flow_server, temp_user_dir):
+async def test_browser_tool_adapter_see_think_act_safety_net(
+    flow_server, temp_user_dir
+):
     """Stage 3: Verify BrowserToolAdapter runs see-think-act loop and reports what it did, what it sees, and where it got stuck."""
     from shared.contracts.task import Task, TaskCategory
+
     from app.tools.browser.interface import BrowserToolAdapter
 
-    controller = BrowserController(permission_manager=False, user_data_dir=temp_user_dir)
+    controller = BrowserController(
+        permission_manager=False, user_data_dir=temp_user_dir
+    )
     adapter = BrowserToolAdapter(controller=controller)
 
     streamed_events = []
@@ -351,7 +365,9 @@ async def test_browser_tool_adapter_see_think_act_safety_net(flow_server, temp_u
 
     try:
         await controller.start_session(headless=True, persistent=True)
-        await controller.navigate(f"http://127.0.0.1:{flow_server.port}/stall-page", auto_handoff=False)
+        await controller.navigate(
+            f"http://127.0.0.1:{flow_server.port}/stall-page", auto_handoff=False
+        )
 
         workflow_id = uuid4()
         task = Task(

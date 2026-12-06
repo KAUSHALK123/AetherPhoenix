@@ -4,9 +4,6 @@ from uuid import uuid4
 
 import pytest
 from playwright.async_api import async_playwright
-
-from app.planner.decomposer import TaskDecompositionEngine
-from app.tools.browser.dom import DOMAutomation
 from shared.contracts.browser_actions import (
     BrowserActionRequest,
     BrowserActionType,
@@ -14,6 +11,9 @@ from shared.contracts.browser_actions import (
     PostconditionSpec,
     PostconditionType,
 )
+
+from app.planner.decomposer import TaskDecompositionEngine
+from app.tools.browser.dom import DOMAutomation
 from tests.fixtures.site.server import start_fixture_server
 
 
@@ -41,7 +41,10 @@ async def test_dom_youtube_topic_search_and_open_on_fixture():
             dom = DOMAutomation(page)
 
             await dom.execute_typed_action(
-                BrowserActionRequest(action=BrowserActionType.OPEN_URL, url=f"{base_url}/youtube_mock.html")
+                BrowserActionRequest(
+                    action=BrowserActionType.OPEN_URL,
+                    url=f"{base_url}/youtube_mock.html",
+                )
             )
             await dom.execute_typed_action(
                 BrowserActionRequest(
@@ -54,14 +57,20 @@ async def test_dom_youtube_topic_search_and_open_on_fixture():
                 BrowserActionRequest(
                     action=BrowserActionType.CLICK,
                     locator=LocatorSpec(role="button", name="Search"),
-                    postcondition=PostconditionSpec(type=PostconditionType.TEXT_VISIBLE, expected="Intro to machine learning"),
+                    postcondition=PostconditionSpec(
+                        type=PostconditionType.TEXT_VISIBLE,
+                        expected="Intro to machine learning",
+                    ),
                 )
             )
             await dom.execute_typed_action(
                 BrowserActionRequest(
                     action=BrowserActionType.CLICK,
                     locator=LocatorSpec(role="link", name="Intro to machine learning"),
-                    postcondition=PostconditionSpec(type=PostconditionType.TEXT_VISIBLE, expected="Playing: Intro to machine learning"),
+                    postcondition=PostconditionSpec(
+                        type=PostconditionType.TEXT_VISIBLE,
+                        expected="Playing: Intro to machine learning",
+                    ),
                 )
             )
             await browser.close()

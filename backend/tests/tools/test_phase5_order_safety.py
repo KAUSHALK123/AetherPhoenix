@@ -24,9 +24,16 @@ def test_domain_allowlist_and_sensitive_field_pause():
     with pytest.raises(PermissionError):
         validate_domain_allowlist("https://evil.example.com/pay", ["127.0.0.1"])
 
-    assert should_pause_for_sensitive_field(label="Enter OTP", field_type="text") is True
-    assert should_pause_for_sensitive_field(label="Password", field_type="password") is True
-    assert should_pause_for_sensitive_field(label="Full Name", field_type="text") is False
+    assert (
+        should_pause_for_sensitive_field(label="Enter OTP", field_type="text") is True
+    )
+    assert (
+        should_pause_for_sensitive_field(label="Password", field_type="password")
+        is True
+    )
+    assert (
+        should_pause_for_sensitive_field(label="Full Name", field_type="text") is False
+    )
 
 
 @pytest.mark.asyncio
@@ -41,7 +48,9 @@ async def test_uncertain_outcome_asks_user_instead_of_retrying():
     async def verify():
         return "uncertain"
 
-    res = await execute_state_changing_with_verify(act, verify, max_retries=3, verify_before_retry=True)
+    res = await execute_state_changing_with_verify(
+        act, verify, max_retries=3, verify_before_retry=True
+    )
     assert res.success is False
     assert res.needs_user_confirmation is True
     assert calls == 1  # Never retried when outcome is uncertain
@@ -69,7 +78,9 @@ async def test_phase5_place_order_timeout_25_runs_each():
             return json.loads(r.read().decode("utf-8"))["count"]
 
     def reset_orders():
-        req = urllib.request.Request(f"{base_url}/api/orders/reset", data=b"{}", method="POST")
+        req = urllib.request.Request(
+            f"{base_url}/api/orders/reset", data=b"{}", method="POST"
+        )
         urllib.request.urlopen(req, timeout=2.0).read()
 
     stats = {
@@ -107,8 +118,9 @@ async def test_phase5_place_order_timeout_25_runs_each():
                         stats[mode]["completions"] += 1
                     cnt = get_order_count()
                     if cnt > 1:
-                        stats[mode]["duplicates"] += (cnt - 1)
+                        stats[mode]["duplicates"] += cnt - 1
                 elif mode == "phoenix_with_guard":
+
                     async def verify_order():
                         cnt = await asyncio.to_thread(get_order_count)
                         return "confirmed" if cnt >= 1 else "not_applied"
@@ -123,7 +135,7 @@ async def test_phase5_place_order_timeout_25_runs_each():
                         stats[mode]["completions"] += 1
                     cnt = get_order_count()
                     if cnt > 1:
-                        stats[mode]["duplicates"] += (cnt - 1)
+                        stats[mode]["duplicates"] += cnt - 1
                     if cnt == 0:
                         stats[mode]["lost_orders"] += 1
     finally:
@@ -131,7 +143,9 @@ async def test_phase5_place_order_timeout_25_runs_each():
 
     print("\n=== PHASE 5 PLACE-ORDER TIMEOUT COMPARISON (25 runs each) ===")
     for k, v in stats.items():
-        print(f"  {k}: completions={v['completions']}/25, duplicates={v['duplicates']}, lost_orders={v['lost_orders']}")
+        print(
+            f"  {k}: completions={v['completions']}/25, duplicates={v['duplicates']}, lost_orders={v['lost_orders']}"
+        )
 
     assert stats["phoenix_with_guard"]["completions"] == 25
     assert stats["phoenix_with_guard"]["duplicates"] == 0

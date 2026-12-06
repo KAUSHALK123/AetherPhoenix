@@ -1,4 +1,5 @@
-from typing import Any, Dict, Optional
+from typing import Optional
+
 from fastapi import APIRouter
 from pydantic import BaseModel
 
@@ -14,7 +15,9 @@ class ResumeHandoffRequest(BaseModel):
 
 @router.post("/resume")
 @router.post("/human-handoff/resume")
-async def resume_browser_handoff(request: ResumeHandoffRequest = ResumeHandoffRequest()):
+async def resume_browser_handoff(
+    request: ResumeHandoffRequest = ResumeHandoffRequest(),
+):
     """
     Resumes browser automation after human sign-in/captcha completion.
     Re-checks that the authentication wall is cleared and continues execution.

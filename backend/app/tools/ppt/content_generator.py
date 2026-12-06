@@ -8,10 +8,11 @@ Infers sensible content if no topic details are given and respects requested sli
 import json
 import os
 import re
-from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field
+from typing import List, Optional
 
 import httpx
+from pydantic import BaseModel, Field
+
 from app.core.logging.logger import get_logger
 
 logger = get_logger(__name__)
@@ -19,16 +20,26 @@ logger = get_logger(__name__)
 
 class SlideOutline(BaseModel):
     """Pydantic schema for an individual presentation slide."""
+
     title: str = Field(..., description="Slide title")
-    subtitle: Optional[str] = Field(None, description="Optional subtitle for title slide")
-    bullets: List[str] = Field(default_factory=list, description="3-5 concise bullet points")
-    speaker_notes: Optional[str] = Field(None, description="Speaker notes for this slide")
+    subtitle: Optional[str] = Field(
+        None, description="Optional subtitle for title slide"
+    )
+    bullets: List[str] = Field(
+        default_factory=list, description="3-5 concise bullet points"
+    )
+    speaker_notes: Optional[str] = Field(
+        None, description="Speaker notes for this slide"
+    )
 
 
 class PresentationOutline(BaseModel):
     """Pydantic schema for a complete presentation outline."""
+
     title: str = Field(..., description="Overall presentation title")
-    slides: List[SlideOutline] = Field(..., description="List of slides matching requested count")
+    slides: List[SlideOutline] = Field(
+        ..., description="List of slides matching requested count"
+    )
 
 
 def sanitize_bullet_text(text: str, max_chars: int = 120) -> str:
@@ -43,7 +54,9 @@ class PPTContentGenerator:
     """Generates structured presentation outlines via LLM or intelligent domain fallback."""
 
     def __init__(self, api_key: Optional[str] = None):
-        self.api_key = api_key or os.getenv("GEMINI_API_KEY") or os.getenv("OPENAI_API_KEY")
+        self.api_key = (
+            api_key or os.getenv("GEMINI_API_KEY") or os.getenv("OPENAI_API_KEY")
+        )
 
     async def generate_outline(
         self,
@@ -62,20 +75,28 @@ class PPTContentGenerator:
         gemini_key = os.getenv("GEMINI_API_KEY")
         if gemini_key:
             try:
-                outline = await self._call_gemini_outline(inferred_topic, target_count, gemini_key, context)
+                outline = await self._call_gemini_outline(
+                    inferred_topic, target_count, gemini_key, context
+                )
                 if len(outline.slides) == target_count:
                     return outline
             except Exception as e:
-                logger.warning(f"Gemini presentation outline generation failed: {e}. Using deterministic fallback.")
+                logger.warning(
+                    f"Gemini presentation outline generation failed: {e}. Using deterministic fallback."
+                )
 
         openai_key = os.getenv("OPENAI_API_KEY")
         if openai_key:
             try:
-                outline = await self._call_openai_outline(inferred_topic, target_count, openai_key, context)
+                outline = await self._call_openai_outline(
+                    inferred_topic, target_count, openai_key, context
+                )
                 if len(outline.slides) == target_count:
                     return outline
             except Exception as e:
-                logger.warning(f"OpenAI presentation outline generation failed: {e}. Using deterministic fallback.")
+                logger.warning(
+                    f"OpenAI presentation outline generation failed: {e}. Using deterministic fallback."
+                )
 
         # 2. Deterministic intelligent content generation
         return self._generate_procedural_outline(inferred_topic, target_count, context)
@@ -83,7 +104,13 @@ class PPTContentGenerator:
     def _infer_topic(self, topic: str) -> str:
         """Infers a sensible topic title from the user prompt."""
         cleaned = topic.strip()
-        if not cleaned or cleaned.lower() in ["presentation", "ppt", "slides", "deck", ""]:
+        if not cleaned or cleaned.lower() in [
+            "presentation",
+            "ppt",
+            "slides",
+            "deck",
+            "",
+        ]:
             return "Executive Strategic Briefing"
 
         # Strip prefixes like "make a 5 slide ppt on", "create presentation about"
@@ -285,7 +312,9 @@ class PPTContentGenerator:
             if not slide.title or not slide.title.strip():
                 slide.title = f"Slide {idx + 1}"
             if idx > 0:
-                sanitized = [sanitize_bullet_text(b) for b in slide.bullets if b.strip()]
+                sanitized = [
+                    sanitize_bullet_text(b) for b in slide.bullets if b.strip()
+                ]
                 while len(sanitized) < 3:
                     sanitized.append(f"Strategic consideration for {slide.title}.")
                 slide.bullets = sanitized[:5]

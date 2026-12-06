@@ -2,19 +2,17 @@ import asyncio
 import base64
 import hashlib
 import json
-import logging
 import os
 import tempfile
-import time
 from enum import Enum
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Dict, List, Optional
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 from shared.contracts.ocr import OCRRequest
 
-from app.core.events import Event, EventType, get_event_bus
+from app.core.events import Event, get_event_bus
 from app.core.logging.logger import get_logger
 from app.tools.browser.controller import BrowserActionError, BrowserController
 from app.tools.ocr.engine import OCREngine
@@ -116,7 +114,9 @@ class AgentLoopReport(BaseModel):
 
     goal: str
     success: bool
-    status: str  # "COMPLETED", "STALLED", "MAX_STEPS_REACHED", "HUMAN_HANDOFF", "FAILED"
+    status: (
+        str  # "COMPLETED", "STALLED", "MAX_STEPS_REACHED", "HUMAN_HANDOFF", "FAILED"
+    )
     total_steps: int
     actions_taken: List[str]
     what_agent_sees_now: str
@@ -126,9 +126,7 @@ class AgentLoopReport(BaseModel):
     message: str
 
 
-DeciderFunc = Callable[
-    [ObserveResult, str, List[StepRecord]], Awaitable[VisionAction]
-]
+DeciderFunc = Callable[[ObserveResult, str, List[StepRecord]], Awaitable[VisionAction]]
 
 
 class BrowserAgentLoop:
@@ -149,9 +147,8 @@ class BrowserAgentLoop:
     ):
         self.controller = controller
         self.ocr_engine = ocr_engine or OCREngine(permission_manager=False)
-        self.vision_model = (
-            vision_model
-            or os.getenv("BROWSER_AGENT_VISION_MODEL", "gemini-2.5-flash")
+        self.vision_model = vision_model or os.getenv(
+            "BROWSER_AGENT_VISION_MODEL", "gemini-2.5-flash"
         )
         self.decider = decider
         self.max_steps = max_steps
@@ -211,7 +208,9 @@ class BrowserAgentLoop:
         # 3. Accessibility snapshot
         acc_snapshot = None
         try:
-            if hasattr(page, "accessibility") and hasattr(page.accessibility, "snapshot"):
+            if hasattr(page, "accessibility") and hasattr(
+                page.accessibility, "snapshot"
+            ):
                 acc_snapshot = await page.accessibility.snapshot()
         except Exception as e:
             logger.debug(f"Accessibility snapshot note: {e}")
@@ -339,7 +338,9 @@ class BrowserAgentLoop:
                 logger.warning(f"Gemini fallback vision call failed: {e}")
 
         openai_key = os.getenv("OPENAI_API_KEY")
-        if openai_key and ("gpt" in self.vision_model.lower() or "o1" in self.vision_model.lower()):
+        if openai_key and (
+            "gpt" in self.vision_model.lower() or "o1" in self.vision_model.lower()
+        ):
             try:
                 return await self._call_openai_vision(obs, goal, history, openai_key)
             except Exception as e:
@@ -475,7 +476,12 @@ class BrowserAgentLoop:
         # Check if already achieved goal state
         if any(
             token in combined_text
-            for token in ["goal achieved", "task completed", "successfully finished", "all done"]
+            for token in [
+                "goal achieved",
+                "task completed",
+                "successfully finished",
+                "all done",
+            ]
         ):
             return VisionAction(
                 thought="Observed confirmation on screen that the goal has been achieved.",
@@ -487,7 +493,9 @@ class BrowserAgentLoop:
         for el in obs.interactive_elements:
             el_text = (el.get("text") or "").lower()
             if el_text and el_text in lower_goal:
-                selector = f"button:has-text('{el['text']}'), a:has-text('{el['text']}')"
+                selector = (
+                    f"button:has-text('{el['text']}'), a:has-text('{el['text']}')"
+                )
                 return VisionAction(
                     thought=f"Found interactive element matching goal: '{el['text']}'",
                     action=ActionType.CLICK,
@@ -546,7 +554,9 @@ class BrowserAgentLoop:
                 await page.mouse.click(action.x, action.y)
                 return f"Clicked coordinates ({action.x}, {action.y})"
             else:
-                raise ValueError("Click action requires either 'element' or ('x', 'y') coordinates.")
+                raise ValueError(
+                    "Click action requires either 'element' or ('x', 'y') coordinates."
+                )
 
         elif action.action == ActionType.TYPE:
             if not action.text:
@@ -557,7 +567,7 @@ class BrowserAgentLoop:
                 return f"Filled text into '{action.element}'"
             else:
                 await page.keyboard.type(action.text)
-                return f"Typed text via keyboard"
+                return "Typed text via keyboard"
 
         elif action.action == ActionType.PRESS:
             if not action.key:
@@ -567,8 +577,16 @@ class BrowserAgentLoop:
 
         elif action.action == ActionType.SCROLL:
             amount = action.amount or 300
-            dx = amount if action.direction == "right" else (-amount if action.direction == "left" else 0)
-            dy = amount if action.direction == "down" else (-amount if action.direction == "up" else 0)
+            dx = (
+                amount
+                if action.direction == "right"
+                else (-amount if action.direction == "left" else 0)
+            )
+            dy = (
+                amount
+                if action.direction == "down"
+                else (-amount if action.direction == "up" else 0)
+            )
             await page.mouse.wheel(dx, dy)
             return f"Scrolled {action.direction} by {amount}px"
 
@@ -605,14 +623,16 @@ class BrowserAgentLoop:
                 "action": step.action.action.value,
                 "thought": step.thought,
                 "target_element": step.action.element,
-                "coordinates": {"x": step.action.x, "y": step.action.y}
-                if step.action.x is not None
-                else None,
+                "coordinates": (
+                    {"x": step.action.x, "y": step.action.y}
+                    if step.action.x is not None
+                    else None
+                ),
                 "state_changed": step.state_changed,
                 "result": step.result_message,
-                "screenshot_thumbnail": step.screenshot_b64[:300] + "..."
-                if step.screenshot_b64
-                else None,
+                "screenshot_thumbnail": (
+                    step.screenshot_b64[:300] + "..." if step.screenshot_b64 else None
+                ),
             }
             await event_bus.publish(
                 Event(
@@ -645,7 +665,6 @@ class BrowserAgentLoop:
         step = 0
         while step < self.max_steps:
             step += 1
-            step_start = time.time()
             logger.info(f"BrowserAgentLoop step {step}/{self.max_steps}")
 
             try:
@@ -680,7 +699,10 @@ class BrowserAgentLoop:
                 # Stall check: same screen hash + action signature repeated 3 times
                 action_sig = f"{screen_hash}:{action.action.value}:{action.element}:{action.x}:{action.y}"
                 recent_screen_actions.append(action_sig)
-                if len(recent_screen_actions) >= 3 and len(set(recent_screen_actions[-3:])) == 1:
+                if (
+                    len(recent_screen_actions) >= 3
+                    and len(set(recent_screen_actions[-3:])) == 1
+                ):
                     stuck_reason = (
                         f"Stall detected: executed identical action '{action.action.value}' "
                         f"on unchanging screen state 3 consecutive times."
@@ -705,7 +727,7 @@ class BrowserAgentLoop:
                 await asyncio.sleep(0.3)
                 new_bytes = await self.controller.page.screenshot(type="png")
                 new_hash = hashlib.md5(new_bytes).hexdigest()
-                state_changed = (new_hash != screen_hash)
+                state_changed = new_hash != screen_hash
 
                 step_rec = StepRecord(
                     step_number=step,
@@ -722,7 +744,9 @@ class BrowserAgentLoop:
                 await self.stream_step(step_rec, workflow_id, task_id)
 
             except asyncio.TimeoutError:
-                stuck_reason = f"Step {step} decision timed out after {self.step_timeout_seconds}s"
+                stuck_reason = (
+                    f"Step {step} decision timed out after {self.step_timeout_seconds}s"
+                )
                 status = "FAILED"
                 break
             except Exception as e:
@@ -752,7 +776,7 @@ class BrowserAgentLoop:
             for h in history
         ]
 
-        success = (status == "COMPLETED")
+        success = status == "COMPLETED"
         if success:
             final_message = (
                 f"Successfully accomplished goal: '{goal}'.\n"
@@ -780,5 +804,7 @@ class BrowserAgentLoop:
             message=final_message,
         )
 
-        logger.info(f"BrowserAgentLoop finished: success={report.success}, status={report.status}")
+        logger.info(
+            f"BrowserAgentLoop finished: success={report.success}, status={report.status}"
+        )
         return report

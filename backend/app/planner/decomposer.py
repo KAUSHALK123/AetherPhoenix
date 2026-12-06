@@ -495,7 +495,9 @@ class TaskDecompositionEngine:
             dependencies=[],
             expected_output="Presentation deck (.pptx)",
             artifact_location=f"{workflow_id}/presentation/{clean_topic}.pptx",
-            success_criteria=["PPTX file is created, non-empty, and has valid slide titles"],
+            success_criteria=[
+                "PPTX file is created, non-empty, and has valid slide titles"
+            ],
             failure_criteria=["Failed to generate valid PPTX"],
             estimated_duration_seconds=90,
             status=TaskStatus.CREATED,
@@ -510,7 +512,9 @@ class TaskDecompositionEngine:
         tasks = [phase, subtask_generate_ppt]
 
         # Check if user explicitly asked for PDF handout/export
-        if any(w in lower for w in ["pdf", "handout", "convert to pdf", "export as pdf"]):
+        if any(
+            w in lower for w in ["pdf", "handout", "convert to pdf", "export as pdf"]
+        ):
             subtask_export_pdf = Task(
                 parent_task_id=phase.task_id,
                 workflow_id=workflow_id,
@@ -541,7 +545,9 @@ class TaskDecompositionEngine:
             description=f"Conduct research and synthesis for goal: '{goal}'",
             task_type=TaskType.PHASE,
             assigned_agent="System",
-            success_criteria=["Synthesized research report with at least 2 sources generated"],
+            success_criteria=[
+                "Synthesized research report with at least 2 sources generated"
+            ],
             failure_criteria=["One or more child tasks failed"],
             required_tool="",
             category=TaskCategory.WEB_RESEARCH,
@@ -567,7 +573,9 @@ class TaskDecompositionEngine:
         target_format = "chat"
         if "pdf" in lower_goal:
             target_format = "pdf"
-        elif "ppt" in lower_goal or "presentation" in lower_goal or "slide" in lower_goal:
+        elif (
+            "ppt" in lower_goal or "presentation" in lower_goal or "slide" in lower_goal
+        ):
             target_format = "pptx"
 
         task_research = Task(
@@ -581,7 +589,9 @@ class TaskDecompositionEngine:
             priority=TaskPriority.LOW,
             dependencies=[],
             expected_output="Structured research summary with source citations",
-            success_criteria=["Synthesized answer with at least 2 verified sources exists"],
+            success_criteria=[
+                "Synthesized answer with at least 2 verified sources exists"
+            ],
             failure_criteria=["Search failed or fewer than 2 sources found"],
             inputs={"query": topic, "max_results": 5, "target_format": target_format},
             estimated_duration_seconds=90,
@@ -751,9 +761,7 @@ class TaskDecompositionEngine:
             drive_letter = drive_match.group(1).upper()
             target_path = f"{drive_letter}:\\"
         elif re.search(r"\b([a-zA-Z]):[\\/]?", lower_goal):
-            quoted_m = re.search(
-                r'["\']([a-zA-Z]:[\\/][^"\']+)["\']', goal
-            )
+            quoted_m = re.search(r'["\']([a-zA-Z]:[\\/][^"\']+)["\']', goal)
             if quoted_m:
                 target_path = quoted_m.group(1).strip()
             else:
@@ -1125,7 +1133,10 @@ class TaskDecompositionEngine:
         # If this is a research or synthesis request, route to the research workflow
         # so it never stops at merely opening a search engine page unattended.
         if (
-            any(w in lower_goal for w in ["research", "summarize", "investigate", "report", "trends"])
+            any(
+                w in lower_goal
+                for w in ["research", "summarize", "investigate", "report", "trends"]
+            )
             or ("search" in lower_goal and "summarize" in lower_goal)
         ) and not ("youtube" in lower_goal or "canva" in lower_goal):
             return self._decompose_research_goal(goal, workflow_id)
@@ -1143,7 +1154,14 @@ class TaskDecompositionEngine:
             raw_url = url_match.group(1).rstrip(",.;!?)")
             target_url = raw_url if raw_url.startswith("http") else f"https://{raw_url}"
             site_name = target_url
-        elif "youtube" in lower_goal or "utube" in lower_goal or any(w in lower_goal for w in ["play lofi", "play music", "play song", "lofi"]):
+        elif (
+            "youtube" in lower_goal
+            or "utube" in lower_goal
+            or any(
+                w in lower_goal
+                for w in ["play lofi", "play music", "play song", "lofi"]
+            )
+        ):
             site_name = "YouTube"
             target_url = "https://www.youtube.com"
             effective_goal = goal
@@ -1167,7 +1185,9 @@ class TaskDecompositionEngine:
                 if clean_q.lower() not in ("youtube", "utube", ""):
                     query = clean_q
                     encoded_q = urllib.parse.quote_plus(query)
-                    target_url = f"https://www.youtube.com/results?search_query={encoded_q}"
+                    target_url = (
+                        f"https://www.youtube.com/results?search_query={encoded_q}"
+                    )
             if not query and "lofi" in lower_goal:
                 query = "lofi music"
                 target_url = "https://www.youtube.com/results?search_query=lofi+music"
@@ -1259,7 +1279,20 @@ class TaskDecompositionEngine:
         is_play_intent = (
             "youtube" in lower_goal or "utube" in lower_goal or "lofi" in lower_goal
         ) and (
-            any(w in lower_goal for w in ["play", "listen", "music", "song", "lofi", "track", "audio", "topic", "video"])
+            any(
+                w in lower_goal
+                for w in [
+                    "play",
+                    "listen",
+                    "music",
+                    "song",
+                    "lofi",
+                    "track",
+                    "audio",
+                    "topic",
+                    "video",
+                ]
+            )
             or bool(query)
         )
 
@@ -1268,13 +1301,13 @@ class TaskDecompositionEngine:
                 parent_task_id=phase_root.task_id,
                 workflow_id=workflow_id,
                 task_name=f"Play Top Video for '{query or 'music'}'",
-                description=f"Click the first video title in YouTube results to start audio playback",
+                description="Click the first video title in YouTube results to start audio playback",
                 assigned_agent="WorkerAgent",
                 required_tool="browser_extension",
                 category=TaskCategory.BROWSER,
                 priority=TaskPriority.HIGH,
                 dependencies=[task_nav.task_id],
-                expected_output=f"Playback initiated for top YouTube video result",
+                expected_output="Playback initiated for top YouTube video result",
                 success_criteria=["Video player launched and audio playback active"],
                 failure_criteria=["Failed to locate or click video link"],
                 inputs={
@@ -1686,33 +1719,35 @@ class TaskDecompositionEngine:
             return True
 
         # 2. Design or template requests specifying PPT / presentation / slides / posters / posts
-        if (
-            "design" in lower_goal
-            and any(
-                w in lower_goal
-                for w in [
-                    "ppt",
-                    "presentation",
-                    "slide",
-                    "slides",
-                    "template",
-                    "poster",
-                    "post",
-                    "thumbnail",
-                    "particular design",
-                    "contents",
-                    "pasting",
-                ]
-            )
+        if "design" in lower_goal and any(
+            w in lower_goal
+            for w in [
+                "ppt",
+                "presentation",
+                "slide",
+                "slides",
+                "template",
+                "poster",
+                "post",
+                "thumbnail",
+                "particular design",
+                "contents",
+                "pasting",
+            ]
         ):
             return True
 
-        if (
-            "template" in lower_goal
-            and any(
-                w in lower_goal
-                for w in ["ppt", "presentation", "slide", "slides", "pasting", "contents", "default"]
-            )
+        if "template" in lower_goal and any(
+            w in lower_goal
+            for w in [
+                "ppt",
+                "presentation",
+                "slide",
+                "slides",
+                "pasting",
+                "contents",
+                "default",
+            ]
         ):
             return True
 
@@ -1799,7 +1834,23 @@ class TaskDecompositionEngine:
             "open canva" in lower_goal
             and not any(
                 k in lower_goal
-                for k in ["create", "design", "edit", "export", "post", "poster", "ppt", "presentation", "template", "content", "contents", "paste", "pasting", "slide", "slides"]
+                for k in [
+                    "create",
+                    "design",
+                    "edit",
+                    "export",
+                    "post",
+                    "poster",
+                    "ppt",
+                    "presentation",
+                    "template",
+                    "content",
+                    "contents",
+                    "paste",
+                    "pasting",
+                    "slide",
+                    "slides",
+                ]
             )
         ):
             phase_root = Task(
@@ -1984,26 +2035,29 @@ class TaskDecompositionEngine:
             design_type = "poster"
             target_w = custom_w or 1080
             target_h = custom_h or 1920
-            topic = (
-                extracted_topic
-                or (
-                    "College Fest"
-                    if (
-                        "college" in lower_goal
-                        or "colledge" in lower_goal
-                        or "fest" in lower_goal
-                    )
-                    else "Event Poster"
+            topic = extracted_topic or (
+                "College Fest"
+                if (
+                    "college" in lower_goal
+                    or "colledge" in lower_goal
+                    or "fest" in lower_goal
                 )
+                else "Event Poster"
             )
             title = f"{topic} Poster"
             text_content = f"{topic} 2026 - Join the Celebration!"
-        elif "presentation" in lower_goal or "ppt" in lower_goal or "slide" in lower_goal:
+        elif (
+            "presentation" in lower_goal or "ppt" in lower_goal or "slide" in lower_goal
+        ):
             design_type = "presentation"
             target_w = custom_w or 1920
             target_h = custom_h or 1080
             topic = extracted_topic or "Presentation"
-            title = f"{topic} Presentation" if topic != "Presentation" else "Canva Presentation"
+            title = (
+                f"{topic} Presentation"
+                if topic != "Presentation"
+                else "Canva Presentation"
+            )
             text_content = f"{topic} - Overview & Strategy"
         elif "thumbnail" in lower_goal or "youtube" in lower_goal:
             design_type = "youtube_thumbnail"
@@ -2089,9 +2143,14 @@ class TaskDecompositionEngine:
         tasks = [phase_root, task_open, task_create]
 
         # 3. Apply Template (always for presentations or if template requested)
-        if design_type == "presentation" or "template" in lower_goal or "default" in lower_goal:
+        if (
+            design_type == "presentation"
+            or "template" in lower_goal
+            or "default" in lower_goal
+        ):
             tmpl_name = (
-                topic if topic and topic != "Presentation"
+                topic
+                if topic and topic != "Presentation"
                 else ("default" if "default" in lower_goal else "Presentation")
             )
             task_template = Task(
@@ -2192,9 +2251,21 @@ class TaskDecompositionEngine:
         # 6. Export task if requested or specified
         if any(
             w in lower_goal
-            for w in ["export", "download", "save as pdf", "save as png", "save as pptx", "pdf", "pptx"]
+            for w in [
+                "export",
+                "download",
+                "save as pdf",
+                "save as png",
+                "save as pptx",
+                "pdf",
+                "pptx",
+            ]
         ):
-            export_fmt = "pdf" if "pdf" in lower_goal else ("pptx" if "pptx" in lower_goal else "png")
+            export_fmt = (
+                "pdf"
+                if "pdf" in lower_goal
+                else ("pptx" if "pptx" in lower_goal else "png")
+            )
             prev_dep = tasks[-1].task_id
             task_export = Task(
                 parent_task_id=phase_root.task_id,
@@ -2207,10 +2278,16 @@ class TaskDecompositionEngine:
                 priority=TaskPriority.MEDIUM,
                 dependencies=[prev_dep],
                 expected_output=f"Downloadable {export_fmt.upper()} artifact",
-                success_criteria=["Artifact verified on disk and registered in storage"],
+                success_criteria=[
+                    "Artifact verified on disk and registered in storage"
+                ],
                 failure_criteria=["Export failed"],
                 status=TaskStatus.CREATED,
-                inputs={"skill": "export", "action": "export_design", "format": export_fmt},
+                inputs={
+                    "skill": "export",
+                    "action": "export_design",
+                    "format": export_fmt,
+                },
             )
             tasks.append(task_export)
 

@@ -42,9 +42,7 @@ class DuckDuckGoSearchEngine(SearchEngineInterface):
         self.timeout_seconds = timeout_seconds
         # Using standard Mozilla/5.0 ensures DuckDuckGo returns clean HTML without anti-bot redirection
         self.user_agent = "Mozilla/5.0"
-        self.fallback_user_agent = (
-            "AetherPhoenixResearch/1.0 (https://github.com/aetherphoenix; contact@example.com)"
-        )
+        self.fallback_user_agent = "AetherPhoenixResearch/1.0 (https://github.com/aetherphoenix; contact@example.com)"
 
     async def search(self, query: str, max_results: int = 5) -> List[SourceMetadata]:
         """Performs search and parses source metadata, with automated fallback if blocked."""
@@ -80,7 +78,9 @@ class DuckDuckGoSearchEngine(SearchEngineInterface):
                         raw_href = title_tag.get("href", "")
                         target_url = clean_ddg_url(raw_href)
                         title_text = title_tag.get_text(strip=True)
-                        snippet_text = snippet_tag.get_text(strip=True) if snippet_tag else ""
+                        snippet_text = (
+                            snippet_tag.get_text(strip=True) if snippet_tag else ""
+                        )
                         domain_name = extract_domain(target_url)
 
                         if target_url and target_url.startswith("http"):
@@ -95,7 +95,9 @@ class DuckDuckGoSearchEngine(SearchEngineInterface):
                             )
 
             if sources:
-                logger.info("DuckDuckGo search completed", query=query, count=len(sources))
+                logger.info(
+                    "DuckDuckGo search completed", query=query, count=len(sources)
+                )
                 return sources[:max_results]
 
         except Exception as exc:
@@ -110,7 +112,9 @@ class DuckDuckGoSearchEngine(SearchEngineInterface):
             wiki_sources = await self._search_wikipedia(query, max_results=max_results)
             if wiki_sources:
                 logger.info(
-                    "Wikipedia fallback search completed", query=query, count=len(wiki_sources)
+                    "Wikipedia fallback search completed",
+                    query=query,
+                    count=len(wiki_sources),
                 )
                 return wiki_sources
         except Exception as wiki_exc:
@@ -146,7 +150,9 @@ class DuckDuckGoSearchEngine(SearchEngineInterface):
             for item in search_items[:max_results]:
                 title = item.get("title", "")
                 snippet_html = item.get("snippet", "")
-                snippet = BeautifulSoup(snippet_html, "html.parser").get_text(strip=True)
+                snippet = BeautifulSoup(snippet_html, "html.parser").get_text(
+                    strip=True
+                )
                 page_slug = urllib.parse.quote(title.replace(" ", "_"))
                 target_url = f"https://en.wikipedia.org/wiki/{page_slug}"
 

@@ -42,7 +42,11 @@ def is_sensitive_memory_item(
     if AADHAAR_RE.match(val_clean):
         return "Blocked value matching 12-digit Aadhaar/ID pattern"
     digits_only = re.sub(r"[\s-]", "", val_clean)
-    if digits_only.isdigit() and 13 <= len(digits_only) <= 19 and CARD_DIGITS_RE.match(val_clean):
+    if (
+        digits_only.isdigit()
+        and 13 <= len(digits_only) <= 19
+        and CARD_DIGITS_RE.match(val_clean)
+    ):
         return "Blocked value matching 13-19 digit card/account number pattern"
 
     return None

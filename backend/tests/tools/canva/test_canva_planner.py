@@ -216,11 +216,15 @@ def test_scenario_ppt_template_and_paste_content(decomposer):
     for prompt in prompts:
         workflow_id = uuid4()
         plan = decomposer.decompose_goal(prompt, workflow_id)
-        leaf_tasks = [t for t in plan.tasks if t.task_type.value == "LEAF" and t.required_tool == "canva_tool"]
-        
+        leaf_tasks = [
+            t
+            for t in plan.tasks
+            if t.task_type.value == "LEAF" and t.required_tool == "canva_tool"
+        ]
+
         # Verify 3 sequential tasks: create design -> apply template -> add/paste content
         assert len(leaf_tasks) == 3
-        
+
         t1, t2, t3 = leaf_tasks[0], leaf_tasks[1], leaf_tasks[2]
         assert t1.inputs["action"] == "create_design"
         assert t1.inputs["design_type"] == "presentation"

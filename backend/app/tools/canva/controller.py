@@ -561,7 +561,11 @@ class CanvaBrowserController:
         if page:
             try:
                 # Dismiss modal or dialogs if blocking
-                for close_sel in ["[aria-label='Close']", "button:has-text('Got it')", "button:has-text('Maybe later')"]:
+                for close_sel in [
+                    "[aria-label='Close']",
+                    "button:has-text('Got it')",
+                    "button:has-text('Maybe later')",
+                ]:
                     close_btn = page.locator(close_sel).first
                     if await close_btn.is_visible(timeout=1000):
                         await close_btn.click(timeout=1000)
@@ -577,7 +581,13 @@ class CanvaBrowserController:
 
                 # Search template if specific name given and not default
                 clean_name = str(template_name or "").strip().lower()
-                if clean_name and clean_name not in ("default", "first", "template", "presentation", "none"):
+                if clean_name and clean_name not in (
+                    "default",
+                    "first",
+                    "template",
+                    "presentation",
+                    "none",
+                ):
                     search_box = page.locator("input[placeholder*='Search']").first
                     if await search_box.is_visible(timeout=2000):
                         await search_box.fill(template_name)

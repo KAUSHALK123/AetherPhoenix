@@ -6,18 +6,17 @@ import io
 import logging
 import re
 import time
-from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
+from typing import Any, Awaitable, Callable, List, Optional, Tuple
 
 from PIL import Image, ImageDraw
 from playwright.async_api import Page
-from pydantic import BaseModel, Field
-
-from app.tools.browser.dom import DOMAutomation, DOMAutomationError
+from pydantic import BaseModel
 from shared.contracts.browser_actions import (
     BrowserActionRequest,
-    BrowserActionType,
 )
 from shared.contracts.permission import PermissionType, RiskLevel
+
+from app.tools.browser.dom import DOMAutomation, DOMAutomationError
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +75,9 @@ def map_screenshot_to_viewport(
     return round(clamped_x, 2), round(clamped_y, 2)
 
 
-def map_viewport_to_screenshot(css_x: float, css_y: float, dpr: float) -> Tuple[float, float]:
+def map_viewport_to_screenshot(
+    css_x: float, css_y: float, dpr: float
+) -> Tuple[float, float]:
     """Converts CSS viewport coordinates to physical screenshot pixels."""
     scale = dpr if dpr and dpr > 0 else 1.0
     return round(css_x * scale, 2), round(css_y * scale, 2)
@@ -84,8 +85,7 @@ def map_viewport_to_screenshot(css_x: float, css_y: float, dpr: float) -> Tuple[
 
 async def detect_sensitive_boxes(page: Page) -> List[BoundingBox]:
     """Finds visible password, OTP, card, and ID fields on the page for screenshot redaction."""
-    raw = await page.evaluate(
-        """() => {
+    raw = await page.evaluate("""() => {
             const out = [];
             const els = document.querySelectorAll('input, textarea');
             for (const el of els) {
@@ -104,11 +104,12 @@ async def detect_sensitive_boxes(page: Page) -> List[BoundingBox]:
                 });
             }
             return out;
-        }"""
-    )
+        }""")
     boxes: List[BoundingBox] = []
     for item in raw or []:
-        if item.get("isPassword") or SENSITIVE_FIELD_PATTERN.search(item.get("meta", "")):
+        if item.get("isPassword") or SENSITIVE_FIELD_PATTERN.search(
+            item.get("meta", "")
+        ):
             boxes.append(
                 BoundingBox(
                     x=float(item["x"]),
@@ -121,7 +122,9 @@ async def detect_sensitive_boxes(page: Page) -> List[BoundingBox]:
     return boxes
 
 
-def redact_screenshot(png_bytes: bytes, boxes: List[BoundingBox], dpr: float = 1.0) -> bytes:
+def redact_screenshot(
+    png_bytes: bytes, boxes: List[BoundingBox], dpr: float = 1.0
+) -> bytes:
     """Blacks out sensitive field bounding boxes in PNG bytes before leaving the machine."""
     if not boxes:
         return png_bytes
@@ -156,11 +159,17 @@ class DesktopWindowGuard:
     ) -> Tuple[int, int]:
         """Requires explicit OS permission and ensures (x, y) stays strictly inside allowed_bounds (l, t, w, h)."""
         if self.permission_manager is None:
-            raise PermissionError("OS-level desktop control requires an active PermissionManager.")
+            raise PermissionError(
+                "OS-level desktop control requires an active PermissionManager."
+            )
         res = self.permission_manager.check_permission(
             action="DesktopControl: OS mouse/keyboard",
             permission_type=PermissionType.DESKTOP_AUTOMATION,
-            context={"workflow_id": workflow_id or "", "task_id": task_id or "", "risk_level": RiskLevel.HIGH.value},
+            context={
+                "workflow_id": workflow_id or "",
+                "task_id": task_id or "",
+                "risk_level": RiskLevel.HIGH.value,
+            },
             workflow_id=workflow_id,
             task_id=task_id,
         )
@@ -176,7 +185,9 @@ class DesktopWindowGuard:
         return int(x), int(y)
 
 
-VisionProposer = Callable[[bytes, BrowserActionRequest, int, int, float], Awaitable[Optional[VisionProposal]]]
+VisionProposer = Callable[
+    [bytes, BrowserActionRequest, int, int, float], Awaitable[Optional[VisionProposal]]
+]
 
 
 async def default_local_candidate_proposer(
@@ -224,10 +235,18 @@ class VisionFallbackExecutor:
         )
         return int(info["w"]), int(info["h"]), float(info["dpr"])
 
-    async def execute_step(self, req: BrowserActionRequest, step_num: int = 1) -> ComputerUseStepLog:
+    async def execute_step(
+        self, req: BrowserActionRequest, step_num: int = 1
+    ) -> ComputerUseStepLog:
         """Runs DOM-first, then vision fallback if DOM fails, respecting STOP, budget, timeout, and dry-run."""
         if self.stop_event.is_set():
-            log = ComputerUseStepLog(step=step_num, mode="stopped", action=req.action.value, success=False, note="Stopped by user")
+            log = ComputerUseStepLog(
+                step=step_num,
+                mode="stopped",
+                action=req.action.value,
+                success=False,
+                note="Stopped by user",
+            )
             self.logs.append(log)
             raise InterruptedError("Execution halted by STOP control.")
 
@@ -238,11 +257,15 @@ class VisionFallbackExecutor:
         try:
             if not self.dry_run:
                 await self.dom.execute_typed_action(req)
-                log = ComputerUseStepLog(step=step_num, mode="dom", action=req.action.value, success=True)
+                log = ComputerUseStepLog(
+                    step=step_num, mode="dom", action=req.action.value, success=True
+                )
                 self.logs.append(log)
                 return log
         except Exception as dom_err:
-            logger.info(f"DOM-first failed for {req.action.value}, entering vision fallback: {dom_err}")
+            logger.info(
+                f"DOM-first failed for {req.action.value}, entering vision fallback: {dom_err}"
+            )
 
         # 2. Vision fallback: capture -> redact -> propose -> execute (Playwright viewport) -> verify screenshot
         start = time.monotonic()
@@ -258,14 +281,20 @@ class VisionFallbackExecutor:
 
         proposal = await self.proposer(redacted_png, req, vp_w, vp_h, dpr)
         if proposal is None:
-            raise DOMAutomationError(f"Vision fallback produced no proposal for {req.action.value}")
+            raise DOMAutomationError(
+                f"Vision fallback produced no proposal for {req.action.value}"
+            )
 
         vx, vy = None, None
         if proposal.x is not None and proposal.y is not None:
             if proposal.in_screenshot_pixels:
-                vx, vy = map_screenshot_to_viewport(proposal.x, proposal.y, dpr, vp_w, vp_h)
+                vx, vy = map_screenshot_to_viewport(
+                    proposal.x, proposal.y, dpr, vp_w, vp_h
+                )
             else:
-                vx, vy = map_screenshot_to_viewport(proposal.x, proposal.y, 1.0, vp_w, vp_h)
+                vx, vy = map_screenshot_to_viewport(
+                    proposal.x, proposal.y, 1.0, vp_w, vp_h
+                )
 
         if self.dry_run:
             log = ComputerUseStepLog(
@@ -289,7 +318,9 @@ class VisionFallbackExecutor:
             await self.page.mouse.click(vx, vy)
 
         if proposal.action == "type" and (proposal.value or req.value) is not None:
-            text_val = proposal.value if proposal.value is not None else (req.value or "")
+            text_val = (
+                proposal.value if proposal.value is not None else (req.value or "")
+            )
             await self.page.keyboard.press("Control+A")
             await self.page.keyboard.type(text_val)
         elif proposal.action == "press_key" and (proposal.key or req.key):
@@ -302,7 +333,9 @@ class VisionFallbackExecutor:
             await self.dom.verify_postcondition(req.postcondition)
 
         post_raw = await self.page.screenshot(type="png")
-        post_redacted = redact_screenshot(post_raw, await detect_sensitive_boxes(self.page), dpr=dpr)
+        post_redacted = redact_screenshot(
+            post_raw, await detect_sensitive_boxes(self.page), dpr=dpr
+        )
         log = ComputerUseStepLog(
             step=step_num,
             mode="vision_fallback",

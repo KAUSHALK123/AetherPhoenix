@@ -51,7 +51,9 @@ class RetrievedMemory(BaseModel):
 def _embed_text(text: str, dim: int = 128) -> np.ndarray:
     vec = np.zeros(dim, dtype=np.float32)
     words = (text or "").lower().split()
-    tokens = list(words) + [f"{words[i]}_{words[i+1]}" for i in range(max(0, len(words) - 1))]
+    tokens = list(words) + [
+        f"{words[i]}_{words[i+1]}" for i in range(max(0, len(words) - 1))
+    ]
     for tok in tokens:
         h = int(hashlib.md5(tok.encode("utf-8")).hexdigest(), 16)
         idx = h % dim
@@ -78,8 +80,7 @@ class AgentMemoryStore:
 
     def _init_db(self) -> None:
         with self._connect() as conn:
-            conn.execute(
-                """
+            conn.execute("""
                 CREATE TABLE IF NOT EXISTS agent_memories (
                     memory_id TEXT PRIMARY KEY,
                     memory_type TEXT NOT NULL,
@@ -92,8 +93,7 @@ class AgentMemoryStore:
                     updated_at REAL NOT NULL,
                     metadata_json TEXT NOT NULL DEFAULT '{}'
                 )
-                """
-            )
+                """)
             conn.commit()
 
     def save_memory(
@@ -108,12 +108,16 @@ class AgentMemoryStore:
         label: str = "",
         metadata: Optional[Dict[str, Any]] = None,
     ) -> MemoryRecord:
-        reason = is_sensitive_memory_item(key=key, value=value, field_type=field_type, label=label)
+        reason = is_sensitive_memory_item(
+            key=key, value=value, field_type=field_type, label=label
+        )
         if reason:
             raise ValueError(reason)
 
         if memory_type == MemoryType.PROFILE and not user_approved:
-            raise PermissionError("Profile memory requires explicit user approval before saving.")
+            raise PermissionError(
+                "Profile memory requires explicit user approval before saving."
+            )
 
         now = time.time()
         rec = MemoryRecord(
@@ -150,7 +154,9 @@ class AgentMemoryStore:
             conn.commit()
         return rec
 
-    def list_memories(self, memory_type: Optional[MemoryType] = None) -> List[MemoryRecord]:
+    def list_memories(
+        self, memory_type: Optional[MemoryType] = None
+    ) -> List[MemoryRecord]:
         with self._connect() as conn:
             if memory_type is not None:
                 rows = conn.execute(
@@ -158,14 +164,20 @@ class AgentMemoryStore:
                     (memory_type.value,),
                 ).fetchall()
             else:
-                rows = conn.execute("SELECT * FROM agent_memories ORDER BY updated_at DESC").fetchall()
+                rows = conn.execute(
+                    "SELECT * FROM agent_memories ORDER BY updated_at DESC"
+                ).fetchall()
         return [self._row_to_record(r) for r in rows]
 
-    def update_memory(self, memory_id: str, new_value: str, label: str = "") -> MemoryRecord:
+    def update_memory(
+        self, memory_id: str, new_value: str, label: str = ""
+    ) -> MemoryRecord:
         existing = self.get_memory(memory_id)
         if not existing:
             raise KeyError(f"Memory {memory_id} not found")
-        reason = is_sensitive_memory_item(key=existing.key, value=new_value, label=label)
+        reason = is_sensitive_memory_item(
+            key=existing.key, value=new_value, label=label
+        )
         if reason:
             raise ValueError(reason)
         now = time.time()
@@ -179,19 +191,26 @@ class AgentMemoryStore:
 
     def get_memory(self, memory_id: str) -> Optional[MemoryRecord]:
         with self._connect() as conn:
-            row = conn.execute("SELECT * FROM agent_memories WHERE memory_id = ?", (memory_id,)).fetchone()
+            row = conn.execute(
+                "SELECT * FROM agent_memories WHERE memory_id = ?", (memory_id,)
+            ).fetchone()
         return self._row_to_record(row) if row else None
 
     def delete_memory(self, memory_id: str) -> bool:
         with self._connect() as conn:
-            cur = conn.execute("DELETE FROM agent_memories WHERE memory_id = ?", (memory_id,))
+            cur = conn.execute(
+                "DELETE FROM agent_memories WHERE memory_id = ?", (memory_id,)
+            )
             conn.commit()
             return cur.rowcount > 0
 
     def forget_all(self, memory_type: Optional[MemoryType] = None) -> int:
         with self._connect() as conn:
             if memory_type is not None:
-                cur = conn.execute("DELETE FROM agent_memories WHERE memory_type = ?", (memory_type.value,))
+                cur = conn.execute(
+                    "DELETE FROM agent_memories WHERE memory_type = ?",
+                    (memory_type.value,),
+                )
             else:
                 cur = conn.execute("DELETE FROM agent_memories")
             conn.commit()
@@ -212,7 +231,9 @@ class AgentMemoryStore:
             return []
 
         q_vec = _embed_text(query, self.dim)
-        mat = np.stack([_embed_text(f"{c.key} {c.value} {c.domain}", self.dim) for c in candidates])
+        mat = np.stack(
+            [_embed_text(f"{c.key} {c.value} {c.domain}", self.dim) for c in candidates]
+        )
 
         if faiss is not None:
             index = faiss.IndexFlatIP(self.dim)
@@ -241,11 +262,15 @@ class AgentMemoryStore:
         scored.sort(key=lambda x: x.combined_score, reverse=True)
         return scored[:top_k]
 
-    def suggest_autofill(self, field_label: str, domain: str = "") -> Optional[Dict[str, Any]]:
+    def suggest_autofill(
+        self, field_label: str, domain: str = ""
+    ) -> Optional[Dict[str, Any]]:
         """Suggests a profile value for a form field; caller must confirm with the user before typing."""
         if is_sensitive_memory_item(key=field_label, label=field_label):
             return None
-        hits = self.retrieve(field_label, memory_type=MemoryType.PROFILE, domain=domain, top_k=1)
+        hits = self.retrieve(
+            field_label, memory_type=MemoryType.PROFILE, domain=domain, top_k=1
+        )
         if not hits:
             return None
         top = hits[0]

@@ -239,7 +239,9 @@ class PipelineOrchestrator:
                                     f"Task {t.task_id} failed validation "
                                     "and is not retryable."
                                 )
-                                total_attempts = getattr(t, "retry_count", 0) + getattr(t, "replan_count", 0)
+                                total_attempts = getattr(t, "retry_count", 0) + getattr(
+                                    t, "replan_count", 0
+                                )
                                 if total_attempts >= max_retries:
                                     logger.error(
                                         f"Task '{t.task_name}' ({t.task_id}) exhausted maximum retry budget "

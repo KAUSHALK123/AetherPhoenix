@@ -445,13 +445,14 @@ class FailureDetectorService:
                     return False
 
             # Semantic match for Web Research results
-            if getattr(task, "category", None) == TaskCategory.WEB_RESEARCH or task.required_tool in (
+            if getattr(
+                task, "category", None
+            ) == TaskCategory.WEB_RESEARCH or task.required_tool in (
                 "web_research_tool",
                 "web_research",
             ):
                 if (
-                    "summary" in result.output
-                    or "chat_reply" in result.output
+                    "summary" in result.output or "chat_reply" in result.output
                 ) and "sources" in result.output:
                     return False
 

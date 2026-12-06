@@ -194,14 +194,12 @@ class OutputValidationService:
                     all_paths.append(v)
 
         expected_slides = (
-            task.inputs.get("slide_count")
-            or task.inputs.get("slides_count")
+            task.inputs.get("slide_count") or task.inputs.get("slides_count")
             if hasattr(task, "inputs") and isinstance(task.inputs, dict)
             else None
         )
         expected_pages = (
-            task.inputs.get("page_count")
-            or task.inputs.get("pages_count")
+            task.inputs.get("page_count") or task.inputs.get("pages_count")
             if hasattr(task, "inputs") and isinstance(task.inputs, dict)
             else None
         )
@@ -316,6 +314,7 @@ class OutputValidationService:
         # Research contract check: A research task is complete ONLY when a synthesized answer
         # with at least 2 sources exists (never leave at "opened a page").
         from shared.contracts.task import TaskCategory
+
         is_research = (
             getattr(task, "category", None) == "web_research"
             or getattr(task, "category", None) == TaskCategory.WEB_RESEARCH
@@ -327,7 +326,9 @@ class OutputValidationService:
             summary = out_dict.get("summary", "") or out_dict.get("chat_reply", "")
             if not summary or len(str(summary).strip()) < 50:
                 is_valid = False
-                issues.append("Research output must contain a substantive synthesized summary.")
+                issues.append(
+                    "Research output must contain a substantive synthesized summary."
+                )
             if not isinstance(sources, list) or len(sources) < 2:
                 is_valid = False
                 issues.append(

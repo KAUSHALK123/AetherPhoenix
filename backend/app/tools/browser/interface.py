@@ -82,6 +82,7 @@ class BrowserAdapter(BaseToolAdapter):
         """Captures viewport screenshot + target cursor/box and broadcasts to Live Agent View."""
         try:
             import base64
+
             from app.services.notification_service import get_notification_service
             from app.tools.browser.live_session import (
                 CursorPoint,
@@ -200,7 +201,9 @@ class BrowserAdapter(BaseToolAdapter):
                     task_id=task_id,
                 )
                 output = res.data
-                await self._emit_live_frame("open_url", str(url), reason=f"Navigated to {url}")
+                await self._emit_live_frame(
+                    "open_url", str(url), reason=f"Navigated to {url}"
+                )
 
             elif action == "extract_content":
                 include_html = inputs.get("include_html", False)
@@ -278,19 +281,23 @@ class BrowserAdapter(BaseToolAdapter):
                 "switch_tab",
                 "handle_frame",
             }:
-                from app.core.config import settings
-                from app.tools.browser.dom import DOMAutomation
                 from shared.contracts.browser_actions import (
                     BrowserActionRequest,
                     get_action_risk_level,
                 )
 
-                if not settings.DOM_BROWSER_ENABLED and not inputs.get("enable_dom_browser", False):
+                from app.core.config import settings
+                from app.tools.browser.dom import DOMAutomation
+
+                if not settings.DOM_BROWSER_ENABLED and not inputs.get(
+                    "enable_dom_browser", False
+                ):
                     raise ValueError(
                         "Typed DOM browser actions are disabled (DOM_BROWSER_ENABLED=False)."
                     )
                 if inputs.get("vision_fallback", False) and (
-                    not settings.VISION_CONTROL_ENABLED and not inputs.get("enable_vision_control", False)
+                    not settings.VISION_CONTROL_ENABLED
+                    and not inputs.get("enable_vision_control", False)
                 ):
                     raise ValueError(
                         "Vision fallback control is disabled (VISION_CONTROL_ENABLED=False)."
@@ -314,7 +321,11 @@ class BrowserAdapter(BaseToolAdapter):
                         workflow_id=workflow_id,
                         task_id=task_id,
                     )
-                    approved = await perm_res if hasattr(perm_res, "__await__") else bool(perm_res)
+                    approved = (
+                        await perm_res
+                        if hasattr(perm_res, "__await__")
+                        else bool(perm_res)
+                    )
                     if not approved:
                         raise PermissionError(
                             f"Permission denied for typed browser action '{req.action.value}' (risk={risk.value})."
@@ -330,7 +341,9 @@ class BrowserAdapter(BaseToolAdapter):
                 if inputs.get("vision_fallback", False):
                     from app.tools.browser.vision_control import VisionFallbackExecutor
 
-                    if not settings.VISION_CONTROL_ENABLED and not inputs.get("enable_vision_control", False):
+                    if not settings.VISION_CONTROL_ENABLED and not inputs.get(
+                        "enable_vision_control", False
+                    ):
                         raise ValueError(
                             "Vision fallback control is disabled (VISION_CONTROL_ENABLED=False)."
                         )
@@ -346,24 +359,44 @@ class BrowserAdapter(BaseToolAdapter):
                 else:
                     dom = DOMAutomation(self.controller.page)
                     outcome = await dom.execute_typed_action(
-                        req, capture_observation=bool(inputs.get("capture_observation", False))
+                        req,
+                        capture_observation=bool(
+                            inputs.get("capture_observation", False)
+                        ),
                     )
                     output = outcome.model_dump()
                     await self._emit_live_frame(
                         req.action.value,
-                        req.url or (req.locator.label or req.locator.name or req.locator.text or req.locator.css or "element") if req.locator else (req.url or "page"),
+                        (
+                            req.url
+                            or (
+                                req.locator.label
+                                or req.locator.name
+                                or req.locator.text
+                                or req.locator.css
+                                or "element"
+                            )
+                            if req.locator
+                            else (req.url or "page")
+                        ),
                         reason=f"DOM-first {req.action.value}",
                         value=req.value,
                         selector=req.locator.css if req.locator else None,
                     )
 
-            elif action in ("agent_loop", "vision_loop", "run_goal", "see_think_act") or inputs.get("see_think_act") or inputs.get("goal"):
+            elif (
+                action in ("agent_loop", "vision_loop", "run_goal", "see_think_act")
+                or inputs.get("see_think_act")
+                or inputs.get("goal")
+            ):
                 from app.tools.browser.agent_loop import BrowserAgentLoop
 
                 goal = inputs.get("goal") or task.description
                 max_steps = int(inputs.get("max_steps", 30))
                 vision_model = inputs.get("vision_model")
-                logs.append(f"Running see-think-act BrowserAgentLoop for goal: '{goal}'")
+                logs.append(
+                    f"Running see-think-act BrowserAgentLoop for goal: '{goal}'"
+                )
                 loop = BrowserAgentLoop(
                     controller=self.controller,
                     vision_model=vision_model,
@@ -399,7 +432,10 @@ class BrowserAdapter(BaseToolAdapter):
                             error_message=report.stuck_reason or report.message,
                             is_recoverable=False,
                         ),
-                        logs=logs + [f"Loop ended with status {report.status}: {report.stuck_reason or report.message}"],
+                        logs=logs
+                        + [
+                            f"Loop ended with status {report.status}: {report.stuck_reason or report.message}"
+                        ],
                         metrics=ExecutionMetrics(
                             execution_time_ms=(time.time() - start_time) * 1000.0
                         ),

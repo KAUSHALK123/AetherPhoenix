@@ -1,10 +1,8 @@
 import logging
-import os
 import re
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
-from uuid import uuid4
 
 from shared.contracts.artifact import Artifact, ArtifactType
 from shared.contracts.execution import ExecutionMetrics, ExecutionResult, TaskError
@@ -61,9 +59,12 @@ class WebResearchToolAdapter(BaseToolAdapter):
 
             # The research task is complete ONLY when a synthesized answer with at least 2 sources exists.
             from app.tools.web_research.schemas import SourceStatus
+
             successful_sources = [
-                s for s in result.sources
-                if getattr(s, "status", None) in (SourceStatus.SUCCESS, "SUCCESS", SourceStatus.SUCCESS.value)
+                s
+                for s in result.sources
+                if getattr(s, "status", None)
+                in (SourceStatus.SUCCESS, "SUCCESS", SourceStatus.SUCCESS.value)
             ]
             if len(successful_sources) < 2 or result.successful_sources_count < 2:
                 logger.warning(
@@ -85,7 +86,8 @@ class WebResearchToolAdapter(BaseToolAdapter):
                         error_message=result.summary,
                         is_recoverable=False,
                     ),
-                    logs=logs_captured + [
+                    logs=logs_captured
+                    + [
                         f"Research completed with insufficient sources ({len(successful_sources)} < 2)."
                     ],
                     metrics=ExecutionMetrics(execution_time_ms=execution_time_ms),
@@ -115,7 +117,9 @@ class WebResearchToolAdapter(BaseToolAdapter):
                             f"/api/v1/artifacts/{pdf_artifact.artifact_id}/download"
                         )
                 except Exception as doc_err:
-                    logger.warning(f"Could not generate PDF for research task: {doc_err}")
+                    logger.warning(
+                        f"Could not generate PDF for research task: {doc_err}"
+                    )
 
             elif target_format == "pptx":
                 try:
@@ -130,7 +134,9 @@ class WebResearchToolAdapter(BaseToolAdapter):
                             f"/api/v1/artifacts/{ppt_artifact.artifact_id}/download"
                         )
                 except Exception as doc_err:
-                    logger.warning(f"Could not generate PPTX for research task: {doc_err}")
+                    logger.warning(
+                        f"Could not generate PPTX for research task: {doc_err}"
+                    )
 
             return ExecutionResult(
                 task_id=task.task_id,
@@ -138,7 +144,8 @@ class WebResearchToolAdapter(BaseToolAdapter):
                 success=True,
                 output=output,
                 artifacts=artifacts,
-                logs=logs_captured + [
+                logs=logs_captured
+                + [
                     f"Web research completed with {len(successful_sources)} verified sources."
                 ],
                 metrics=ExecutionMetrics(execution_time_ms=execution_time_ms),

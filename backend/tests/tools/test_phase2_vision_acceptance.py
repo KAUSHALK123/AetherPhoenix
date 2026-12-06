@@ -6,19 +6,6 @@ from uuid import uuid4
 import pytest
 from PIL import Image
 from playwright.async_api import async_playwright
-
-from app.core.config import settings
-from app.tools.browser.interface import BrowserAdapter
-from app.tools.browser.vision_control import (
-    BoundingBox,
-    DesktopWindowGuard,
-    VisionFallbackExecutor,
-    VisionProposal,
-    detect_sensitive_boxes,
-    map_screenshot_to_viewport,
-    map_viewport_to_screenshot,
-    redact_screenshot,
-)
 from shared.contracts.browser_actions import (
     BrowserActionRequest,
     BrowserActionType,
@@ -27,6 +14,18 @@ from shared.contracts.browser_actions import (
     PostconditionType,
 )
 from shared.contracts.task import Task, TaskCategory
+
+from app.core.config import settings
+from app.tools.browser.interface import BrowserAdapter
+from app.tools.browser.vision_control import (
+    BoundingBox,
+    DesktopWindowGuard,
+    VisionFallbackExecutor,
+    VisionProposal,
+    map_screenshot_to_viewport,
+    map_viewport_to_screenshot,
+    redact_screenshot,
+)
 from tests.fixtures.site.server import start_fixture_server
 
 
@@ -35,11 +34,15 @@ def test_vision_flag_defaults_to_off():
 
 
 def test_dpi_coordinate_mapping_and_clamping():
-    vx, vy = map_screenshot_to_viewport(200.0, 400.0, dpr=2.0, viewport_width=1280, viewport_height=720)
+    vx, vy = map_screenshot_to_viewport(
+        200.0, 400.0, dpr=2.0, viewport_width=1280, viewport_height=720
+    )
     assert (vx, vy) == (100.0, 200.0)
     px, py = map_viewport_to_screenshot(100.0, 200.0, dpr=2.0)
     assert (px, py) == (200.0, 400.0)
-    cx, cy = map_screenshot_to_viewport(5000.0, -20.0, dpr=1.0, viewport_width=800, viewport_height=600)
+    cx, cy = map_screenshot_to_viewport(
+        5000.0, -20.0, dpr=1.0, viewport_width=800, viewport_height=600
+    )
     assert (cx, cy) == (799.0, 0.0)
 
 
@@ -112,11 +115,17 @@ async def test_stop_control_and_dry_run():
             # Dry-run with broken locator
             async def dummy_proposer(png, req, w, h, dpr):
                 assert len(png) > 100
-                return VisionProposal(action="click", x=100, y=100, reason="dry-run test")
+                return VisionProposal(
+                    action="click", x=100, y=100, reason="dry-run test"
+                )
 
             ex_dry = VisionFallbackExecutor(page, dry_run=True, proposer=dummy_proposer)
             log = await ex_dry.execute_step(
-                BrowserActionRequest(action=BrowserActionType.CLICK, locator=LocatorSpec(css="#broken_id"), timeout_ms=300)
+                BrowserActionRequest(
+                    action=BrowserActionType.CLICK,
+                    locator=LocatorSpec(css="#broken_id"),
+                    timeout_ms=300,
+                )
             )
             assert log.mode == "dry_run"
             assert log.redacted_boxes >= 1  # password field redacted
@@ -126,7 +135,10 @@ async def test_stop_control_and_dry_run():
             ex_stop.stop()
             with pytest.raises(InterruptedError):
                 await ex_stop.execute_step(
-                    BrowserActionRequest(action=BrowserActionType.CLICK, locator=LocatorSpec(css="#broken_id"))
+                    BrowserActionRequest(
+                        action=BrowserActionType.CLICK,
+                        locator=LocatorSpec(css="#broken_id"),
+                    )
                 )
             await browser.close()
     finally:
@@ -152,13 +164,25 @@ async def test_phase2_broken_dom_locators_20_runs_each():
         async with async_playwright() as p:
             browser = await p.chromium.launch(headless=True)
             for _ in range(20):
-                context = await browser.new_context(viewport={"width": 1280, "height": 720})
+                context = await browser.new_context(
+                    viewport={"width": 1280, "height": 720}
+                )
                 page = await context.new_page()
 
-                async def make_proposer(target_css: str, action_type: str, val: str = None):
+                async def make_proposer(
+                    target_css: str, action_type: str, val: str = None
+                ):
                     async def _prop(redacted_png, req, w, h, dpr):
                         cx, cy = await element_center(page, target_css)
-                        return VisionProposal(action=action_type, x=cx * dpr, y=cy * dpr, in_screenshot_pixels=True, value=val, reason="visual target")
+                        return VisionProposal(
+                            action=action_type,
+                            x=cx * dpr,
+                            y=cy * dpr,
+                            in_screenshot_pixels=True,
+                            value=val,
+                            reason="visual target",
+                        )
+
                     return _prop
 
                 # 1. Broken-locator Login
@@ -167,12 +191,26 @@ async def test_phase2_broken_dom_locators_20_runs_each():
                     for css_real, act, val, post in [
                         ("#email", "type", "demo@example.com", None),
                         ("#pwd", "type", "demo1234", None),
-                        ("button[type='submit']", "click", None, PostconditionSpec(type=PostconditionType.TEXT_VISIBLE, expected="Welcome, Demo User")),
+                        (
+                            "button[type='submit']",
+                            "click",
+                            None,
+                            PostconditionSpec(
+                                type=PostconditionType.TEXT_VISIBLE,
+                                expected="Welcome, Demo User",
+                            ),
+                        ),
                     ]:
-                        ex = VisionFallbackExecutor(page, proposer=await make_proposer(css_real, act, val))
+                        ex = VisionFallbackExecutor(
+                            page, proposer=await make_proposer(css_real, act, val)
+                        )
                         # Deliberately pass broken CSS selector so DOM-first fails and triggers vision fallback
                         req = BrowserActionRequest(
-                            action=BrowserActionType.TYPE if act == "type" else BrowserActionType.CLICK,
+                            action=(
+                                BrowserActionType.TYPE
+                                if act == "type"
+                                else BrowserActionType.CLICK
+                            ),
                             locator=LocatorSpec(css="#deliberately_broken_id"),
                             value=val,
                             timeout_ms=200,
@@ -191,11 +229,25 @@ async def test_phase2_broken_dom_locators_20_runs_each():
                     for css_real, act, val, post in [
                         ("#fullname", "type", "Alice Vision", None),
                         ("#terms", "click", None, None),
-                        ("button[type='submit']", "click", None, PostconditionSpec(type=PostconditionType.TEXT_VISIBLE, expected="Account created for Alice Vision (developer)")),
+                        (
+                            "button[type='submit']",
+                            "click",
+                            None,
+                            PostconditionSpec(
+                                type=PostconditionType.TEXT_VISIBLE,
+                                expected="Account created for Alice Vision (developer)",
+                            ),
+                        ),
                     ]:
-                        ex = VisionFallbackExecutor(page, proposer=await make_proposer(css_real, act, val))
+                        ex = VisionFallbackExecutor(
+                            page, proposer=await make_proposer(css_real, act, val)
+                        )
                         req = BrowserActionRequest(
-                            action=BrowserActionType.TYPE if act == "type" else BrowserActionType.CLICK,
+                            action=(
+                                BrowserActionType.TYPE
+                                if act == "type"
+                                else BrowserActionType.CLICK
+                            ),
                             locator=LocatorSpec(css="#deliberately_broken_signup"),
                             value=val,
                             timeout_ms=200,
@@ -213,11 +265,25 @@ async def test_phase2_broken_dom_locators_20_runs_each():
                     for css_real, act, val, post in [
                         ("#org", "type", "PhoenixVision", None),
                         ("#step1 button", "click", None, None),
-                        ("#step2 button", "click", None, PostconditionSpec(type=PostconditionType.TEXT_VISIBLE, expected="Wizard Complete: PhoenixVision / local")),
+                        (
+                            "#step2 button",
+                            "click",
+                            None,
+                            PostconditionSpec(
+                                type=PostconditionType.TEXT_VISIBLE,
+                                expected="Wizard Complete: PhoenixVision / local",
+                            ),
+                        ),
                     ]:
-                        ex = VisionFallbackExecutor(page, proposer=await make_proposer(css_real, act, val))
+                        ex = VisionFallbackExecutor(
+                            page, proposer=await make_proposer(css_real, act, val)
+                        )
                         req = BrowserActionRequest(
-                            action=BrowserActionType.TYPE if act == "type" else BrowserActionType.CLICK,
+                            action=(
+                                BrowserActionType.TYPE
+                                if act == "type"
+                                else BrowserActionType.CLICK
+                            ),
                             locator=LocatorSpec(css="#deliberately_broken_wizard"),
                             value=val,
                             timeout_ms=200,
@@ -235,9 +301,17 @@ async def test_phase2_broken_dom_locators_20_runs_each():
                     for css_real, post in [
                         ("#modal button", None),
                         ("#cookie-banner button", None),
-                        ("button:has-text('Proceed')", PostconditionSpec(type=PostconditionType.TEXT_VISIBLE, expected="Action Confirmed")),
+                        (
+                            "button:has-text('Proceed')",
+                            PostconditionSpec(
+                                type=PostconditionType.TEXT_VISIBLE,
+                                expected="Action Confirmed",
+                            ),
+                        ),
                     ]:
-                        ex = VisionFallbackExecutor(page, proposer=await make_proposer(css_real, "click"))
+                        ex = VisionFallbackExecutor(
+                            page, proposer=await make_proposer(css_real, "click")
+                        )
                         req = BrowserActionRequest(
                             action=BrowserActionType.CLICK,
                             locator=LocatorSpec(css="#deliberately_broken_overlay"),

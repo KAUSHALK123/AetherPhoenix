@@ -5,6 +5,7 @@ import json
 from uuid import uuid4
 
 import pytest
+from shared.contracts.permission import PermissionType
 
 from app.core.config import settings
 from app.core.permissions.manager import PermissionManager
@@ -14,7 +15,6 @@ from app.tools.browser.live_session import (
     LiveAgentSession,
     format_plain_narration,
 )
-from shared.contracts.permission import PermissionType
 
 
 def test_live_agent_flag_defaults_to_off():
@@ -55,7 +55,13 @@ async def test_pause_step_resume_takeover_stop_and_replay_log(tmp_path):
             sent.append(payload)
 
     step = sess.record_step(
-        1, 2, "click", "Sign In", reason="Submit login", cursor=CursorPoint(x=100, y=200), highlight_box=HighlightBox(x=80, y=180, width=40, height=40)
+        1,
+        2,
+        "click",
+        "Sign In",
+        reason="Submit login",
+        cursor=CursorPoint(x=100, y=200),
+        highlight_box=HighlightBox(x=80, y=180, width=40, height=40),
     )
     await sess.broadcast_frame(step, DummyCM())
     assert len(sent) == 1

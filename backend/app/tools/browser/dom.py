@@ -5,7 +5,6 @@ from typing import Any, Dict, Optional, Union
 from playwright.async_api import FrameLocator, Locator, Page
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 from pydantic import BaseModel, Field
-
 from shared.contracts.browser_actions import (
     BrowserActionOutcome,
     BrowserActionRequest,
@@ -242,7 +241,9 @@ class DOMAutomation:
             return
 
         if not spec.target:
-            raise ValueError(f"Postcondition {spec.type} requires a target LocatorSpec.")
+            raise ValueError(
+                f"Postcondition {spec.type} requires a target LocatorSpec."
+            )
 
         loc = self.resolve_locator(spec.target)
         if spec.type == PostconditionType.ELEMENT_VISIBLE:
@@ -274,7 +275,9 @@ class DOMAutomation:
         elif spec.type == PostconditionType.NON_EMPTY:
             txt = (await loc.inner_text(timeout=timeout)).strip()
             if not txt:
-                raise DOMAutomationError("Postcondition failed: extracted text is empty")
+                raise DOMAutomationError(
+                    "Postcondition failed: extracted text is empty"
+                )
 
     async def execute_typed_action(
         self, req: BrowserActionRequest, capture_observation: bool = False
@@ -348,13 +351,17 @@ class DOMAutomation:
                 await loc.wait_for(state="visible", timeout=t)
                 extracted = (await loc.inner_text(timeout=t)).strip()
             else:
-                extracted = (await self._page.locator("body").inner_text(timeout=t)).strip()
+                extracted = (
+                    await self._page.locator("body").inner_text(timeout=t)
+                ).strip()
 
         elif req.action == BrowserActionType.SWITCH_TAB:
             pages = self._page.context.pages
             idx = req.tab_index if req.tab_index is not None else 0
             if idx < 0 or idx >= len(pages):
-                raise DOMAutomationError(f"Tab index {idx} out of range (total={len(pages)})")
+                raise DOMAutomationError(
+                    f"Tab index {idx} out of range (total={len(pages)})"
+                )
             self._page = pages[idx]
             self._active_frame = None
             await self._page.bring_to_front()
@@ -374,7 +381,11 @@ class DOMAutomation:
         if req.postcondition is not None:
             await self.verify_postcondition(req.postcondition)
 
-        obs = await self.observe(include_screenshot=capture_observation) if capture_observation else None
+        obs = (
+            await self.observe(include_screenshot=capture_observation)
+            if capture_observation
+            else None
+        )
         return BrowserActionOutcome(
             action=req.action,
             success=True,

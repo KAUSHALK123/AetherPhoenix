@@ -32,7 +32,10 @@ def should_pause_for_sensitive_field(
     field_name: str = "",
 ) -> bool:
     """Always pauses for user on password, OTP, card, CVV, Aadhaar, PAN, bank, or ID fields."""
-    return is_sensitive_memory_item(key=field_name, field_type=field_type, label=label) is not None
+    return (
+        is_sensitive_memory_item(key=field_name, field_type=field_type, label=label)
+        is not None
+    )
 
 
 async def execute_state_changing_with_verify(
@@ -54,13 +57,19 @@ async def execute_state_changing_with_verify(
         try:
             ok = await action_fn()
             if ok:
-                return StateActionResult(success=True, attempts=attempts, reason="completed")
+                return StateActionResult(
+                    success=True, attempts=attempts, reason="completed"
+                )
             if attempts > max_retries:
-                return StateActionResult(success=False, attempts=attempts, reason="max_retries_exhausted")
+                return StateActionResult(
+                    success=False, attempts=attempts, reason="max_retries_exhausted"
+                )
         except TimeoutError:
             if not verify_before_retry:
                 if attempts > max_retries:
-                    return StateActionResult(success=False, attempts=attempts, reason="timeout_max_retries")
+                    return StateActionResult(
+                        success=False, attempts=attempts, reason="timeout_max_retries"
+                    )
                 continue
 
             status = await verify_fn()
@@ -80,4 +89,6 @@ async def execute_state_changing_with_verify(
                 )
             # Only retry if explicitly verified as not_applied
             if attempts > max_retries:
-                return StateActionResult(success=False, attempts=attempts, reason="not_applied_max_retries")
+                return StateActionResult(
+                    success=False, attempts=attempts, reason="not_applied_max_retries"
+                )

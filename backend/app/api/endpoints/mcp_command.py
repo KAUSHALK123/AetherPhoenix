@@ -83,9 +83,7 @@ async def execute_mcp_research_endpoint(
     from app.tools.web_research.tool import WebResearchTool
 
     effective_query = (
-        request.query
-        or request.prompt
-        or "latest technology trends"
+        request.query or request.prompt or "latest technology trends"
     ).strip()
 
     tool = WebResearchTool()
@@ -104,7 +102,12 @@ async def execute_mcp_research_endpoint(
             snippet=s.snippet or "",
         )
         for s in result.sources
-        if getattr(s, "status", None) in ("SUCCESS", "SourceStatus.SUCCESS", getattr(getattr(s, "status", None), "value", "SUCCESS"))
+        if getattr(s, "status", None)
+        in (
+            "SUCCESS",
+            "SourceStatus.SUCCESS",
+            getattr(getattr(s, "status", None), "value", "SUCCESS"),
+        )
     ]
 
     return MCPResearchResponse(
@@ -126,14 +129,18 @@ async def generate_mcp_ppt_endpoint(request: MCPPPTRequest) -> MCPPPTResponse:
     import re
     import uuid
     from pathlib import Path
+
     from shared.contracts.artifact import Artifact, ArtifactType
+
     from app.core.config import get_config
     from app.schemas.ppt import PresentationSchema, SlideContent, SlideType
     from app.services.artifact_storage import get_artifact_storage_service
     from app.tools.ppt.content_generator import PPTContentGenerator
     from app.tools.ppt.generator import PPTGenerator
 
-    topic = (request.topic or request.prompt or "Executive Strategic Presentation").strip()
+    topic = (
+        request.topic or request.prompt or "Executive Strategic Presentation"
+    ).strip()
     slide_count = max(1, request.slide_count or 5)
 
     # 1. Generate rich structured outline with bullets
