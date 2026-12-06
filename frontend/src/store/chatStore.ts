@@ -55,6 +55,7 @@ interface ChatState {
   newChat: () => void;
   switchChat: (chatId: string) => void;
   deleteChat: (chatId: string) => void;
+  clearAllChats: () => Promise<void>;
   resetChat: () => void;
   clearError: () => void;
 }
@@ -846,6 +847,31 @@ export const useChatStore = create<ChatState>((set, get) => ({
             activePlan: null,
           }
         : {}),
+    });
+  },
+
+  clearAllChats: async () => {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    } catch {
+      // ignore
+    }
+    try {
+      await fetch('/api/v1/planner/sessions/clear', { method: 'POST' });
+    } catch {
+      // ignore if backend offline
+    }
+    set({
+      chatSessions: [],
+      activeChatId: null,
+      messages: [],
+      sessionId: null,
+      currentStatus: 'idle',
+      loading: false,
+      error: null,
+      activePlan: null,
     });
   },
 

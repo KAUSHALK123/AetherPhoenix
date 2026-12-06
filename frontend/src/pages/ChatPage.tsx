@@ -27,6 +27,7 @@ export const ChatPage: React.FC = () => {
   const newChat = useChatStore((state) => state.newChat);
   const switchChat = useChatStore((state) => state.switchChat);
   const deleteChat = useChatStore((state) => state.deleteChat);
+  const clearAllChats = useChatStore((state) => state.clearAllChats);
 
   const [inputVal, setInputVal] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -90,16 +91,30 @@ export const ChatPage: React.FC = () => {
           >
             <div className="flex items-center justify-between pb-2 border-b border-slate-800">
               <span className="text-xs font-semibold text-slate-200">Previous Chats</span>
-              <button
-                type="button"
-                onClick={() => {
-                  newChat();
-                  setLiveBrowserManual(null);
-                }}
-                className="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-[11px] text-white cursor-pointer"
-              >
-                + New Chat
-              </button>
+              <div className="flex items-center gap-1">
+                {chatSessions.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearAllChats();
+                      setLiveBrowserManual(null);
+                    }}
+                    className="px-2 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-[11px] text-white cursor-pointer"
+                  >
+                    Clear All
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    newChat();
+                    setLiveBrowserManual(null);
+                  }}
+                  className="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-[11px] text-white cursor-pointer"
+                >
+                  + New
+                </button>
+              </div>
             </div>
             <div className="flex-1 overflow-y-auto space-y-1.5 no-scrollbar">
               {chatSessions.length === 0 ? (
