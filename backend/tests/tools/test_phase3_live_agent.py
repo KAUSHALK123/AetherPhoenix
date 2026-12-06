@@ -87,3 +87,36 @@ async def test_approval_aborts_immediately_when_no_ui_connected():
     )
     approved = await asyncio.wait_for(res, timeout=2.0)
     assert approved is False
+
+
+@pytest.mark.asyncio
+async def test_run_live_browser_endpoint_streams_frames_and_cursor():
+    from app.api.endpoints.live_agent import RunBrowserRequest, run_live_browser
+    from app.tools.browser.controller import get_browser_controller
+    from app.tools.browser.live_session import get_live_agent_session
+    from tests.fixtures.site.server import start_fixture_server
+
+    server, base_url = start_fixture_server()
+    sess = get_live_agent_session()
+    sess.timeline.clear()
+    sess.last_frame_b64 = None
+    sess.set_speed(0)
+
+    try:
+        res = await run_live_browser(
+            RunBrowserRequest(
+                url=f"{base_url}/login.html",
+                selector="button[type='submit']",
+                interaction_action="click",
+                headed=False,
+            )
+        )
+        assert res["ok"] is True
+        assert res["steps"] >= 2
+        assert sess.last_frame_b64 is not None
+        assert sess.last_cursor is not None
+        assert sess.last_highlight is not None
+    finally:
+        ctrl = get_browser_controller()
+        await ctrl.close_session()
+        server.shutdown()

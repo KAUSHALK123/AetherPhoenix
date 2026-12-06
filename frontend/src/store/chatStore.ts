@@ -4,6 +4,35 @@ import type { PermissionRequest } from '../types/permission';
 import { plannerService } from '../services/plannerService';
 import { permissionService } from '../services/permissionService';
 
+export interface ChatSession {
+  id: string;
+  title: string;
+  updatedAt: string;
+  messages: Message[];
+  sessionId: string | null;
+}
+
+const STORAGE_KEY = 'aether_phoenix_chat_sessions_v1';
+
+function loadSessions(): ChatSession[] {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+    return raw ? (JSON.parse(raw) as ChatSession[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistSessions(sessions: ChatSession[]): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions.slice(0, 30)));
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 interface ChatState {
   messages: Message[];
   sessionId: string | null;
@@ -12,6 +41,8 @@ interface ChatState {
   error: string | null;
   activePlan: PlannerPlan | null;
   executionMode: 'SAFE' | 'ASSISTED' | 'AUTONOMOUS';
+  chatSessions: ChatSession[];
+  activeChatId: string | null;
   
   // Actions
   setExecutionMode: (mode: 'SAFE' | 'ASSISTED' | 'AUTONOMOUS') => void;
@@ -21,6 +52,9 @@ interface ChatState {
   executePlan: (plan: PlannerPlan) => Promise<void>;
   approvePermissionInChat: (requestId: string) => Promise<void>;
   rejectPermissionInChat: (requestId: string) => Promise<void>;
+  newChat: () => void;
+  switchChat: (chatId: string) => void;
+  deleteChat: (chatId: string) => void;
   resetChat: () => void;
   clearError: () => void;
 }
@@ -33,6 +67,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   error: null,
   activePlan: null,
   executionMode: 'ASSISTED',
+  chatSessions: loadSessions(),
+  activeChatId: null,
 
   setExecutionMode: (mode) => set({ executionMode: mode }),
 
@@ -46,12 +82,30 @@ export const useChatStore = create<ChatState>((set, get) => ({
       timestamp: new Date().toISOString(),
     };
 
-    set((state) => ({
-      messages: [...state.messages, userMessage],
-      loading: true,
-      error: null,
-      currentStatus: 'planning',
-    }));
+    set((state) => {
+      const nextMsgs = [...state.messages, userMessage];
+      const chatId = state.activeChatId || crypto.randomUUID();
+      const firstUserMsg = nextMsgs.find((m) => m.role === 'user')?.content || text;
+      const title = firstUserMsg.slice(0, 42) + (firstUserMsg.length > 42 ? '...' : '');
+      const updatedSession: ChatSession = {
+        id: chatId,
+        title,
+        updatedAt: new Date().toISOString(),
+        messages: nextMsgs,
+        sessionId: state.sessionId,
+      };
+      const others = state.chatSessions.filter((s) => s.id !== chatId);
+      const nextSessions = [updatedSession, ...others];
+      persistSessions(nextSessions);
+      return {
+        messages: nextMsgs,
+        activeChatId: chatId,
+        chatSessions: nextSessions,
+        loading: true,
+        error: null,
+        currentStatus: 'planning',
+      };
+    });
 
     try {
       const { sessionId, currentStatus } = get();
@@ -389,56 +443,27 @@ export const useChatStore = create<ChatState>((set, get) => ({
           const siteName = immediateSiteName || 'Web Browser';
           const query = immediateQuery;
 
-          // 1. Command backend to launch/navigate
-          if (targetUrl) {
-            try {
-              await fetch('/api/v1/browser-extension/navigate', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ url: targetUrl, workflow_id: executingMessage.workflowData?.workflow_id }),
-              });
-            } catch (err) {
-              console.warn('Backend browser navigate API call failed:', err);
-            }
-          }
-
-          // 2. Command interaction (click submit on GitHub, play video on YouTube, etc.)
+          // 1. Run real Playwright browser + live frame streaming
           const interactTask = plan.tasks?.find(t => t.inputs && t.inputs.action === 'interact');
           const isYouTubePlay = (lowerGoal.includes('play') || lowerGoal.includes('listen') || lowerGoal.includes('lofi') || lowerGoal.includes('music')) && (siteName === 'YouTube' || targetUrl.includes('youtube.com'));
+          const selector = interactTask?.inputs?.selector || (isYouTubePlay ? "ytd-video-renderer a#video-title, #contents ytd-video-renderer a#thumbnail, a#video-title" : undefined);
 
-          if (interactTask && interactTask.inputs) {
-            setTimeout(async () => {
-              try {
-                await fetch('/api/v1/browser-extension/interact', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    selector: interactTask.inputs?.selector || (isYouTubePlay ? "ytd-video-renderer a#video-title, #contents ytd-video-renderer a#thumbnail, a#video-title" : "button.btn-primary[type='submit']"),
-                    action: interactTask.inputs?.interaction_action || 'click',
-                    value: interactTask.inputs?.value,
-                    workflow_id: executingMessage.workflowData?.workflow_id,
-                  }),
-                });
-              } catch (err) {
-                console.warn('Backend browser interact API call failed:', err);
-              }
-            }, 2000);
-          } else if (isYouTubePlay) {
-            setTimeout(async () => {
-              try {
-                await fetch('/api/v1/browser-extension/interact', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    selector: "ytd-video-renderer a#video-title, #contents ytd-video-renderer a#thumbnail, a#video-title",
-                    action: 'click',
-                    workflow_id: executingMessage.workflowData?.workflow_id,
-                  }),
-                });
-              } catch (err) {
-                console.warn('Backend browser interact API call failed:', err);
-              }
-            }, 2000);
+          if (targetUrl) {
+            try {
+              await fetch('/api/v1/live-agent/run-browser', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  url: targetUrl,
+                  selector,
+                  interaction_action: interactTask?.inputs?.interaction_action || 'click',
+                  value: interactTask?.inputs?.value,
+                  workflow_id: executingMessage.workflowData?.workflow_id,
+                }),
+              });
+            } catch (err) {
+              console.warn('Live Playwright browser run failed:', err);
+            }
           }
 
           const isSubmitAction = lowerGoal.includes('press submit') || lowerGoal.includes('click submit') || lowerGoal.includes('submit issue') || lowerGoal.includes('submit new issue');
@@ -780,10 +805,55 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }));
   },
 
+  newChat: () => {
+    set({
+      messages: [],
+      sessionId: null,
+      activeChatId: null,
+      currentStatus: 'idle',
+      loading: false,
+      error: null,
+      activePlan: null,
+    });
+  },
+
+  switchChat: (chatId: string) => {
+    const found = get().chatSessions.find((s) => s.id === chatId);
+    if (!found) return;
+    set({
+      activeChatId: found.id,
+      messages: found.messages,
+      sessionId: found.sessionId,
+      currentStatus: 'idle',
+      loading: false,
+      error: null,
+      activePlan: null,
+    });
+  },
+
+  deleteChat: (chatId: string) => {
+    const remaining = get().chatSessions.filter((s) => s.id !== chatId);
+    persistSessions(remaining);
+    const isCurrent = get().activeChatId === chatId;
+    set({
+      chatSessions: remaining,
+      ...(isCurrent
+        ? {
+            activeChatId: null,
+            messages: [],
+            sessionId: null,
+            currentStatus: 'idle',
+            activePlan: null,
+          }
+        : {}),
+    });
+  },
+
   resetChat: () => {
     set({
       messages: [],
       sessionId: null,
+      activeChatId: null,
       currentStatus: 'idle',
       loading: false,
       error: null,
