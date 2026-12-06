@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 import sqlite3
 import time
 from enum import Enum
@@ -9,15 +10,16 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 from uuid import uuid4
 
-import numpy as np
 from pydantic import BaseModel, Field
 
 from app.memory.sensitive_guard import is_sensitive_memory_item
 
 try:
     import faiss  # type: ignore
+    import numpy as np  # type: ignore
 except ImportError:  # pragma: no cover
     faiss = None
+    np = None
 
 
 class MemoryType(str, Enum):
@@ -48,8 +50,8 @@ class RetrievedMemory(BaseModel):
     combined_score: float
 
 
-def _embed_text(text: str, dim: int = 128) -> np.ndarray:
-    vec = np.zeros(dim, dtype=np.float32)
+def _embed_text(text: str, dim: int = 128) -> List[float]:
+    vec = [0.0] * dim
     words = (text or "").lower().split()
     tokens = list(words) + [
         f"{words[i]}_{words[i+1]}" for i in range(max(0, len(words) - 1))
@@ -58,9 +60,9 @@ def _embed_text(text: str, dim: int = 128) -> np.ndarray:
         h = int(hashlib.md5(tok.encode("utf-8")).hexdigest(), 16)
         idx = h % dim
         vec[idx] += 1.0 if ((h >> 16) & 1) else -1.0
-    norm = float(np.linalg.norm(vec))
+    norm = math.sqrt(sum(v * v for v in vec))
     if norm > 0.0:
-        vec /= norm
+        vec = [v / norm for v in vec]
     return vec
 
 
@@ -231,18 +233,21 @@ class AgentMemoryStore:
             return []
 
         q_vec = _embed_text(query, self.dim)
-        mat = np.stack(
-            [_embed_text(f"{c.key} {c.value} {c.domain}", self.dim) for c in candidates]
-        )
+        vecs = [
+            _embed_text(f"{c.key} {c.value} {c.domain}", self.dim) for c in candidates
+        ]
 
-        if faiss is not None:
+        if faiss is not None and np is not None:
+            mat = np.array(vecs, dtype=np.float32)
+            q_arr = np.array(q_vec, dtype=np.float32).reshape(1, -1)
             index = faiss.IndexFlatIP(self.dim)
             index.add(mat)
-            sims, _ = index.search(q_vec.reshape(1, -1), len(candidates))
+            sims, _ = index.search(q_arr, len(candidates))
             rel_scores = [float(max(0.0, s)) for s in sims[0]]
         else:
-            dots = mat @ q_vec
-            rel_scores = [float(max(0.0, s)) for s in dots]
+            rel_scores = [
+                float(max(0.0, sum(a * b for a, b in zip(v, q_vec)))) for v in vecs
+            ]
 
         now = time.time()
         scored: List[RetrievedMemory] = []
