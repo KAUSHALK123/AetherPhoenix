@@ -189,6 +189,91 @@ class BrowserAdapter(BaseToolAdapter):
                 )
                 output = res.data
 
+            elif action == "typed_action" or action in {
+                "open_url",
+                "click",
+                "type",
+                "select",
+                "check",
+                "upload_file",
+                "press_key",
+                "wait_for",
+                "extract_text",
+                "switch_tab",
+                "handle_frame",
+            }:
+                from app.core.config import settings
+                from app.tools.browser.dom import DOMAutomation
+                from shared.contracts.browser_actions import (
+                    BrowserActionRequest,
+                    get_action_risk_level,
+                )
+
+                if not settings.DOM_BROWSER_ENABLED and not inputs.get("enable_dom_browser", False):
+                    raise ValueError(
+                        "Typed DOM browser actions are disabled (DOM_BROWSER_ENABLED=False)."
+                    )
+                if inputs.get("vision_fallback", False) and (
+                    not settings.VISION_CONTROL_ENABLED and not inputs.get("enable_vision_control", False)
+                ):
+                    raise ValueError(
+                        "Vision fallback control is disabled (VISION_CONTROL_ENABLED=False)."
+                    )
+
+                payload = inputs.get("typed_request") or inputs
+                req = BrowserActionRequest(**payload)
+                risk = get_action_risk_level(req)
+
+                pm = self.controller.permission_manager
+                if pm is not None:
+                    perm_res = pm.check_permission(
+                        action=f"BrowserTypedAction: {req.action.value}",
+                        permission_type=PermissionType.BROWSER_ACCESS,
+                        context={
+                            "workflow_id": str(workflow_id),
+                            "task_id": str(task_id),
+                            "risk_level": risk.value,
+                            "url": req.url or "",
+                        },
+                        workflow_id=workflow_id,
+                        task_id=task_id,
+                    )
+                    approved = await perm_res if hasattr(perm_res, "__await__") else bool(perm_res)
+                    if not approved:
+                        raise PermissionError(
+                            f"Permission denied for typed browser action '{req.action.value}' (risk={risk.value})."
+                        )
+
+                if not self.controller.page:
+                    await self.controller.start_session(
+                        workflow_id=workflow_id,
+                        task_id=task_id,
+                        headless=inputs.get("headless", True),
+                        persistent=inputs.get("persistent", False),
+                    )
+                if inputs.get("vision_fallback", False):
+                    from app.tools.browser.vision_control import VisionFallbackExecutor
+
+                    if not settings.VISION_CONTROL_ENABLED and not inputs.get("enable_vision_control", False):
+                        raise ValueError(
+                            "Vision fallback control is disabled (VISION_CONTROL_ENABLED=False)."
+                        )
+                    v_exec = VisionFallbackExecutor(
+                        page=self.controller.page,
+                        max_steps=int(inputs.get("max_steps", 10)),
+                        timeout_seconds=float(inputs.get("timeout_seconds", 30.0)),
+                        dry_run=bool(inputs.get("dry_run", False)),
+                        proposer=inputs.get("proposer"),
+                    )
+                    step_log = await v_exec.execute_step(req)
+                    output = step_log.model_dump()
+                else:
+                    dom = DOMAutomation(self.controller.page)
+                    outcome = await dom.execute_typed_action(
+                        req, capture_observation=bool(inputs.get("capture_observation", False))
+                    )
+                    output = outcome.model_dump()
+
             elif action in ("agent_loop", "vision_loop", "run_goal", "see_think_act") or inputs.get("see_think_act") or inputs.get("goal"):
                 from app.tools.browser.agent_loop import BrowserAgentLoop
 

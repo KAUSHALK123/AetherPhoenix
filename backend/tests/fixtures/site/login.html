@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Fixture Login</title></head>
+<body>
+  <h1>Login</h1>
+  <form id="login-form" onsubmit="event.preventDefault(); const u=document.getElementById('email').value; const p=document.getElementById('pwd').value; document.getElementById('msg').textContent = (u==='demo@example.com' && p==='demo1234') ? 'Welcome, Demo User' : 'Invalid credentials';">
+    <label for="email">Email</label>
+    <input id="email" type="email" placeholder="you@example.com" />
+    <label for="pwd">Password</label>
+    <input id="pwd" type="password" placeholder="Enter password" />
+    <button type="submit">Sign In</button>
+  </form>
+  <p id="msg"></p>
+</body>
+</html>

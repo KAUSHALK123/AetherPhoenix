@@ -751,11 +751,20 @@ class TaskDecompositionEngine:
             drive_letter = drive_match.group(1).upper()
             target_path = f"{drive_letter}:\\"
         elif re.search(r"\b([a-zA-Z]):[\\/]?", lower_goal):
-            m = re.search(r"\b([a-zA-Z]):([\\/][^ \t\n\r\"']*)?", goal)
-            if m:
-                target_path = m.group(0)
-                if not target_path.endswith("\\") and not target_path.endswith("/"):
-                    target_path += "\\"
+            quoted_m = re.search(
+                r'["\']([a-zA-Z]:[\\/][^"\']+)["\']', goal
+            )
+            if quoted_m:
+                target_path = quoted_m.group(1).strip()
+            else:
+                m = re.search(
+                    r"\b([a-zA-Z]):([\\/][^\t\n\r\"']*?)(?=\s+(?:and|then|to|from|for|with|in|on|at)\b|[,\n\r]|$)",
+                    goal,
+                )
+                if m:
+                    target_path = m.group(0).strip()
+                    if not target_path.endswith("\\") and not target_path.endswith("/"):
+                        target_path += "\\"
         elif "downloads" in lower_goal:
             target_path = "downloads"
         elif "desktop" in lower_goal:

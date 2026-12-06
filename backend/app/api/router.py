@@ -6,7 +6,9 @@ from app.api.endpoints import (
     browser_extension,
     dashboard,
     export,
+    live_agent,
     mcp_command,
+    memory,
     notifications,
     permissions,
     planner,
@@ -31,3 +33,5 @@ api_router.include_router(
 )
 api_router.include_router(export.router, prefix="/export", tags=["export"])
 api_router.include_router(artifacts.router, prefix="/artifacts", tags=["artifacts"])
+api_router.include_router(live_agent.router, prefix="/live-agent", tags=["live-agent"])
+api_router.include_router(memory.router, prefix="/memory", tags=["memory"])
