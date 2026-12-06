@@ -1146,9 +1146,13 @@ class TaskDecompositionEngine:
         elif "youtube" in lower_goal or "utube" in lower_goal or any(w in lower_goal for w in ["play lofi", "play music", "play song", "lofi"]):
             site_name = "YouTube"
             target_url = "https://www.youtube.com"
+            effective_goal = goal
+            fu_m = re.search(r"Follow-up instruction:\s*(.+?)\)?$", goal, re.IGNORECASE)
+            if fu_m:
+                effective_goal = fu_m.group(1).strip()
             match = re.search(
-                r"(?:play\s+|listen\s+to\s+|search\s+(?:for\s+)?|query\s+|find\s+|watch\s+|lookup\s+)(.+)",
-                goal,
+                r"(?:play\s+|listen\s+to\s+|search\s+(?:for\s+)?|query\s+|find\s+|watch\s+|lookup\s+|open\s+(?:topic\s+|video\s+|about\s+)?)(.+)",
+                effective_goal,
                 re.IGNORECASE,
             )
             if match:
@@ -1160,10 +1164,11 @@ class TaskDecompositionEngine:
                     flags=re.IGNORECASE,
                 ).strip()
                 clean_q = re.sub(r"[.?!]+$", "", clean_q).strip()
-                query = clean_q or raw_q
-                encoded_q = urllib.parse.quote_plus(query)
-                target_url = f"https://www.youtube.com/results?search_query={encoded_q}"
-            elif "lofi" in lower_goal:
+                if clean_q.lower() not in ("youtube", "utube", ""):
+                    query = clean_q
+                    encoded_q = urllib.parse.quote_plus(query)
+                    target_url = f"https://www.youtube.com/results?search_query={encoded_q}"
+            if not query and "lofi" in lower_goal:
                 query = "lofi music"
                 target_url = "https://www.youtube.com/results?search_query=lofi+music"
         elif "google" in lower_goal:
@@ -1253,7 +1258,10 @@ class TaskDecompositionEngine:
 
         is_play_intent = (
             "youtube" in lower_goal or "utube" in lower_goal or "lofi" in lower_goal
-        ) and any(w in lower_goal for w in ["play", "listen", "music", "song", "lofi", "track", "audio"])
+        ) and (
+            any(w in lower_goal for w in ["play", "listen", "music", "song", "lofi", "track", "audio", "topic", "video"])
+            or bool(query)
+        )
 
         if is_play_intent:
             task_play = Task(
