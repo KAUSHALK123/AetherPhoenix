@@ -354,6 +354,18 @@ class WorkerAgent(BaseAgent):
                         target_key = (
                             tool.adapter if tool.adapter in adapter_map else tool.name
                         )
+                        if target_key in (
+                            "BrowserAdapter",
+                            "browser_adapter",
+                            "browser_automation",
+                        ):
+                            from app.core.config import settings as _cfg
+
+                            if getattr(_cfg, "BROWSER_ENGINE_V2_ENABLED", False):
+                                adapter_map[target_key] = (
+                                    "browser_engine.worker_bridge",
+                                    "BrowserEngineWorkerAdapter",
+                                )
                         if target_key in adapter_map:
                             mod_name, cls_name = adapter_map[target_key]
                             mod = importlib.import_module(mod_name)

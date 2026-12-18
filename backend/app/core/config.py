@@ -114,6 +114,14 @@ class RuntimeSettings(BaseSettings):
         default=False,
         description="Enable verify-before-retry postcondition check on state-changing timeouts",
     )
+    BROWSER_ENGINE_V2_ENABLED: bool = Field(
+        default=False,
+        description="Enable Playwright accessibility-tree browser_engine v2 adapter",
+    )
+    BROWSER_LLM_FALLBACK_ENABLED: bool = Field(
+        default=False,
+        description="Enable optional LLMFallbackPlanner when deterministic browser recovery fails",
+    )
 
     model_config = SettingsConfigDict(
         env_file=".env",
