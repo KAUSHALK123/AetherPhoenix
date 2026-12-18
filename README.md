@@ -44,6 +44,19 @@ All new browser, vision, live-view, memory, and state-safety features are gated 
 | **FAISS Vector Index / Tesseract OCR** | 🟡 Fallback | `faiss` and `tesseract` are not installed in this environment; `AgentMemoryStore` uses `numpy` cosine similarity and `VisionClient` falls back cleanly |
 | **Generic Unqualified Form Planner** | 🔴 Limited | Plain `"fill this registration form"` without a URL still triggers clarification in `PlannerAgent` (`DIAGNOSIS.md`); live open-web CAPTCHA bypass is intentionally unsupported (handed to user via Takeover mode) |
 
+### Browser Engine v2 (`browser_engine/` — Deterministic Playwright A11y Engine)
+To enable the Playwright accessibility-tree browser engine (`Apache-2.0`, deterministic and LLM-free by default, `12/12` on the local benchmark in `docs/browser-benchmark.md`), set in `backend/.env` or environment:
+```bash
+# Enable Browser Engine v2 (deterministic, LLM-free by default)
+set BROWSER_ENGINE_V2_ENABLED=true
+# Optional off-by-default LLM fallback (Ollama or API)
+set BROWSER_LLM_FALLBACK_ENABLED=false
+```
+**One-command rollback to legacy behaviour:**
+```bash
+set BROWSER_ENGINE_V2_ENABLED=false
+```
+
 ---
 
 ## 🚀 Quick Start Guide

@@ -85,16 +85,23 @@ class BrowserAdapter:
         self._active_page = page
 
     def _attach_page_listeners(self, page: Page) -> None:
+        if getattr(page, "_phoenix_dialog_attached", False):
+            return
+        setattr(page, "_phoenix_dialog_attached", True)
+
         async def _on_dialog(dialog: Dialog) -> None:
             self._last_dialog = {
                 "type": dialog.type,
                 "message": dialog.message,
                 "action": self._dialog_policy["action"],
             }
-            if self._dialog_policy["action"] == "dismiss":
-                await dialog.dismiss()
-            else:
-                await dialog.accept(self._dialog_policy.get("prompt_text"))
+            try:
+                if self._dialog_policy["action"] == "dismiss":
+                    await dialog.dismiss()
+                else:
+                    await dialog.accept(self._dialog_policy.get("prompt_text"))
+            except Exception:
+                pass
 
         page.on("dialog", _on_dialog)
 
@@ -328,24 +335,37 @@ class BrowserAdapter:
         index: Optional[int] = None,
         url_contains: Optional[str] = None,
         title_contains: Optional[str] = None,
+        timeout_ms: int = 3000,
     ) -> BrowserStepResult:
+        import asyncio
         await self._ensure_started()
         assert self._context is not None
-        self._pages = [p for p in self._context.pages if not p.is_closed()]
+        deadline = asyncio.get_event_loop().time() + (timeout_ms / 1000.0)
         target_page: Optional[Page] = None
 
-        if index is not None and 0 <= index < len(self._pages):
-            target_page = self._pages[index]
-        elif url_contains:
-            for p in self._pages:
-                if url_contains in p.url:
-                    target_page = p
-                    break
-        elif title_contains:
-            for p in self._pages:
-                if title_contains in (await p.title()):
-                    target_page = p
-                    break
+        while True:
+            self._pages = [p for p in self._context.pages if not p.is_closed()]
+            if index is not None and 0 <= index < len(self._pages):
+                target_page = self._pages[index]
+                break
+            elif url_contains:
+                for p in self._pages:
+                    if p.url == "about:blank":
+                        try:
+                            await p.wait_for_load_state("domcontentloaded", timeout=500)
+                        except Exception:
+                            pass
+                    if url_contains in p.url:
+                        target_page = p
+                        break
+            elif title_contains:
+                for p in self._pages:
+                    if title_contains in (await p.title()):
+                        target_page = p
+                        break
+            if target_page is not None or asyncio.get_event_loop().time() >= deadline:
+                break
+            await asyncio.sleep(0.1)
 
         if target_page is None:
             return BrowserStepResult(
