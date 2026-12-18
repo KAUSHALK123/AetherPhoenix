@@ -122,6 +122,10 @@ class RuntimeSettings(BaseSettings):
         default=False,
         description="Enable optional LLMFallbackPlanner when deterministic browser recovery fails",
     )
+    BROWSER_LLM_PLANNER_ENABLED: bool = Field(
+        default=False,
+        description="Enable optional LLM step generation in BrowserStepPlanner for complex browser goals",
+    )
 
     model_config = SettingsConfigDict(
         env_file=".env",

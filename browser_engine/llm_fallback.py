@@ -47,8 +47,25 @@ class LLMFallbackPlanner:
                 "format": "json",
             }
             headers = {"Content-Type": "application/json"}
+        elif self.config.provider == "gemini":
+            api_key = os.getenv(
+                "GEMINI_API_KEY" if self.config.api_key_env == "OPENAI_API_KEY" else self.config.api_key_env,
+                "",
+            )
+            if not api_key:
+                raise RuntimeError("Missing GEMINI_API_KEY for gemini provider.")
+            model = self.config.model if self.config.model != "qwen2.5:7b" else "gemini-2.5-flash"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+            payload = {
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {"temperature": self.config.temperature, "maxOutputTokens": self.config.max_tokens},
+            }
+            headers = {"Content-Type": "application/json"}
         else:
-            base = (self.config.base_url or "https://api.openai.com/v1").rstrip("/")
+            base = (
+                self.config.base_url
+                or ("https://openrouter.ai/api/v1" if self.config.provider == "openrouter" else "https://api.openai.com/v1")
+            ).rstrip("/")
             url = f"{base}/chat/completions"
             api_key = os.getenv(self.config.api_key_env, "")
             if not api_key:
@@ -74,6 +91,8 @@ class LLMFallbackPlanner:
 
         if self.config.provider == "ollama":
             content = (body.get("message") or {}).get("content", "")
+        elif self.config.provider == "gemini":
+            content = body["candidates"][0]["content"]["parts"][0]["text"]
         else:
             content = ((body.get("choices") or [{}])[0].get("message") or {}).get("content", "")
 

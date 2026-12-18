@@ -393,6 +393,44 @@ async def test_llm_fallback_recovers_missing_target():
         srv.server_close()
 
 
+@pytest.mark.asyncio
+async def test_auth_guard_pauses_at_login_page():
+    HTML_PAGES["/login"] = b"""<!doctype html><html><head><title>Sign in</title></head><body>
+        <h1>Sign in to Dashboard</h1>
+        <label for="em">Email</label><input id="em" type="email" />
+        <label for="pw">Password</label><input id="pw" type="password" />
+        <button>Sign in</button>
+    </body></html>"""
+    from browser_engine import BrowserStepPlanner, run_browser_plan
+
+    planner = BrowserStepPlanner(llm_enabled=False)
+    steps_render = planner.generate_steps("open render.com and choose project aetherphoenix")
+    assert steps_render[0].action == "open" and "render.com" in (steps_render[0].url or "")
+    assert any(s.action == "click" and "aetherphoenix" in str(s.target).lower() for s in steps_render)
+
+    steps_fu = planner.generate_steps(
+        "open youtube and search ml (Follow-up instruction: open https://example.com and extract content)"
+    )
+    assert steps_fu[0].url == "https://example.com"
+    assert any(s.action == "extract_text" for s in steps_fu)
+
+    srv, base_url = _start_server()
+    adapter = BrowserAdapter(headless=True)
+    try:
+        res = await run_browser_plan(
+            adapter,
+            goal="open portal and choose project alpha",
+            steps=planner.generate_steps(f"open {base_url}/login and choose project alpha"),
+        )
+        assert res["ok"] is False
+        assert res["status"] == "AUTH_REQUIRED"
+        assert "sign in" in res["message"].lower() or "password" in res["message"].lower()
+    finally:
+        await adapter.close()
+        srv.shutdown()
+        srv.server_close()
+
+
 if __name__ == "__main__":
     async def _bench():
         srv, base_url = _start_server()

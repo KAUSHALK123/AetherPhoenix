@@ -47,9 +47,10 @@ All new browser, vision, live-view, memory, and state-safety features are gated 
 ### Browser Engine v2 (`browser_engine/` — Deterministic Playwright A11y Engine)
 To enable the Playwright accessibility-tree browser engine (`Apache-2.0`, deterministic and LLM-free by default, `12/12` on the local benchmark in `docs/browser-benchmark.md`), set in `backend/.env` or environment:
 ```bash
-# Enable Browser Engine v2 (deterministic, LLM-free by default)
+# Enable Browser Engine v2 (deterministic, LLM-free by default, auto-stops on sign-in/auth)
 set BROWSER_ENGINE_V2_ENABLED=true
-# Optional off-by-default LLM fallback (Ollama or API)
+# Optional off-by-default LLM step planning & single-step fallback (Gemini / Ollama / OpenRouter / OpenAI)
+set BROWSER_LLM_PLANNER_ENABLED=false
 set BROWSER_LLM_FALLBACK_ENABLED=false
 ```
 **One-command rollback to legacy behaviour:**

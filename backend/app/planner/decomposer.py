@@ -84,6 +84,17 @@ class TaskDecompositionEngine:
         """
         Decomposes the goal string into root phase tasks and atomic child tasks.
         """
+        from app.core.config import settings as _cfg
+
+        effective_goal = goal
+        if getattr(_cfg, "BROWSER_ENGINE_V2_ENABLED", False):
+            fu_m = re.search(
+                r"Follow-up instruction:\s*(.+?)\)?$", goal.strip(), re.IGNORECASE
+            )
+            if fu_m:
+                effective_goal = fu_m.group(1).strip()
+            goal = effective_goal
+
         lower_goal = goal.lower()
 
         # 1. Read-Only Directory & Drive Inspection Intent
@@ -169,6 +180,35 @@ class TaskDecompositionEngine:
         )
         if is_read_only_dir_intent:
             return self._decompose_directory_inspection_goal(goal, workflow_id)
+
+        # Catch general browser/form/download/auth prompts when v2 engine is active
+        from app.core.config import settings as _cfg_v2
+
+        if getattr(_cfg_v2, "BROWSER_ENGINE_V2_ENABLED", False) and any(
+            w in lower_goal
+            for w in [
+                "http://",
+                "https://",
+                "www.",
+                ".com",
+                ".org",
+                ".io",
+                ".net",
+                ".dev",
+                ".ai",
+                ".app",
+                "render",
+                "youtube",
+                "utube",
+                "google",
+                "website",
+                "browser",
+                "webpage",
+                "sign in",
+                "login",
+            ]
+        ):
+            return self._decompose_browser_goal(goal, workflow_id)
 
         # 2. File Organization & Management Intent (Priority over file extensions)
         is_organize_intent = any(
@@ -1128,6 +1168,63 @@ class TaskDecompositionEngine:
 
     def _decompose_browser_goal(self, goal: str, workflow_id: UUID) -> List[Task]:
         """Decomposes a browser automation / navigation / search goal into tasks."""
+        from app.core.config import settings as _cfg
+
+        if getattr(_cfg, "BROWSER_ENGINE_V2_ENABLED", False):
+            from browser_engine.planner import BrowserStepPlanner
+
+            planner = BrowserStepPlanner(
+                llm_enabled=bool(getattr(_cfg, "BROWSER_LLM_PLANNER_ENABLED", False))
+            )
+            plan_steps = planner.generate_steps(goal)
+            phase_root = Task(
+                workflow_id=workflow_id,
+                task_name="Phase 1: Browser Automation Workflow",
+                description=f"Multi-step browser automation for: '{goal}'",
+                task_type=TaskType.PHASE,
+                assigned_agent="System",
+                success_criteria=["All browser steps completed or paused safely at auth gate"],
+                failure_criteria=["Browser step failed after deterministic recovery"],
+                required_tool="",
+                category=TaskCategory.BROWSER,
+                priority=TaskPriority.HIGH,
+                dependencies=[],
+                expected_output="Browser workflow completed",
+                estimated_duration_seconds=max(30, len(plan_steps) * 15),
+                status=TaskStatus.CREATED,
+            )
+            out_tasks: List[Task] = [phase_root]
+            prev_id: Optional[UUID] = None
+            for st in plan_steps:
+                t = Task(
+                    parent_task_id=phase_root.task_id,
+                    workflow_id=workflow_id,
+                    task_name=f"Step {st.step_index}: {st.description}",
+                    description=st.description,
+                    assigned_agent="WorkerAgent",
+                    required_tool="browser_automation",
+                    category=TaskCategory.BROWSER,
+                    priority=TaskPriority.HIGH,
+                    dependencies=[prev_id] if prev_id else [],
+                    expected_output=st.description,
+                    success_criteria=[f"{st.action} succeeded"],
+                    failure_criteria=[f"{st.action} failed"],
+                    inputs={
+                        "action": st.action,
+                        "url": st.url,
+                        "target": st.target,
+                        "value": st.value,
+                        "key": st.key,
+                        "stop_on_auth": st.stop_on_auth,
+                        "goal": goal,
+                    },
+                    estimated_duration_seconds=20,
+                    status=TaskStatus.CREATED,
+                )
+                out_tasks.append(t)
+                prev_id = t.task_id
+            return out_tasks
+
         lower_goal = goal.lower()
 
         # If this is a research or synthesis request, route to the research workflow

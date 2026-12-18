@@ -3,6 +3,7 @@ import type { Message, PlannerPlan, PlannerStatus } from '../types/planner';
 import type { PermissionRequest } from '../types/permission';
 import { plannerService } from '../services/plannerService';
 import { permissionService } from '../services/permissionService';
+import { request } from '../services/apiClient';
 
 export interface ChatSession {
   id: string;
@@ -224,7 +225,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
         if (!pendingPerm) {
           pendingPerm = {
-            request_id: `req-${Math.random().toString(36).substring(2, 7)}`,
+            request_id: `local-req-${Math.random().toString(36).substring(2, 7)}`,
             workflow_id: executingMessage.workflowData?.workflow_id || 'wf-active',
             permission_type: plan.required_permissions?.[0] || 'File System Access',
             reason: `Required to execute "${plan.tasks?.[0]?.task_name || planName}"`,
@@ -399,11 +400,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
         }
       }
 
-      // Synchronous window open while in user gesture handler (prevents popup blocker)
-      try {
-        window.open(immediateTargetUrl, '_blank', 'noopener,noreferrer');
-      } catch {
-        // Ignored if handled later
+      const usesEngineV2 = plan.tasks?.some(t => t.required_tool === 'browser_automation');
+      if (!usesEngineV2) {
+        // Synchronous window open while in user gesture handler (legacy path only)
+        try {
+          window.open(immediateTargetUrl, '_blank', 'noopener,noreferrer');
+        } catch {
+          // Ignored if handled later
+        }
       }
     }
 
@@ -449,13 +453,27 @@ export const useChatStore = create<ChatState>((set, get) => ({
           const isYouTubePlay = (lowerGoal.includes('play') || lowerGoal.includes('listen') || lowerGoal.includes('lofi') || lowerGoal.includes('music')) && (siteName === 'YouTube' || targetUrl.includes('youtube.com'));
           const selector = interactTask?.inputs?.selector || (isYouTubePlay ? "ytd-video-renderer a#video-title, #contents ytd-video-renderer a#thumbnail, a#video-title" : undefined);
 
-          if (targetUrl) {
+          let liveRes: any = null;
+          const v2Steps = (plan.tasks || [])
+            .filter(t => t.required_tool === 'browser_automation')
+            .map(t => ({
+              action: t.inputs?.action || 'snapshot',
+              url: t.inputs?.url,
+              target: t.inputs?.target || t.inputs?.selector,
+              value: t.inputs?.value,
+              key: t.inputs?.key,
+              description: t.description || t.task_name,
+              stop_on_auth: t.inputs?.stop_on_auth ?? true,
+            }));
+
+          if (targetUrl || v2Steps.length > 0) {
             try {
-              await fetch('/api/v1/live-agent/run-browser', {
+              liveRes = await request<any>('/api/v1/live-agent/run-browser', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                   url: targetUrl,
+                  goal: rawGoal,
+                  steps: v2Steps.length > 0 ? v2Steps : undefined,
                   selector,
                   interaction_action: interactTask?.inputs?.interaction_action || 'click',
                   value: interactTask?.inputs?.value,
@@ -468,25 +486,36 @@ export const useChatStore = create<ChatState>((set, get) => ({
           }
 
           const isSubmitAction = lowerGoal.includes('press submit') || lowerGoal.includes('click submit') || lowerGoal.includes('submit issue') || lowerGoal.includes('submit new issue');
+          const authStopped = liveRes && liveRes.status === 'AUTH_REQUIRED';
+          const engineFailed = liveRes && liveRes.ok === false && !authStopped;
+          const finalContent = authStopped
+            ? `⏸ ${liveRes.message}`
+            : engineFailed
+            ? `Browser step stopped: ${liveRes.message}`
+            : liveRes && liveRes.extracted_text
+            ? `${liveRes.message}\n\nExtracted Content:\n${liveRes.extracted_text.slice(0, 800)}`
+            : liveRes && liveRes.message
+            ? liveRes.message
+            : isSubmitAction
+            ? 'Dispatched click interaction to "Submit new issue" button on your active GitHub tab!'
+            : siteName === 'GitHub'
+            ? `Successfully opened GitHub issue form with pre-filled title "${query || 'New Issue'}": ${targetUrl}`
+            : isYouTubePlay
+            ? `Successfully launched YouTube, searched for "${query || 'lofi music'}", and initiated video playback!`
+            : `Successfully opened browser to ${siteName}${query ? ` and searched for "${query}"` : ''}: ${targetUrl}`;
 
           completedMessage = {
             id: crypto.randomUUID(),
             role: 'planner',
-            content: isSubmitAction
-              ? 'Dispatched click interaction to "Submit new issue" button on your active GitHub tab!'
-              : siteName === 'GitHub'
-              ? `Successfully opened GitHub issue form with pre-filled title "${query || 'New Issue'}": ${targetUrl}`
-              : isYouTubePlay
-              ? `Successfully launched YouTube, searched for "${query || 'lofi music'}", and initiated video playback!`
-              : `Successfully opened browser to ${siteName}${query ? ` and searched for "${query}"` : ''}: ${targetUrl}`,
-            status: 'completed',
+            content: finalContent,
+            status: authStopped ? 'ready' : engineFailed ? 'error' : 'completed',
             timestamp: new Date().toISOString(),
             browserData: {
-              url: targetUrl,
+              url: (liveRes && liveRes.url) || targetUrl,
               siteName,
               query: query || undefined,
-              action: isSubmitAction ? 'clicked submit' : isYouTubePlay ? 'interacted' : query ? 'searched' : 'navigated',
-              status: 'COMPLETED',
+              action: authStopped ? 'auth_required' : isSubmitAction ? 'clicked submit' : isYouTubePlay ? 'interacted' : query ? 'searched' : 'navigated',
+              status: authStopped ? 'AUTH_REQUIRED' : engineFailed ? 'FAILED' : 'COMPLETED',
             },
           };
         } else if (isExplorer) {
@@ -760,10 +789,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
   },
 
   approvePermissionInChat: async (requestId: string) => {
-    try {
-      await permissionService.approvePermission(requestId);
-    } catch {
-      // ignore
+    if (!requestId.startsWith('local-req-')) {
+      try {
+        await permissionService.approvePermission(requestId);
+      } catch {
+        // ignore
+      }
     }
 
     set((state) => ({

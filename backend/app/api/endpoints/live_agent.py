@@ -1,7 +1,7 @@
 """API endpoints for Live Agent View controls, status, and replayable run logs."""
 
 import json
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
@@ -19,7 +19,9 @@ class LiveControlRequest(BaseModel):
 
 
 class RunBrowserRequest(BaseModel):
-    url: str
+    url: str = ""
+    goal: Optional[str] = None
+    steps: Optional[List[Dict[str, Any]]] = None
     selector: Optional[str] = None
     interaction_action: str = "click"
     value: Optional[str] = None
@@ -85,6 +87,80 @@ async def control_live_agent(req: LiveControlRequest):
 @router.post("/run-browser")
 async def run_live_browser(req: RunBrowserRequest):
     """Drives Playwright to navigate (and optionally interact) while streaming live frames + cursor."""
+    from app.core.config import settings
+
+    if getattr(settings, "BROWSER_ENGINE_V2_ENABLED", False) and (
+        req.goal or req.steps
+    ):
+        import base64
+        from app.services.notification_service import get_notification_service
+        from browser_engine import (
+            BrowserAdapter as EngineV2Adapter,
+            BrowserPlanStep,
+            LLMFallbackConfig,
+            run_browser_plan,
+        )
+
+        session = get_live_agent_session()
+        if req.headed is not None:
+            session.set_headed(req.headed)
+        session.state = "running"
+
+        eng = EngineV2Adapter(headless=not session.headed)
+        parsed_steps = None
+        if req.steps:
+            parsed_steps = [
+                BrowserPlanStep(
+                    step_index=i + 1,
+                    action=str(s.get("action") or "snapshot"),
+                    description=str(s.get("description") or s.get("action") or f"Step {i+1}"),
+                    url=s.get("url"),
+                    target=s.get("target"),
+                    value=s.get("value"),
+                    key=s.get("key"),
+                    stop_on_auth=bool(s.get("stop_on_auth", True)),
+                )
+                for i, s in enumerate(req.steps)
+            ]
+
+        async def _emit(step_idx: int, total_steps: int, st: BrowserPlanStep, _unused):
+            if eng.page and not eng.page.is_closed():
+                try:
+                    raw_png = await eng.page.screenshot(type="png")
+                    b64 = base64.b64encode(raw_png).decode("ascii")
+                    step = session.record_step(
+                        step_index=step_idx,
+                        total_steps=total_steps,
+                        action=st.action,
+                        target_label=str(st.target or st.url or "page"),
+                        reason=st.description,
+                        value=st.value,
+                        screenshot_b64=b64,
+                    )
+                    cm = get_notification_service().connection_manager
+                    await session.broadcast_frame(step, cm)
+                except Exception:
+                    pass
+
+        llm_cfg = LLMFallbackConfig(
+            enabled=bool(getattr(settings, "BROWSER_LLM_FALLBACK_ENABLED", False))
+        )
+        try:
+            res = await run_browser_plan(
+                eng,
+                goal=req.goal or f"Open {req.url}",
+                steps=parsed_steps,
+                llm_fallback_config=llm_cfg,
+                on_step_frame=_emit,
+            )
+            if res.get("status") == "AUTH_REQUIRED":
+                session.enter_takeover(res.get("message", "Sign-in required"))
+                return {**res, "steps": len(session.timeline)}
+            session.state = "completed" if res.get("ok") else "stopped"
+            return {**res, "steps": len(session.timeline)}
+        finally:
+            await eng.close()
+
     from app.tools.browser.controller import BrowserController
     from app.tools.browser.interface import BrowserAdapter
 
