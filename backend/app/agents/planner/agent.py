@@ -1,4 +1,5 @@
 import logging
+import re
 from typing import Any, Dict, Optional
 
 from shared.contracts.feedback import PlannerFeedback
@@ -354,8 +355,18 @@ class PlannerAgent:
                 "more",
                 "now",
             ]
-            if len(lower_msg.split()) <= 8 and any(
-                trig in lower_msg for trig in followup_triggers
+            has_kv_followup = (
+                bool(
+                    re.search(
+                        r"[A-Za-z][A-Za-z0-9 _/-]{1,35}\s*[:=]\s*\S+", request.message
+                    )
+                )
+                and "http://" not in lower_msg
+                and "https://" not in lower_msg
+            )
+            if has_kv_followup or (
+                len(lower_msg.split()) <= 8
+                and any(trig in lower_msg for trig in followup_triggers)
             ):
                 combined_message = (
                     f"{last_goal} (Follow-up instruction: {request.message})"
@@ -437,7 +448,7 @@ class PlannerAgent:
                 action="await_user_input",
             )
 
-        goal_title = goal_result.primary_goal.title
+        goal_title = combined_message or goal_result.primary_goal.title
 
         # Stage 5: Task Decomposition
         # workflow_id will be derived from session_id if possible, or we can just parse it  # noqa: E501

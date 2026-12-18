@@ -44,7 +44,7 @@ interface ChatState {
   executionMode: 'SAFE' | 'ASSISTED' | 'AUTONOMOUS';
   chatSessions: ChatSession[];
   activeChatId: string | null;
-  
+
   // Actions
   setExecutionMode: (mode: 'SAFE' | 'ASSISTED' | 'AUTONOMOUS') => void;
   sendMessage: (text: string) => Promise<void>;
@@ -112,7 +112,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     try {
       const { sessionId, currentStatus } = get();
       const activeSessionId = currentStatus === 'clarifying' ? sessionId || undefined : sessionId || undefined;
-      
+
       const response = await plannerService.generatePlan(text, activeSessionId);
       const parsedPlan = plannerService.parsePlanSafely(response.reply);
 
@@ -174,10 +174,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   executePlan: async (plan: PlannerPlan) => {
     const planName = plan.workflow_spec || 'Autonomous Workflow';
-    
+
     // Check if permission required
     const requiresPermission = plan.required_permissions && plan.required_permissions.length > 0;
-    
+
     // 1. Post executing status message
     const executingMessageId = crypto.randomUUID();
     const executingMessage: Message = {
@@ -260,23 +260,23 @@ export const useChatStore = create<ChatState>((set, get) => ({
       /\b(ip|ipaddress|ipconfig|ifconfig|powershell|terminal|cmd|ping|netstat|whoami|disk|ram|memory|process|processes|uptime|port|ports|route|traceroute|env|systeminfo|system info)\b/i.test(lowerGoal);
 
     // Check if web research is requested
-    const isResearchIntent = plan.tasks?.some(t => 
-      t.required_tool === 'web_research_tool' || 
-      t.required_tool === 'web_research' || 
-      t.category === 'WEB_RESEARCH' || 
+    const isResearchIntent = plan.tasks?.some(t =>
+      t.required_tool === 'web_research_tool' ||
+      t.required_tool === 'web_research' ||
+      t.category === 'WEB_RESEARCH' ||
       t.category === 'SEARCH'
     ) || lowerGoal.includes('research') || lowerGoal.includes('summarize trends') || (lowerGoal.includes('search') && lowerGoal.includes('summarize'));
 
     // 1. Check if browser tool or capability is targeted
-    const isBrowserTask = plan.tasks?.some(t => 
-      t.required_tool === 'browser_extension' || 
-      t.required_tool === 'browser_automation' || 
+    const isBrowserTask = plan.tasks?.some(t =>
+      t.required_tool === 'browser_extension' ||
+      t.required_tool === 'browser_automation' ||
       t.required_tool === 'canva_tool' ||
       t.category === 'BROWSER' ||
       (t.inputs && (t.inputs.url || t.inputs.action === 'navigate' || t.inputs.action === 'open_canva' || t.inputs.action === 'create_design'))
     ) || (plan.required_permissions && plan.required_permissions.some(p => p.includes('BROWSER') || p.includes('INTERNET')));
 
-    const isBrowser = !isTerminalIntent && !isResearchIntent && (isBrowserTask || 
+    const isBrowser = !isTerminalIntent && !isResearchIntent && (isBrowserTask ||
       lowerGoal.includes('canva') ||
       lowerGoal.includes('instagram post') ||
       lowerGoal.includes('poster') ||
@@ -285,12 +285,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
       lowerGoal.includes('gitlab') ||
       lowerGoal.includes('pull request') ||
       lowerGoal.includes('repo') ||
-      lowerGoal.includes('youtube') || 
-      lowerGoal.includes('utube') || 
-      lowerGoal.includes('google') || 
-      lowerGoal.includes('browser') || 
-      lowerGoal.includes('navigate') || 
-      lowerGoal.includes('webpage') || 
+      lowerGoal.includes('youtube') ||
+      lowerGoal.includes('utube') ||
+      lowerGoal.includes('google') ||
+      lowerGoal.includes('browser') ||
+      lowerGoal.includes('navigate') ||
+      lowerGoal.includes('webpage') ||
       lowerGoal.includes('website') ||
       lowerGoal.includes('search for') ||
       lowerGoal.includes('search on') ||
@@ -343,11 +343,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
           const repo = repoMatch ? repoMatch[1] : 'KAUSHALK123/AetherPhoenix';
 
           const titleMatch = (planName + ' ' + rawGoal).match(/(?:titled|title|named)\s+['"]([^'"]+)['"]/i) ||
-                             (planName + ' ' + rawGoal).match(/(?:titled|title)\s+([^,]+?)(?:\s+with\s+description|\s+and\s+description|\s+description|\s+and\s+body|\s+with\s+body|\s+and\s+post|$)/i);
+            (planName + ' ' + rawGoal).match(/(?:titled|title)\s+([^,]+?)(?:\s+with\s+description|\s+and\s+description|\s+description|\s+and\s+body|\s+with\s+body|\s+and\s+post|$)/i);
           const title = titleMatch ? titleMatch[1].trim() : 'New Issue Report';
 
           const bodyMatch = (planName + ' ' + rawGoal).match(/(?:description|body)\s+['"]([^'"]+)['"]/i) ||
-                            (planName + ' ' + rawGoal).match(/(?:with\s+description|and\s+description|description|with\s+body|and\s+body)\s+['"]?([^'\".,]+)['\"]?/i);
+            (planName + ' ' + rawGoal).match(/(?:with\s+description|and\s+description|description|with\s+body|and\s+body)\s+['"]?([^'\".,]+)['\"]?/i);
           const body = bodyMatch ? bodyMatch[1].trim() : `Automated issue reported via AetherPhoenix for: ${rawGoal}`;
 
           const isIssue = lowerGoal.includes('issue') || lowerGoal.includes('bug') || lowerGoal.includes('feature') || lowerGoal.includes('ticket') || lowerGoal.includes('post');
@@ -418,17 +418,17 @@ export const useChatStore = create<ChatState>((set, get) => ({
         messages: state.messages.map((m) =>
           m.id === executingMessageId && m.workflowData
             ? {
-                ...m,
-                workflowData: {
-                  ...m.workflowData,
-                  progress_percent: 65,
-                  completed_tasks: 1,
-                  current_task_name: plan.tasks?.[1]?.task_name || 'Synthesizing output document',
-                  tasks: (m.workflowData.tasks || []).map((t, idx) =>
-                    idx === 0 ? { ...t, status: 'COMPLETED' } : idx === 1 ? { ...t, status: 'RUNNING' } : t
-                  ),
-                },
-              }
+              ...m,
+              workflowData: {
+                ...m.workflowData,
+                progress_percent: 65,
+                completed_tasks: 1,
+                current_task_name: plan.tasks?.[1]?.task_name || 'Synthesizing output document',
+                tasks: (m.workflowData.tasks || []).map((t, idx) =>
+                  idx === 0 ? { ...t, status: 'COMPLETED' } : idx === 1 ? { ...t, status: 'RUNNING' } : t
+                ),
+              },
+            }
             : m
         ),
       }));
@@ -487,35 +487,38 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
           const isSubmitAction = lowerGoal.includes('press submit') || lowerGoal.includes('click submit') || lowerGoal.includes('submit issue') || lowerGoal.includes('submit new issue');
           const authStopped = liveRes && liveRes.status === 'AUTH_REQUIRED';
-          const engineFailed = liveRes && liveRes.ok === false && !authStopped;
+          const inputNeeded = liveRes && liveRes.status === 'INPUT_REQUIRED';
+          const engineFailed = liveRes && liveRes.ok === false && !authStopped && !inputNeeded;
           const finalContent = authStopped
             ? `⏸ ${liveRes.message}`
-            : engineFailed
-            ? `Browser step stopped: ${liveRes.message}`
-            : liveRes && liveRes.extracted_text
-            ? `${liveRes.message}\n\nExtracted Content:\n${liveRes.extracted_text.slice(0, 800)}`
-            : liveRes && liveRes.message
-            ? liveRes.message
-            : isSubmitAction
-            ? 'Dispatched click interaction to "Submit new issue" button on your active GitHub tab!'
-            : siteName === 'GitHub'
-            ? `Successfully opened GitHub issue form with pre-filled title "${query || 'New Issue'}": ${targetUrl}`
-            : isYouTubePlay
-            ? `Successfully launched YouTube, searched for "${query || 'lofi music'}", and initiated video playback!`
-            : `Successfully opened browser to ${siteName}${query ? ` and searched for "${query}"` : ''}: ${targetUrl}`;
+            : inputNeeded
+              ? `📝 ${liveRes.message}`
+              : engineFailed
+                ? `Browser step stopped: ${liveRes.message}`
+                : liveRes && liveRes.extracted_text
+                  ? `${liveRes.message}\n\nExtracted Content:\n${liveRes.extracted_text.slice(0, 800)}`
+                  : liveRes && liveRes.message
+                    ? liveRes.message
+                    : isSubmitAction
+                      ? 'Dispatched click interaction to "Submit new issue" button on your active GitHub tab!'
+                      : siteName === 'GitHub'
+                        ? `Successfully opened GitHub issue form with pre-filled title "${query || 'New Issue'}": ${targetUrl}`
+                        : isYouTubePlay
+                          ? `Successfully launched YouTube, searched for "${query || 'lofi music'}", and initiated video playback!`
+                          : `Successfully opened browser to ${siteName}${query ? ` and searched for "${query}"` : ''}: ${targetUrl}`;
 
           completedMessage = {
             id: crypto.randomUUID(),
             role: 'planner',
             content: finalContent,
-            status: authStopped ? 'ready' : engineFailed ? 'error' : 'completed',
+            status: (authStopped || inputNeeded) ? 'ready' : engineFailed ? 'error' : 'completed',
             timestamp: new Date().toISOString(),
             browserData: {
               url: (liveRes && liveRes.url) || targetUrl,
               siteName,
               query: query || undefined,
-              action: authStopped ? 'auth_required' : isSubmitAction ? 'clicked submit' : isYouTubePlay ? 'interacted' : query ? 'searched' : 'navigated',
-              status: authStopped ? 'AUTH_REQUIRED' : engineFailed ? 'FAILED' : 'COMPLETED',
+              action: authStopped ? 'auth_required' : inputNeeded ? 'input_required' : isSubmitAction ? 'clicked submit' : isYouTubePlay ? 'interacted' : query ? 'searched' : 'navigated',
+              status: authStopped ? 'AUTH_REQUIRED' : inputNeeded ? 'INPUT_REQUIRED' : engineFailed ? 'FAILED' : 'COMPLETED',
             },
           };
         } else if (isExplorer) {
@@ -524,10 +527,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
             lowerGoal.includes('d drive') || lowerGoal.includes('d:')
               ? 'D:\\'
               : lowerGoal.includes('downloads')
-              ? 'C:\\Users\\KAUSHAL\\Downloads'
-              : lowerGoal.includes('desktop')
-              ? 'C:\\Users\\KAUSHAL\\Desktop'
-              : 'D:\\PROJECTS\\Major\\workspace'
+                ? 'C:\\Users\\KAUSHAL\\Downloads'
+                : lowerGoal.includes('desktop')
+                  ? 'C:\\Users\\KAUSHAL\\Desktop'
+                  : 'D:\\PROJECTS\\Major\\workspace'
           );
 
           const isListingIntent = lowerGoal.includes('list') || lowerGoal.includes('check') || lowerGoal.includes('what') || lowerGoal.includes('folder') || lowerGoal.includes('file');
@@ -629,7 +632,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         } else if (isTerminal) {
           const terminalTask = plan.tasks?.find(t => t.required_tool === 'terminal_tool' || t.category === 'POWERSHELL' || t.category === 'SYSTEM_COMMAND');
           let resolvedCmd = terminalTask?.inputs?.command;
-          
+
           if (!resolvedCmd) {
             try {
               const res = await fetch('/api/v1/mcp/commands/resolve', {
@@ -764,21 +767,21 @@ export const useChatStore = create<ChatState>((set, get) => ({
             .map((m) =>
               m.id === executingMessageId && m.workflowData
                 ? {
-                    ...m,
-                    workflowData: {
-                      ...m.workflowData,
-                      progress_percent: 100,
-                      status: 'COMPLETED' as const,
-                      completed_tasks: m.workflowData.total_tasks || 3,
-                      tasks: (m.workflowData.tasks || []).map((t) => ({ ...t, status: 'COMPLETED' as const })),
+                  ...m,
+                  workflowData: {
+                    ...m.workflowData,
+                    progress_percent: 100,
+                    status: 'COMPLETED' as const,
+                    completed_tasks: m.workflowData.total_tasks || 3,
+                    tasks: (m.workflowData.tasks || []).map((t) => ({ ...t, status: 'COMPLETED' as const })),
+                    answer: completedMessage.content,
+                    raw_output: (completedMessage.webResearchData || completedMessage.terminalOutputData || completedMessage.fileExplorerData || completedMessage.browserData || completedMessage.artifactData || { status: 'COMPLETED' }) as any,
+                    final_response: {
                       answer: completedMessage.content,
                       raw_output: (completedMessage.webResearchData || completedMessage.terminalOutputData || completedMessage.fileExplorerData || completedMessage.browserData || completedMessage.artifactData || { status: 'COMPLETED' }) as any,
-                      final_response: {
-                        answer: completedMessage.content,
-                        raw_output: (completedMessage.webResearchData || completedMessage.terminalOutputData || completedMessage.fileExplorerData || completedMessage.browserData || completedMessage.artifactData || { status: 'COMPLETED' }) as any,
-                      },
                     },
-                  }
+                  },
+                }
                 : m
             )
             .concat(completedMessage),
@@ -801,10 +804,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
       messages: state.messages.map((m) =>
         m.permissionData?.request_id === requestId
           ? {
-              ...m,
-              status: 'ready',
-              content: `✓ Permission granted for ${m.permissionData.permission_type}. Continuing workflow execution...`,
-            }
+            ...m,
+            status: 'ready',
+            content: `✓ Permission granted for ${m.permissionData.permission_type}. Continuing workflow execution...`,
+          }
           : m
       ),
     }));
@@ -827,10 +830,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
       messages: state.messages.map((m) =>
         m.permissionData?.request_id === requestId
           ? {
-              ...m,
-              status: 'error',
-              content: `✕ Permission rejected for ${m.permissionData.permission_type}. Workflow execution stopped.`,
-            }
+            ...m,
+            status: 'error',
+            content: `✕ Permission rejected for ${m.permissionData.permission_type}. Workflow execution stopped.`,
+          }
           : m
       ),
       currentStatus: 'idle',
@@ -871,12 +874,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
       chatSessions: remaining,
       ...(isCurrent
         ? {
-            activeChatId: null,
-            messages: [],
-            sessionId: null,
-            currentStatus: 'idle',
-            activePlan: null,
-          }
+          activeChatId: null,
+          messages: [],
+          sessionId: null,
+          currentStatus: 'idle',
+          activePlan: null,
+        }
         : {}),
     });
   },

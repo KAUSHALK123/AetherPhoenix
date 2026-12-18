@@ -57,12 +57,15 @@ export const LiveBrowserPanel: React.FC<LiveBrowserPanelProps> = ({ onClose }) =
         const res = await fetch('/api/v1/live-agent/status');
         if (!res.ok || !active) return;
         const data = await res.json();
-        setState(data.state || 'idle');
+        setState((prev) => (prev === (data.state || 'idle') ? prev : (data.state || 'idle')));
         setHeaded(Boolean(data.headed));
-        if (data.last_frame_b64) setFrameB64(data.last_frame_b64);
+        if (data.last_frame_b64) {
+          setFrameB64((prev) => (prev === data.last_frame_b64 ? prev : data.last_frame_b64));
+        }
         setCursor(data.last_cursor || null);
         setHighlight(data.last_highlight || null);
-        setTimeline(data.timeline || []);
+        const nextTimeline = data.timeline || [];
+        setTimeline((prev) => (prev.length === nextTimeline.length ? prev : nextTimeline));
       } catch {
         // ignore transient poll errors
       }

@@ -93,17 +93,24 @@ async def run_live_browser(req: RunBrowserRequest):
         req.goal or req.steps
     ):
         import base64
-        from app.services.notification_service import get_notification_service
+
         from browser_engine import (
             BrowserAdapter as EngineV2Adapter,
+        )
+        from browser_engine import (
             BrowserPlanStep,
             LLMFallbackConfig,
             run_browser_plan,
         )
 
+        from app.services.notification_service import get_notification_service
+
         session = get_live_agent_session()
         if req.headed is not None:
             session.set_headed(req.headed)
+        session.timeline = []
+        session.last_cursor = None
+        session.last_highlight = None
         session.state = "running"
 
         eng = EngineV2Adapter(headless=not session.headed)
@@ -113,7 +120,9 @@ async def run_live_browser(req: RunBrowserRequest):
                 BrowserPlanStep(
                     step_index=i + 1,
                     action=str(s.get("action") or "snapshot"),
-                    description=str(s.get("description") or s.get("action") or f"Step {i+1}"),
+                    description=str(
+                        s.get("description") or s.get("action") or f"Step {i+1}"
+                    ),
                     url=s.get("url"),
                     target=s.get("target"),
                     value=s.get("value"),

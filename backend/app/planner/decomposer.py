@@ -92,7 +92,15 @@ class TaskDecompositionEngine:
                 r"Follow-up instruction:\s*(.+?)\)?$", goal.strip(), re.IGNORECASE
             )
             if fu_m:
-                effective_goal = fu_m.group(1).strip()
+                latest_part = fu_m.group(1).strip()
+                # Preserve prior URL if follow-up contains form field key:value pairs without a new URL
+                prior_url_m = re.search(
+                    r"(https?://[^\s,()]+)", goal[: fu_m.start()], re.I
+                )
+                if prior_url_m and "http" not in latest_part.lower():
+                    effective_goal = f"open {prior_url_m.group(1)} and {latest_part}"
+                else:
+                    effective_goal = latest_part
             goal = effective_goal
 
         lower_goal = goal.lower()
@@ -1183,7 +1191,9 @@ class TaskDecompositionEngine:
                 description=f"Multi-step browser automation for: '{goal}'",
                 task_type=TaskType.PHASE,
                 assigned_agent="System",
-                success_criteria=["All browser steps completed or paused safely at auth gate"],
+                success_criteria=[
+                    "All browser steps completed or paused safely at auth gate"
+                ],
                 failure_criteria=["Browser step failed after deterministic recovery"],
                 required_tool="",
                 category=TaskCategory.BROWSER,

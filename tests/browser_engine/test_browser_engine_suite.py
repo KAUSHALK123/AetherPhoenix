@@ -431,6 +431,54 @@ async def test_auth_guard_pauses_at_login_page():
         srv.server_close()
 
 
+HTML_PAGES["/difficult-form"] = b"""<!doctype html><html><head><title>Application Form</title></head><body>
+    <div id="cookie-wall" style="position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;display:flex;align-items:center;justify-content:center;">
+        <button onclick="document.getElementById('cookie-wall').remove()">Accept All</button>
+    </div>
+    <h1>Developer Application</h1>
+    <form onsubmit="event.preventDefault(); if(!confirm('Submit application?')) return; document.getElementById('receipt').innerText='RECEIPT:'+document.getElementById('fn').value+'|'+document.getElementById('em').value+'|'+document.getElementById('rl').value+'|terms='+document.getElementById('tm').checked;">
+        <label for="fn">Full Name</label><input id="fn" type="text" /><br/>
+        <label for="em">Email Address</label><input id="em" type="email" /><br/>
+        <label for="rl">Account Role</label>
+        <select id="rl"><option value="user">User</option><option value="admin">Admin</option></select><br/>
+        <label><input id="tm" type="checkbox" /> Agree to Terms</label><br/>
+        <button type="submit">Submit Application</button>
+    </form>
+    <div id="receipt"></div>
+</body></html>"""
+
+
+@pytest.mark.asyncio
+async def test_difficult_form_asks_details_then_fills():
+    from browser_engine import BrowserStepPlanner, run_browser_plan
+
+    srv, base_url = _start_server()
+    planner = BrowserStepPlanner(llm_enabled=False)
+    adapter = BrowserAdapter(headless=True)
+    try:
+        # Turn 1: No details given -> must pause with INPUT_REQUIRED listing fields
+        steps1 = planner.generate_steps(f"open {base_url}/difficult-form and fill the form")
+        res1 = await run_browser_plan(adapter, goal="fill form", steps=steps1)
+        assert res1["ok"] is False
+        assert res1["status"] == "INPUT_REQUIRED"
+        assert "Full Name" in res1["message"]
+        assert "Account Role" in res1["message"]
+
+        # Turn 2: User supplies details -> cookie dismissed, fields + dropdown + checkbox + confirm handled
+        goal2 = (
+            f"open {base_url}/difficult-form and fill the form "
+            "(Follow-up instruction: Full Name: Kaushal K, Email Address: kaushal@phoenix.ai, Account Role: Admin, Agree to Terms: true)"
+        )
+        steps2 = planner.generate_steps(goal2)
+        res2 = await run_browser_plan(adapter, goal=goal2, steps=steps2)
+        assert res2["ok"] is True
+        assert "RECEIPT:Kaushal K|kaushal@phoenix.ai|admin|terms=True".lower() in res2["extracted_text"].lower()
+    finally:
+        await adapter.close()
+        srv.shutdown()
+        srv.server_close()
+
+
 if __name__ == "__main__":
     async def _bench():
         srv, base_url = _start_server()

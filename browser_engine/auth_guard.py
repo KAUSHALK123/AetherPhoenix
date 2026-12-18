@@ -14,7 +14,7 @@ _PASSWORD_ARIA_RE = re.compile(
 )
 
 _LOGIN_BTN_RE = re.compile(
-    r'button\s+"(?:sign in|log in|continue with google|continue with github|continue with email|verify you are human|submit)"',
+    r'button\s+"(?:sign in|log in|continue with google|continue with github|continue with email|verify you are human)"',
     re.I,
 )
 

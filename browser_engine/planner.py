@@ -27,21 +27,46 @@ class BrowserPlanStep(BaseModel):
     stop_on_auth: bool = True
 
 
+def _extract_prior_url(raw_goal: str) -> Optional[str]:
+    m = re.search(
+        r"(?<![@\w.])(https?://[^\s,()]+|www\.[^\s,()]+|[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.(?:com|org|io|net|edu|dev|gov|ai|app)(?:/[^\s,()]*)?)",
+        raw_goal,
+        re.I,
+    )
+    if not m:
+        return None
+    raw = m.group(1).rstrip(".,;!?)")
+    return raw if raw.startswith("http") else f"https://{raw}"
+
+
+def _parse_kv_fields(text: str) -> List[tuple[str, str]]:
+    """Parses 'Field Name: Value' or 'Field Name=Value' pairs from a prompt."""
+    pairs: List[tuple[str, str]] = []
+    # Remove wrapper before parsing
+    clean = _extract_latest_goal(text)
+    clean = re.sub(r"https?://\S+", "", clean)
+    for part in re.split(r"[,;\n]+", clean):
+        part = re.sub(r"^\s*(?:open|go\s+to|navigate\s+to)\s+(?:and\s+)?", "", part, flags=re.I)
+        part = re.sub(r"^\s*and\s+", "", part, flags=re.I)
+        m = re.match(r"^\s*([A-Za-z][A-Za-z0-9 _/-]{1,40}?)\s*[:=]\s*(.+?)\s*$", part)
+        if m:
+            k = m.group(1).strip()
+            v = m.group(2).strip().strip("'\"")
+            if k.lower() not in ("http", "https", "follow-up instruction"):
+                pairs.append((k, v))
+    return pairs
+
+
 def _extract_latest_goal(goal: str) -> str:
     """Strips prior-turn wrapper '(Follow-up instruction: ...)' if present."""
     m = re.search(r"Follow-up instruction:\s*(.+?)\)?$", goal.strip(), re.I)
     return m.group(1).strip() if m else goal.strip()
 
 
-def _detect_initial_url(goal: str) -> str:
-    m = re.search(
-        r"(https?://[^\s,]+|www\.[^\s,]+|[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.(?:com|org|io|net|edu|dev|gov|ai|app)(?:/[^\s,]*)?)",
-        goal,
-        re.I,
-    )
-    if m:
-        raw = m.group(1).rstrip(".,;!?)")
-        return raw if raw.startswith("http") else f"https://{raw}"
+def _detect_initial_url(goal: str, full_raw_goal: str = "") -> str:
+    url = _extract_prior_url(goal) or _extract_prior_url(full_raw_goal)
+    if url:
+        return url
     lower = goal.lower()
     if "youtube" in lower or "utube" in lower:
         return "https://www.youtube.com"
@@ -106,7 +131,7 @@ class BrowserStepPlanner:
     def generate_steps_deterministic(self, raw_goal: str) -> List[BrowserPlanStep]:
         goal = _extract_latest_goal(raw_goal)
         lower = goal.lower()
-        url = _detect_initial_url(goal)
+        url = _detect_initial_url(goal, full_raw_goal=raw_goal)
         steps: List[BrowserPlanStep] = [
             BrowserPlanStep(
                 step_index=1,
@@ -116,6 +141,48 @@ class BrowserStepPlanner:
             )
         ]
         idx = 2
+
+        # Check explicit Field: Value / Field=Value pairs supplied by user
+        kv_pairs = _parse_kv_fields(goal)
+        if kv_pairs:
+            for field_name, field_val in kv_pairs:
+                if field_val.lower() in ("true", "yes", "checked", "check"):
+                    steps.append(
+                        BrowserPlanStep(
+                            step_index=idx,
+                            action="check",
+                            target=field_name,
+                            description=f"Check '{field_name}'",
+                        )
+                    )
+                else:
+                    steps.append(
+                        BrowserPlanStep(
+                            step_index=idx,
+                            action="fill_auto",
+                            target=field_name,
+                            value=field_val,
+                            description=f"Fill/Select '{field_name}' = '{field_val}'",
+                        )
+                    )
+                idx += 1
+            steps.append(
+                BrowserPlanStep(
+                    step_index=idx,
+                    action="click",
+                    target="Submit",
+                    description="Submit the filled form",
+                )
+            )
+            idx += 1
+            steps.append(
+                BrowserPlanStep(
+                    step_index=idx,
+                    action="extract_text",
+                    description="Extract confirmation result",
+                )
+            )
+            return steps
 
         # Split remaining clauses after "and" / "then" / ","
         clauses = [c.strip() for c in re.split(r"\b(?:then|and)\b|,", goal, flags=re.I) if c.strip()]
@@ -184,12 +251,12 @@ class BrowserStepPlanner:
                     idx += 1
                     continue
 
-            if "fill" in cl and "form" in cl:
+            if ("fill" in cl or "submit" in cl or "register" in cl) and "form" in cl:
                 steps.append(
                     BrowserPlanStep(
                         step_index=idx,
-                        action="snapshot",
-                        description="Inspect form fields in accessibility tree",
+                        action="inspect_form_for_input",
+                        description="Inspect form fields and ask user for required details",
                     )
                 )
                 idx += 1
@@ -309,7 +376,7 @@ class BrowserStepPlanner:
                     return llm_steps
             except Exception:
                 pass
-        return self.generate_steps_deterministic(goal)
+        return self.generate_steps_deterministic(raw_goal)
 
 
 async def run_browser_plan(
@@ -332,6 +399,45 @@ async def run_browser_plan(
     total = len(plan_steps)
 
     for st in plan_steps:
+        if st.action == "inspect_form_for_input":
+            if adapter.page and not adapter.page.is_closed():
+                await dismiss_overlays(adapter.page)
+            snap = await adapter.snapshot()
+            auth_reason = detect_auth_on_snapshot(snap)
+            if auth_reason:
+                return {
+                    "ok": False,
+                    "status": "AUTH_REQUIRED",
+                    "message": auth_reason,
+                    "url": snap.url,
+                    "completed_steps": completed_steps,
+                    "total_steps": total,
+                }
+            form_roles = {"textbox", "searchbox", "combobox", "checkbox", "radio", "spinbutton"}
+            fields = [
+                f"{er.name or er.role} ({er.role})"
+                for er in snap.refs.values()
+                if er.role in form_roles
+            ]
+            example_parts = [
+                f"{(er.name or er.role)}: <value>"
+                for er in snap.refs.values()
+                if er.role in form_roles
+            ][:4]
+            msg = (
+                f"Form details needed on {snap.url}. Detected fields: {', '.join(fields) or 'none'}. "
+                f"Please reply with values (e.g., {', '.join(example_parts)}) so I can fill and submit it."
+            )
+            return {
+                "ok": False,
+                "status": "INPUT_REQUIRED",
+                "message": msg,
+                "fields": fields,
+                "url": snap.url,
+                "completed_steps": completed_steps,
+                "total_steps": total,
+            }
+
         if st.action == "pause_for_auth":
             cur_snap = await adapter.snapshot() if adapter.page else None
             msg = (
@@ -371,10 +477,26 @@ async def run_browser_plan(
                 )
             if st.action == "click":
                 return await adapter.click(resolved_target)
+            if st.action == "fill_auto":
+                if isinstance(resolved_target, str) and resolved_target in snap.refs:
+                    role = snap.refs[resolved_target].role
+                    if role == "combobox":
+                        sel_res = await adapter.select(resolved_target, label=st.value, timeout_ms=2500)
+                        if not sel_res.success and st.value:
+                            sel_res = await adapter.select(resolved_target, value=st.value, timeout_ms=2500)
+                        return sel_res
+                    if role == "checkbox":
+                        return await adapter.click(resolved_target)
+                return await adapter.type(resolved_target, str(st.value or ""))
+            if st.action == "check":
+                return await adapter.click(resolved_target)
             if st.action == "type":
                 return await adapter.type(resolved_target, str(st.value or ""))
             if st.action == "select":
-                return await adapter.select(resolved_target, label=st.value, value=st.value)
+                sel_res = await adapter.select(resolved_target, label=st.value, timeout_ms=2500)
+                if not sel_res.success and st.value:
+                    sel_res = await adapter.select(resolved_target, value=st.value, timeout_ms=2500)
+                return sel_res
             if st.action == "press":
                 return await adapter.press(str(st.key or "Enter"))
             if st.action == "scroll":

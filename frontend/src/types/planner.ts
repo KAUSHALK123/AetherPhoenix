@@ -55,8 +55,8 @@ export interface BrowserAutomationData {
   url: string;
   siteName?: string;
   query?: string;
-  action: 'opened_url' | 'searched' | 'navigated' | 'interacted' | 'clicked submit';
-  status: 'COMPLETED' | 'RUNNING' | 'FAILED';
+  action: 'opened_url' | 'searched' | 'navigated' | 'interacted' | 'clicked submit' | 'auth_required' | 'input_required';
+  status: 'COMPLETED' | 'RUNNING' | 'FAILED' | 'AUTH_REQUIRED' | 'INPUT_REQUIRED';
 }
 
 export interface HumanHandoffData {

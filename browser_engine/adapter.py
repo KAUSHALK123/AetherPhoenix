@@ -66,7 +66,10 @@ class BrowserAdapter:
         if self._browser is None:
             raise RuntimeError(f"Failed to launch Chromium/Chrome/Edge: {launch_err}")
 
-        ctx_kwargs: Dict[str, Any] = {"accept_downloads": True}
+        ctx_kwargs: Dict[str, Any] = {
+            "accept_downloads": True,
+            "viewport": {"width": 1280, "height": 720},
+        }
         if self.storage_state_path and Path(self.storage_state_path).exists():
             ctx_kwargs["storage_state"] = self.storage_state_path
 
