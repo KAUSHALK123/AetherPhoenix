@@ -10,6 +10,9 @@ import { TerminalPopcard } from '../components/chat/TerminalPopcard';
 import { FileExplorerPopcard } from '../components/chat/FileExplorerPopcard';
 import { DesktopAppPopcard } from '../components/chat/DesktopAppPopcard';
 import { BrowserPopcard } from '../components/chat/BrowserPopcard';
+import { HumanHandoffCard } from '../components/chat/HumanHandoffCard';
+import { ResearchPopcard } from '../components/chat/ResearchPopcard';
+import { LiveBrowserPanel } from '../components/browser/LiveBrowserPanel';
 
 export const ChatPage: React.FC = () => {
   const messages = useChatStore((state) => state.messages);
@@ -19,15 +22,27 @@ export const ChatPage: React.FC = () => {
   const executePlan = useChatStore((state) => state.executePlan);
   const approvePermission = useChatStore((state) => state.approvePermissionInChat);
   const rejectPermission = useChatStore((state) => state.rejectPermissionInChat);
+  const chatSessions = useChatStore((state) => state.chatSessions);
+  const activeChatId = useChatStore((state) => state.activeChatId);
+  const newChat = useChatStore((state) => state.newChat);
+  const switchChat = useChatStore((state) => state.switchChat);
+  const deleteChat = useChatStore((state) => state.deleteChat);
+  const clearAllChats = useChatStore((state) => state.clearAllChats);
 
   const [inputVal, setInputVal] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [liveBrowserManual, setLiveBrowserManual] = useState<boolean | null>(null);
+  const [showHistory, setShowHistory] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const chatContainerRef = useRef<HTMLDivElement | null>(null);
 
   // Active terminal or tool output payload for right side inspector panel
   const latestTerminalData = [...messages].reverse().find((m) => m.terminalOutputData)?.terminalOutputData;
+  const hasBrowserActivity = messages.some(
+    (m) => m.browserData || m.planData?.tasks?.some((t) => t.category === 'BROWSER'),
+  );
+  const showLiveBrowser = liveBrowserManual !== null ? liveBrowserManual : hasBrowserActivity;
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -67,12 +82,88 @@ export const ChatPage: React.FC = () => {
         backgroundPosition: 'center',
       }}
     >
-      {/* Split View Container: Left Chat + Right Live Tool Output Inspector Panel */}
-      <div className="flex-1 flex w-full overflow-hidden z-10 pt-16">
-        {/* Left Column: Chat Conversation Stream */}
+      {/* Split View Container: Optional History Drawer + Left Live Browser + Right Chat */}
+      <div className="flex-1 flex w-full overflow-hidden z-10 pt-16 px-4 gap-4">
+        {showHistory && (
+          <aside
+            data-testid="chat-history-drawer"
+            className="w-64 bg-slate-950/90 backdrop-blur-xl border border-slate-800 rounded-2xl p-3 flex flex-col gap-2 shrink-0 h-[calc(100vh-8.5rem)]"
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+              <span className="text-xs font-semibold text-slate-200">Previous Chats</span>
+              <div className="flex items-center gap-1">
+                {chatSessions.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearAllChats();
+                      setLiveBrowserManual(null);
+                    }}
+                    className="px-2 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-[11px] text-white cursor-pointer"
+                  >
+                    Clear All
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    newChat();
+                    setLiveBrowserManual(null);
+                  }}
+                  className="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-[11px] text-white cursor-pointer"
+                >
+                  + New
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto space-y-1.5 no-scrollbar">
+              {chatSessions.length === 0 ? (
+                <p className="text-xs text-slate-500 p-2">No previous chats yet.</p>
+              ) : (
+                chatSessions.map((s) => (
+                  <div
+                    key={s.id}
+                    className={`flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl text-xs border transition-colors ${
+                      s.id === activeChatId
+                        ? 'bg-indigo-600/20 border-indigo-500/50 text-white'
+                        : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:bg-slate-800/80'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => switchChat(s.id)}
+                      className="flex-1 text-left truncate cursor-pointer"
+                      title={s.title}
+                    >
+                      {s.title}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteChat(s.id)}
+                      aria-label={`Delete chat ${s.title}`}
+                      className="text-slate-400 hover:text-rose-400 px-1 cursor-pointer shrink-0"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </aside>
+        )}
+
+        {showLiveBrowser && (
+          <div className="hidden lg:flex flex-col w-[60%] pb-4 h-[calc(100vh-8.5rem)] shrink-0">
+            <LiveBrowserPanel onClose={() => setLiveBrowserManual(false)} />
+          </div>
+        )}
+
+        {/* Chat Conversation Stream (right side when Live Browser is open) */}
         <div
           ref={chatContainerRef}
-          className="flex-1 overflow-y-auto w-full px-4 sm:px-6 md:px-8 pb-6 space-y-6 max-w-4xl mx-auto no-scrollbar"
+          className={`flex-1 overflow-y-auto w-full px-2 sm:px-4 pb-6 space-y-6 ${
+            showLiveBrowser ? 'max-w-xl' : 'max-w-4xl mx-auto'
+          } no-scrollbar`}
         >
           {messages.length === 0 ? (
             /* Empty State / Copilot Stitch View */
@@ -187,6 +278,22 @@ export const ChatPage: React.FC = () => {
                       <BrowserPopcard data={msg.browserData} />
                     )}
 
+                    {/* Human Handoff Popcard */}
+                    {msg.role !== 'user' && msg.humanHandoffData && (
+                      <HumanHandoffCard
+                        reason={msg.humanHandoffData.reason}
+                        url={msg.humanHandoffData.url}
+                        screenshot={msg.humanHandoffData.screenshot}
+                        workflowId={msg.humanHandoffData.workflowId}
+                        taskId={msg.humanHandoffData.taskId}
+                      />
+                    )}
+
+                    {/* Web Research Popcard */}
+                    {msg.role !== 'user' && msg.webResearchData && (
+                      <ResearchPopcard data={msg.webResearchData} />
+                    )}
+
                     {/* Standard Agent Text Message */}
                     {msg.role !== 'user' &&
                       !msg.planData &&
@@ -194,9 +301,11 @@ export const ChatPage: React.FC = () => {
                       !msg.workflowData &&
                       !msg.artifactData &&
                       !msg.browserData &&
+                      !msg.humanHandoffData &&
                       !msg.terminalOutputData &&
                       !msg.fileExplorerData &&
                       !msg.desktopAppData &&
+                      !msg.webResearchData &&
                       msg.status !== 'clarifying' && (
                         <div className="bg-slate-900/90 backdrop-blur-md border border-slate-800 text-slate-200 px-5 py-3.5 rounded-2xl rounded-tl-sm text-sm leading-relaxed whitespace-pre-wrap shadow-md">
                           {msg.content}
@@ -319,7 +428,33 @@ export const ChatPage: React.FC = () => {
             </button>
           </div>
           <div className="flex items-center justify-between text-[11px] text-slate-400 px-2 font-mono drop-shadow">
-            <span>Powered by AetherPhoenix Agent Engine</span>
+            <div className="flex items-center gap-3">
+              <span>Powered by AetherPhoenix Agent Engine</span>
+              <button
+                type="button"
+                onClick={() => setShowHistory(!showHistory)}
+                className="px-2 py-0.5 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer"
+              >
+                {showHistory ? 'Hide Chats' : `Chats (${chatSessions.length})`}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  newChat();
+                  setLiveBrowserManual(null);
+                }}
+                className="px-2 py-0.5 rounded-full bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 cursor-pointer"
+              >
+                + New Chat
+              </button>
+              <button
+                type="button"
+                onClick={() => setLiveBrowserManual(!showLiveBrowser)}
+                className="px-2 py-0.5 rounded-full bg-slate-800/80 hover:bg-slate-700 text-sky-300 border border-slate-700 cursor-pointer"
+              >
+                {showLiveBrowser ? 'Hide Live Browser' : 'Show Live Browser'}
+              </button>
+            </div>
             <span>Enter to Send</span>
           </div>
         </div>

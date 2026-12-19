@@ -383,3 +383,27 @@ For writing the literature review, research these core technical domains:
 - GUI desktop actions in performance benchmarks use synthetic controller mocks to isolate framework overhead.
 - Safe Mode human permission approvals interrupt fully autonomous unattended execution by design.
 ```
+
+---
+
+## 16. AFFILIATED LAB RESEARCH & PUBLICATIONS
+
+Under the supervision of **Dr. Ramani G** (Department of CSE / AIML, AMC Engineering College, Bengaluru), the lab maintains the following research and intellectual property portfolio:
+
+1. **Indian Patent (Published)**:
+   - *Title*: A System and Method for Deterministic Self-Healing and Fault-Tolerant Task Orchestration in Autonomous Multi-Agent Desktop Automation
+   - *App No*: `202641126132 A` (The Patent Office Journal No. 44/2026)
+   - *Inventors*: Kaushal K, Akshitha V G, CG Kruthin Shanmuk Yadav, Dhanyashree G V, Dr. Ramani G
+
+2. **Conference Paper (Accepted)**:
+   - *Title*: Phoenix: Deterministic Self-Healing and Fault Tolerance for Autonomous Desktop Automation
+   - *Venue*: NQComp 2027 (Manipal Institute of Technology, Manipal)
+   - *Status*: Accepted
+
+3. **Journal Manuscript (Manuscript Ready)**:
+   - *Title*: VisionX: A Decoupled, Intent-Routed Architecture for Conversational Analysis of Live Multi-Camera Video
+   - *Authors*: Benny Daniel Paul, Chinmayi S, Ankitha H R, Abhinav Tiwari, Dr. Ramani G (AMC Engineering College, Bengaluru)
+   - *Journal*: International Research Journal of Multidisciplinary Technovation (IRJMT)
+   - *Status*: Manuscript ready; about to be submitted to IRJMT
+   - *Focus*: Decoupled, intent-routed pipeline for real-time conversational analysis across multi-camera video streams.
+

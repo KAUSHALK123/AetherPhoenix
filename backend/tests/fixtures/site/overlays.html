@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Overlays & Delayed</title></head>
+<body>
+  <div id="cookie-banner" role="region" aria-label="Cookie Banner" style="position:fixed;bottom:0;left:0;right:0;background:#222;color:#fff;padding:12px;z-index:100;">
+    <span>We use local cookies only.</span>
+    <button type="button" onclick="document.getElementById('cookie-banner').style.display='none';">Accept Cookies</button>
+  </div>
+  <div id="modal" role="dialog" aria-label="Welcome Modal" style="position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:200;display:flex;align-items:center;justify-content:center;">
+    <div style="background:#fff;padding:20px;">
+      <p>Dismiss this notice to continue.</p>
+      <button type="button" onclick="document.getElementById('modal').style.display='none';">Close Notice</button>
+    </div>
+  </div>
+  <button type="button" onclick="document.getElementById('result').textContent='Action Confirmed';">Proceed</button>
+  <p id="result"></p>
+  <div id="delayed" style="margin-top:20px;"></div>
+  <script>
+    setTimeout(() => { document.getElementById('delayed').textContent = 'Delayed Content Ready'; }, 250);
+  </script>
+</body>
+</html>

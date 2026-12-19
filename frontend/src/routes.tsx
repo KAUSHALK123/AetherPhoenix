@@ -6,6 +6,8 @@ import { PlanReviewPage } from './pages/PlanReviewPage';
 import { ExecutionPage } from './pages/ExecutionPage';
 import { PermissionsPage } from './pages/PermissionsPage';
 import { ArtifactsPage } from './pages/ArtifactsPage';
+import { LiveAgentPage } from './pages/LiveAgentPage';
+import { MemoryPage } from './pages/MemoryPage';
 
 export const router = createBrowserRouter([
   {
@@ -38,6 +40,14 @@ export const router = createBrowserRouter([
       {
         path: '/artifacts',
         element: <ArtifactsPage />,
+      },
+      {
+        path: '/live-agent',
+        element: <LiveAgentPage />,
+      },
+      {
+        path: '/memory',
+        element: <MemoryPage />,
       },
     ],
   },

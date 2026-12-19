@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Iframe Inner</title></head>
+<body>
+  <label for="frame-input">Frame Note</label>
+  <input id="frame-input" type="text" placeholder="Inside frame" />
+  <button type="button" onclick="document.getElementById('frame-msg').textContent='Frame Saved: ' + document.getElementById('frame-input').value;">Save Frame</button>
+  <p id="frame-msg"></p>
+</body>
+</html>
