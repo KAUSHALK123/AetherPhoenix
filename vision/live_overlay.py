@@ -9,7 +9,7 @@ from vision.som import BoundingBox, SoMMark
 
 _OVERLAY_INIT_JS = """
 (() => {
-  if (window.__phoenixOverlayInit) return;
+  if (document.getElementById('__phoenix_overlay_style__')) return;
   window.__phoenixOverlayInit = true;
 
   const style = document.createElement('style');
@@ -59,7 +59,7 @@ _OVERLAY_INIT_JS = """
       top: 20px;
       pointer-events: none;
       z-index: 2147483647;
-      transition: left 200ms cubic-bezier(0.22, 1, 0.36, 1), top 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: left 360ms cubic-bezier(0.22, 1, 0.36, 1), top 360ms cubic-bezier(0.22, 1, 0.36, 1);
       filter: drop-shadow(0 2px 6px rgba(0,0,0,0.45));
     }
     #__phoenix_action_badge__ {
@@ -76,7 +76,7 @@ _OVERLAY_INIT_JS = """
       border-radius: 999px;
       pointer-events: none;
       z-index: 2147483647;
-      transition: left 200ms cubic-bezier(0.22, 1, 0.36, 1), top 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: left 360ms cubic-bezier(0.22, 1, 0.36, 1), top 360ms cubic-bezier(0.22, 1, 0.36, 1);
       white-space: nowrap;
     }
     @keyframes phoenixRipple {
@@ -111,6 +111,7 @@ async def render_live_som_boxes(
     marks: list[SoMMark],
     chosen_mark_id: int | None = None,
     chosen_ref: str | None = None,
+    chosen_label: str | None = None,
 ) -> int:
     """
     Draws live numbered Set-of-Marks boxes `[1..N]` directly onto the browser DOM
@@ -130,6 +131,7 @@ async def render_live_som_boxes(
                 (chosen_mark_id is not None and m.mark_id == chosen_mark_id)
                 or (chosen_ref is not None and m.ref == chosen_ref)
             ),
+            "chosen_label": chosen_label or "",
         }
         for m in marks
     ]
@@ -154,7 +156,11 @@ async def render_live_som_boxes(
                 box.style.height = Math.max(8, it.height) + 'px';
                 const badge = document.createElement('div');
                 badge.className = 'phoenix-som-badge';
-                badge.textContent = it.chosen ? ('TARGET [' + it.mark_id + ']') : ('[' + it.mark_id + ']');
+                if (it.chosen) {
+                    badge.textContent = it.chosen_label ? ('#' + it.mark_id + ' ' + it.chosen_label) : ('TARGET [' + it.mark_id + ']');
+                } else {
+                    badge.textContent = '[' + it.mark_id + ']';
+                }
                 box.appendChild(badge);
                 layer.appendChild(box);
             }
@@ -230,6 +236,18 @@ async def animate_scroll_indicator(page: Page, direction: str = "down", amount: 
         {"dx": dx, "dy": dy},
     )
     await asyncio.sleep(0.2)
+
+
+async def clear_som_marks(page: Page) -> None:
+    """Removes numbered candidate SoM boxes after the step while keeping the agent cursor visible (Bug 1)."""
+    if page.is_closed():
+        return
+    await page.evaluate(
+        """() => {
+            const el = document.getElementById('__phoenix_som_layer__');
+            if (el) el.remove();
+        }"""
+    )
 
 
 async def clear_live_overlays(page: Page) -> None:

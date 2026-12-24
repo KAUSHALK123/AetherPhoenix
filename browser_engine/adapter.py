@@ -215,11 +215,16 @@ class BrowserAdapter:
         clear: bool = True,
         frame_selector: Optional[str] = None,
         timeout_ms: Optional[int] = None,
+        delay_ms: int = 0,
     ) -> BrowserStepResult:
         tout = timeout_ms or self.default_timeout_ms
 
         async def _do_type(loc):
-            if clear:
+            if delay_ms > 0:
+                if clear:
+                    await loc.fill("", timeout=tout)
+                await loc.type(text, delay=delay_ms, timeout=tout)
+            elif clear:
                 await loc.fill(text, timeout=tout)
             else:
                 await loc.type(text, timeout=tout)

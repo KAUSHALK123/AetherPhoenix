@@ -22,6 +22,7 @@ from llm_planner.safety import SafetyDecision, check_pre_action_policy, require_
 from llm_planner.tool_catalog import ToolDescriptor, build_tool_catalog
 from vision.live_overlay import (
     animate_scroll_indicator,
+    clear_som_marks,
     find_mark_bbox,
     move_agent_cursor,
     render_live_som_boxes,
@@ -481,7 +482,11 @@ class LLMSupervisedRunner:
             if action == "click":
                 return await adapter.click(target)
             if action in ("type", "fill"):
-                return await adapter.type(target, str(inputs.get("value") or inputs.get("text") or ""))
+                return await adapter.type(
+                    target,
+                    str(inputs.get("value") or inputs.get("text") or ""),
+                    delay_ms=18 if self.visible_overlay else 0,
+                )
             if action == "select":
                 return await adapter.select(target, label=inputs.get("value"), value=inputs.get("value"))
             if action == "press":
@@ -534,7 +539,10 @@ class LLMSupervisedRunner:
                     name_hint=str(inputs.get("target") or inputs.get("selector") or ""),
                 )
                 if marks:
-                    await render_live_som_boxes(adapter.page, marks, chosen_mark_id=chosen_mid)
+                    c_label = str(inputs.get("choice_label") or task.task_name)[:28]
+                    await render_live_som_boxes(
+                        adapter.page, marks, chosen_mark_id=chosen_mid, chosen_label=c_label
+                    )
                 if chosen_box:
                     cx = chosen_box.x + chosen_box.width / 2.0
                     cy = chosen_box.y + chosen_box.height / 2.0
@@ -542,9 +550,9 @@ class LLMSupervisedRunner:
                         adapter.page,
                         cx,
                         cy,
-                        label=f"{action}: {str(inputs.get('target') or '')[:24]}".strip(": "),
-                        trigger_ripple=action in ("click", "download"),
-                        wait_ms=self.cursor_wait_ms,
+                        label=f"#{chosen_mid or '?'} {task.task_name[:22]}",
+                        trigger_ripple=action in ("click", "download", "type", "fill"),
+                        wait_ms=max(320, self.cursor_wait_ms) if self.cursor_wait_ms >= 50 else self.cursor_wait_ms,
                     )
                 elif action == "scroll":
                     await animate_scroll_indicator(
@@ -553,7 +561,14 @@ class LLMSupervisedRunner:
             except Exception:
                 pass
 
-        res = await execute_with_recovery(adapter, _op, target=target, goal=task.description, max_retries=2)
+        try:
+            res = await execute_with_recovery(adapter, _op, target=target, goal=task.description, max_retries=2)
+        finally:
+            if self.visible_overlay and adapter.page and not adapter.page.is_closed():
+                try:
+                    await clear_som_marks(adapter.page)
+                except Exception:
+                    pass
         if not res.success:
             return False, res.error or f"Step '{task.task_name}' failed", ""
 
