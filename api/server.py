@@ -54,6 +54,12 @@ class SafetyConfirmRequest(BaseModel):
     approved: bool
 
 
+class FormRunRequest(BaseModel):
+    prompt: str
+    use_saved_profile: bool = False
+    cdp_url: str | None = None
+
+
 class OverlayAPIService:
     """Holds localhost overlay runtime state, WS subscribers, safety futures, and runner."""
 
@@ -267,6 +273,59 @@ def create_app(service: OverlayAPIService | None = None) -> FastAPI:
 
         tabs = await list_open_tabs(cdp_url or svc.cdp_url, adapter=svc.adapter)
         return {"ok": True, "tabs": tabs}
+
+    @app.post("/forms/run")
+    async def run_smart_form(req: FormRunRequest, _tok: str = Depends(verify_token)):
+        from forms import run_smart_form_workflow
+
+        adapter = await svc._ensure_adapter(cdp_url=req.cdp_url)
+
+        async def _confirm_tab(candidates):
+            top = candidates[0]
+            listing = "\n".join(f"[{c.tab_index}] {c.title} — {c.url}" for c in candidates)
+            return await svc.request_overlay_confirmation(
+                f"Confirm Target Form Tab [{top.tab_index}]",
+                f"Select top candidate tab [{top.tab_index}] ({top.title})?\n{listing}",
+                "MEDIUM",
+            )
+
+        async def _confirm_sensitive(row):
+            return await svc.request_overlay_confirmation(
+                f"Confirm Sensitive Field: {row.label}",
+                f"Allow filling sensitive field '{row.label}' ({row.field_type})?",
+                "CRITICAL",
+            )
+
+        async def _confirm_submit(report):
+            await svc.broadcast(
+                {
+                    "type": "form_info",
+                    "message": report.discovery_message,
+                    "preview_table": report.preview_table,
+                    "missing_fields": report.missing_fields,
+                }
+            )
+            return await svc.request_overlay_confirmation(
+                "Final Form Submit Review",
+                f"{report.discovery_message}. Filled {report.verified_count}/{report.filled_count} verified fields.\n"
+                f"Validation errors: {report.validation_errors or 'none'}\nSubmit now?",
+                "HIGH",
+            )
+
+        discovery, plan, report = await run_smart_form_workflow(
+            adapter=adapter,
+            prompt_text=req.prompt,
+            confirm_tab_fn=_confirm_tab,
+            confirm_sensitive_fn=_confirm_sensitive,
+            confirm_submit_fn=_confirm_submit,
+            use_saved_profile=req.use_saved_profile,
+        )
+        return {
+            "ok": True,
+            "discovery": discovery.model_dump(mode="json"),
+            "plan": plan.model_dump(mode="json"),
+            "report": report.model_dump(mode="json"),
+        }
 
     @app.websocket("/ws")
     async def overlay_ws(ws: WebSocket, token: str | None = Query(default=None)):

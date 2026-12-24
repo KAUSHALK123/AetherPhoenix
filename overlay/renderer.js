@@ -137,6 +137,10 @@ function connectWS() {
       confirmTitle.textContent = `Confirm (${msg.risk_level}): ${msg.title}`;
       confirmDetail.textContent = msg.detail || '';
       confirmCard.style.display = 'block';
+    } else if (msg.type === 'form_info') {
+      setExpanded(true);
+      planBox.style.display = 'block';
+      planBox.textContent = `${msg.message || ''}\n${msg.preview_table || ''}`;
     } else if (msg.type === 'completed') {
       setStatus(msg.result && msg.result.ok ? 'done' : 'failed');
     }

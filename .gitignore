@@ -108,4 +108,8 @@ logs/
 tmp/
 temp/
 
+# Saved user form profiles (never commit personal details)
+forms/user_profile.json
+*.user_profile.json
+
 

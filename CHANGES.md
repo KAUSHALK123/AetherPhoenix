@@ -27,6 +27,8 @@ All existing files remain preserved behind config flags (`PLANNER_MODE="legacy"`
 9. `README.md`:
    - Added Fix 1 setup, `.env` variables (`PLANNER_MODE`, `LLM_PROVIDER`, `VOICE_STT_PROVIDER`), demo run commands, and one-command rollback to `PLANNER_MODE=legacy`.
    - Documented how to enable `browser_engine/` (`BROWSER_ENGINE_V2_ENABLED=true`, optional `BROWSER_LLM_PLANNER_ENABLED=true` / `BROWSER_LLM_FALLBACK_ENABLED=true`) and how to switch back in one command (`BROWSER_ENGINE_V2_ENABLED=false`).
+10. `.gitignore`:
+   - Ignored `forms/user_profile.json` and `*.user_profile.json` so reusable user profile data is never committed.
 
 ## Added Files / Folders
 - `browser_engine/` (`__init__.py`, `models.py`, `snapshot.py`, `adapter.py`, `auth_guard.py`, `planner.py`, `recovery.py`, `verifier.py`, `llm_fallback.py`, `worker_bridge.py`)
@@ -46,5 +48,8 @@ All existing files remain preserved behind config flags (`PLANNER_MODE="legacy"`
 - `overlay/` (`package.json`, `package-lock.json`, `main.js`, `preload.js`, `index.html`, `renderer.js`)
 - `tests/overlay/test_fix2_overlay_api_cdp.py`, `tests/overlay/test_fix2_electron_smoke.py`
 - `docs/fix2.md`
+- `forms/` (`__init__.py`, `models.py`, `discovery.py`, `mapper.py`, `filler.py`)
+- `tests/forms/test_fix3_smart_forms.py`
+- `docs/fix3.md`
 - `docs/STANDARDS_CHECKLIST.md`, `docs/PROGRESS.md`, `docs/metrics.md`
 - `CHANGES.md`
