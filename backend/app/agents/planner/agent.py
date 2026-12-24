@@ -285,6 +285,22 @@ class PlannerAgent:
             "PlannerAgent processing request for session: %s", request.session_id
         )
 
+        from app.core.config import settings as _cfg
+
+        if str(getattr(_cfg, "PLANNER_MODE", "legacy")).lower().strip() == "llm":
+            from llm_planner import LLMPlanner, build_llm_provider, build_tool_catalog
+
+            llm_p = LLMPlanner(
+                provider=build_llm_provider(),
+                tool_catalog=build_tool_catalog(),
+            )
+            resp, _ = llm_p.plan(
+                goal=request.message,
+                session_id=request.session_id,
+                context=request.context,
+            )
+            return resp
+
         # Check for circular feedback loops
         if request.feedback and request.feedback.replanning_context:
             session_id = request.session_id

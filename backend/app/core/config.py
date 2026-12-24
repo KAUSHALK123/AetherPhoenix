@@ -126,6 +126,10 @@ class RuntimeSettings(BaseSettings):
         default=False,
         description="Enable optional LLM step generation in BrowserStepPlanner for complex browser goals",
     )
+    PLANNER_MODE: str = Field(
+        default="legacy",
+        description="Planner mode switch ('legacy' | 'llm'); 'legacy' preserves exact rule-based behaviour",
+    )
 
     model_config = SettingsConfigDict(
         env_file=".env",

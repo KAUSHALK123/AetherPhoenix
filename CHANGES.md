@@ -1,16 +1,18 @@
-# CHANGES.md — `feature/browser-automation-engine`
+# CHANGES.md — `feature/llm-planner-overlay-forms`
 
-All existing files were left untouched except for minimal, config-flagged additions below so default (`BROWSER_ENGINE_V2_ENABLED=False`) behaviour remains preserved.
+All existing files remain preserved behind config flags (`PLANNER_MODE="legacy"`, `BROWSER_ENGINE_V2_ENABLED=False`) so default behaviour stays unchanged.
 
 ## Modified Existing Files
 1. `backend/app/core/config.py`:
    - Added `BROWSER_ENGINE_V2_ENABLED: bool = False`
    - Added `BROWSER_LLM_FALLBACK_ENABLED: bool = False`
    - Added `BROWSER_LLM_PLANNER_ENABLED: bool = False`
+   - Added `PLANNER_MODE: str = "legacy"` (`"llm" | "legacy"` switch for Fix 1)
 2. `backend/app/agents/worker/agent.py`:
    - Behind `settings.BROWSER_ENGINE_V2_ENABLED`, routes `BrowserAdapter` / `browser_adapter` / `browser_automation` to `browser_engine.worker_bridge.BrowserEngineWorkerAdapter`.
 3. `backend/app/agents/planner/agent.py`:
    - Preserves the full multi-turn `combined_message` (instead of the 80-char truncated `primary_goal.title`) when invoking `decompose_goal`, and wraps `Field: Value` follow-up replies with the prior goal so multi-turn form filling keeps its target URL.
+   - Behind `settings.PLANNER_MODE == "llm"`, delegates `process_request` to `llm_planner.LLMPlanner`; `"legacy"` executes the exact rule-based pipeline unchanged.
 4. `backend/app/planner/decomposer.py`:
    - Behind `settings.BROWSER_ENGINE_V2_ENABLED`, strips follow-up wrappers, preserves prior URL on key:value form follow-ups, routes browser/login/form/download goals to `_decompose_browser_goal`, and delegates step planning to `browser_engine.planner.BrowserStepPlanner` (`required_tool="browser_automation"`).
 5. `backend/app/api/endpoints/live_agent.py`:
@@ -31,4 +33,9 @@ All existing files were left untouched except for minimal, config-flagged additi
 - `docs/browser-engine-comparison.md`
 - `docs/browser-benchmark.md`
 - `tests/browser_engine/test_browser_engine_suite.py`
+- `docs/architecture-notes.md`
+- `docs/fix1.md`
+- `llm_planner/` (`__init__.py`, `input_layer.py`, `providers.py`, `tool_catalog.py`, `safety.py`, `planner.py`, `demo_fix1.py`)
+- `vision/` (`__init__.py`, `som.py`)
+- `tests/llm_planner/test_fix1_llm_planner.py`
 - `CHANGES.md`
