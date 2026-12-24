@@ -3,6 +3,7 @@ from typing import Any, Callable
 
 from shared.contracts.task import Task
 
+from llm_planner.audit import is_url_in_allowlist
 from llm_planner.tool_catalog import SafetyDecision
 
 _IRREVERSIBLE_RE = re.compile(
@@ -57,3 +58,25 @@ def require_user_confirmation(
     if confirm_fn is None:
         return False, decision
     return bool(confirm_fn(task, decision)), decision
+
+
+def check_pre_action_policy(
+    task: Task,
+    current_url: str = "",
+    allowed_domains: list[str] | None = None,
+) -> tuple[bool, str]:
+    """
+    Real-time pre-action URL & domain allowlist check executed immediately before each action (G-2).
+    Validates both any target navigation URL and the active browser page URL.
+    """
+    inputs = getattr(task, "inputs", {}) or {}
+    target_url = str(inputs.get("url") or "").strip()
+    if target_url:
+        ok, reason = is_url_in_allowlist(target_url, allowed_domains)
+        if not ok:
+            return False, reason
+    if current_url:
+        ok, reason = is_url_in_allowlist(current_url, allowed_domains)
+        if not ok:
+            return False, reason
+    return True, ""

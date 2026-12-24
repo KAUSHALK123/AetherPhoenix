@@ -14,9 +14,10 @@ from browser_engine.adapter import BrowserAdapter
 from browser_engine.models import PostCondition
 from browser_engine.recovery import dismiss_overlays, execute_with_recovery
 from browser_engine.verifier import verify_postconditions
+from llm_planner.audit import ActionAuditLogger
 from llm_planner.execution_controller import ExecutionController
 from llm_planner.providers import LLMProvider
-from llm_planner.safety import SafetyDecision, require_user_confirmation
+from llm_planner.safety import SafetyDecision, check_pre_action_policy, require_user_confirmation
 from llm_planner.tool_catalog import ToolDescriptor, build_tool_catalog
 from vision.live_overlay import (
     animate_scroll_indicator,
@@ -369,6 +370,8 @@ class LLMSupervisedRunner:
         controller: ExecutionController | None = None,
         visible_overlay: bool = True,
         cursor_wait_ms: int = 80,
+        allowed_domains: list[str] | None = None,
+        audit_logger: ActionAuditLogger | None = None,
     ) -> None:
         self.planner = planner
         self.adapter = adapter
@@ -377,6 +380,14 @@ class LLMSupervisedRunner:
         self.controller = controller or ExecutionController()
         self.visible_overlay = visible_overlay
         self.cursor_wait_ms = cursor_wait_ms
+        if allowed_domains is not None:
+            self.allowed_domains = allowed_domains
+        else:
+            import os
+
+            raw_allow = os.getenv("AETHER_ALLOWED_DOMAINS", "").strip()
+            self.allowed_domains = [d.strip() for d in raw_allow.split(",") if d.strip()] if raw_allow else None
+        self.audit_logger = audit_logger or ActionAuditLogger()
 
     def _mark_to_target(self, snap: PerceptionSnapshot, m: Any, fallback: Any) -> Any:
         if m.ref in snap.refs:
@@ -586,8 +597,48 @@ class LLMSupervisedRunner:
 
                 self.controller.status = "acting"
                 task = current_tasks[idx]
+                cur_page_url = adapter.page.url if adapter.page and not adapter.page.is_closed() else ""
+                dom_ok, dom_reason = check_pre_action_policy(
+                    task, current_url=cur_page_url, allowed_domains=self.allowed_domains
+                )
+                if not dom_ok:
+                    self.audit_logger.append_event(
+                        {
+                            "event": "pre_action_blocked",
+                            "goal": goal,
+                            "task": task.task_name,
+                            "tool": task.required_tool,
+                            "current_url": cur_page_url,
+                            "target_url": (task.inputs or {}).get("url", ""),
+                            "reason": dom_reason,
+                        }
+                    )
+                    self.controller.status = "failed"
+                    return ClosedLoopRunResult(
+                        ok=False,
+                        status="BLOCKED_DOMAIN",
+                        plan=last_plan,
+                        completed_steps=completed_steps,
+                        action_log=[e.model_dump() for e in self.controller.action_log],
+                        safety_blocked_task=task.task_name,
+                        replan_count=replan_count,
+                        url=cur_page_url,
+                        error=dom_reason,
+                        duration_s=time.perf_counter() - t0,
+                    )
+
                 allowed, s_dec = require_user_confirmation(task, self.confirm_fn)
                 if not allowed:
+                    self.audit_logger.append_event(
+                        {
+                            "event": "safety_confirmation_required",
+                            "goal": goal,
+                            "task": task.task_name,
+                            "tool": task.required_tool,
+                            "risk_level": s_dec.risk_level,
+                            "reason": s_dec.reason,
+                        }
+                    )
                     self.controller.status = "paused"
                     return ClosedLoopRunResult(
                         ok=False,
@@ -619,6 +670,19 @@ class LLMSupervisedRunner:
                     tool=task.required_tool,
                     result="ok" if ok_step else f"failed: {err_msg}",
                     duration_ms=round(step_ms, 2),
+                )
+                self.audit_logger.append_event(
+                    {
+                        "event": "action_executed",
+                        "goal": goal,
+                        "step": entry.step,
+                        "action": entry.action,
+                        "target": entry.target,
+                        "tool": entry.tool,
+                        "result": entry.result,
+                        "duration_ms": entry.duration_ms,
+                        "url": adapter.page.url if adapter.page and not adapter.page.is_closed() else "",
+                    }
                 )
                 await self.controller.emit({"type": "action_log", "entry": entry.model_dump()})
 

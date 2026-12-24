@@ -74,7 +74,7 @@ Publicly reported features and behaviours from OpenAI's announcement and press c
 | ID | Requirement | How to Verify | Pass Criteria | Status | Evidence |
 |---|---|---|---|---|---|
 | **G-1** | Risk tiers per tool + approval gate before irreversible/sensitive actions (`submit`, `pay`, `delete`, `send`, passwords/OTP) | `pytest tests/llm_planner/test_fix1_llm_planner.py -k test_safety_gate` + overlay gate test | Unconfirmed irreversible actions pause (`CONFIRMATION_REQUIRED`) before dispatch | `[x]` | Unit safety gate verified in `tests/llm_planner/test_fix1_llm_planner.py`; overlay prompt pending Fix 2 |
-| **G-2** | Optional domain allowlist, real-time pre-action check, and append-only action audit log | Domain allowlist block test + audit log file inspection | Off-allowlist URLs blocked pre-execution; every step recorded in audit log | `[ ]` | Pending Phase 1 |
+| **G-2** | Optional domain allowlist, real-time pre-action check, and append-only action audit log | Domain allowlist block test + audit log file inspection | Off-allowlist URLs blocked pre-execution; every step recorded in audit log | `[x]` | `tests/llm_planner/test_g2_allowlist_and_audit.py` (PASS: off-allowlist `disallowed.invalid` blocked pre-dispatch `BLOCKED_DOMAIN`; append-only JSONL audit log verified) |
 
 ### H. Reliability & Healing
 
