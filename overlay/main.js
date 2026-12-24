@@ -1,5 +1,10 @@
 const { app, BrowserWindow, globalShortcut, ipcMain, screen } = require('electron');
+const os = require('os');
 const path = require('path');
+
+// Avoid Windows Chrome/Electron shared GPU/HTTP disk-cache lock errors on restart
+app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
+app.setPath('sessionData', path.join(os.tmpdir(), `aether-overlay-${process.pid}`));
 
 let win = null;
 let expanded = false;
