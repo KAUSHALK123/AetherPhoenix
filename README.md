@@ -396,6 +396,17 @@ npx electron .
 
 ### 3. Run All Fix 1–3 Suites, Performance Budgets (`n=20`) & 15-Task Benchmark
 ```powershell
-python -m pytest tests/llm_planner tests/vision tests/overlay tests/forms tests/browser_engine tests/benchmark -v
+python -m pytest tests/llm_planner tests/vision tests/overlay tests/forms tests/browser_engine tests/context_memory tests/benchmark -v
 ```
-See [docs/fix2.md](docs/fix2.md), [docs/fix3.md](docs/fix3.md), [docs/STANDARDS_CHECKLIST.md](docs/STANDARDS_CHECKLIST.md), and [docs/metrics.md](docs/metrics.md).
+
+### 4. View, Export, Disable, or Clear Persistent Memory (`.aetherphoenix_memory/`)
+```powershell
+python -m aetherphoenix.memory list
+python -m aetherphoenix.memory export
+python -m aetherphoenix.memory delete <entry_id>
+python -m aetherphoenix.memory clear --session
+python -m aetherphoenix.memory clear
+python -m aetherphoenix.memory off      # disables persistent memory (or set MEMORY_ENABLED=false)
+python -m aetherphoenix.memory on
+```
+See [docs/fix2.md](docs/fix2.md), [docs/fix3.md](docs/fix3.md), [docs/context-memory-notes.md](docs/context-memory-notes.md), [docs/STANDARDS_CHECKLIST.md](docs/STANDARDS_CHECKLIST.md), and [docs/metrics.md](docs/metrics.md).

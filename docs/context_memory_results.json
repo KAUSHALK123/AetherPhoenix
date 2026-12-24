@@ -1,0 +1,21 @@
+{
+  "runs_per_scenario": 5,
+  "scenario_pass_counts": {
+    "scenario_1": 5,
+    "scenario_2": 5,
+    "scenario_3": 5,
+    "scenario_4": 5,
+    "scenario_5": 5,
+    "scenario_6": 5,
+    "scenario_7": 5,
+    "scenario_8": 5
+  },
+  "context_memory_overhead_ms": {
+    "n": 10,
+    "p50": 12.24,
+    "p95": 13.4,
+    "max": 13.57,
+    "budget": "< 300 ms",
+    "pass": true
+  }
+}

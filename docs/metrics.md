@@ -31,6 +31,22 @@ All latencies must be measured over **at least 20 runs** (recording `p50` and `p
 | `I-3` Per-step `decide + act` | Warm Playwright Chromium DOM (`perceive_page` + `LLMPlanner` + live SoM + click) | 20 | **216.76** | **241.58** | `p50 < 1500 ms` | `[x]` **PASS** | `tests/benchmark/test_benchmark_and_metrics.py` (`docs/benchmark_results.json`) |
 | `I-4` Emergency stop / interrupt latency | Async `ExecutionController.stop()` mid-step halt | 20 | **15.46** | **16.10** | `< 500 ms` | `[x]` **PASS** | `tests/benchmark/test_benchmark_and_metrics.py` (`docs/benchmark_results.json`) |
 | `I-5` Overlay hotkey summon | Real running Electron `BrowserWindow` (`toggleSummon()`, 20 iterations) | 20 | **19.89** | **27.26** | `< 200 ms` | `[x]` **PASS** | `tests/benchmark/test_benchmark_and_metrics.py` (`overlay/main.js --bench-summon`) |
+| `K-7` Context + Memory overhead | `ContextManager` packet + `PersistentMemoryStore` retrieval per turn | 10 | **9.80** | **13.17** | `< 300 ms` | `[x]` **PASS** | `tests/context_memory/test_step5_scenarios.py` (`docs/context_memory_results.json`) |
+
+---
+
+## 8 Context & Memory Real-Run Scenarios (`K-7`, 5 Runs Each = 40 Runs)
+
+| Scenario | Passed / Runs | Pass Rate | Evidence |
+|---|---:|---:|---|
+| 1. `"open YouTube"` -> `"type something related to ML"` (in-page + concrete query) | **5 / 5** | **100%** | `docs/context_memory_results.json` |
+| 2. `"open YouTube"` -> `"search it on Google in a new tab"` (new tab) | **5 / 5** | **100%** | `docs/context_memory_results.json` |
+| 3. `"open Amazon"` -> `"type headphones"` (in-page) | **5 / 5** | **100%** | `docs/context_memory_results.json` |
+| 4. Ambiguous `"type that"` with 2 inputs -> asks 1 short tappable question | **5 / 5** | **100%** | `docs/context_memory_results.json` |
+| 5. Restart after `"no, search in a new tab"` override changes Amazon behaviour | **5 / 5** | **100%** | `docs/context_memory_results.json` |
+| 6. Manually deleted `.aetherphoenix_memory/` -> recovers & works cleanly | **5 / 5** | **100%** | `docs/context_memory_results.json` |
+| 7. Sensitive data & private login page -> zero secrets in memory files (grep) | **5 / 5** | **100%** | `docs/context_memory_results.json` |
+| 8. Follow-ups (`"now open the second video"`, `"go back and search for transformers"`, `"forget this"`) + Electron UI (`--smoke-context`) | **5 / 5** | **100%** | `docs/context_memory_results.json` |
 
 ---
 

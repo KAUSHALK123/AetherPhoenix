@@ -109,10 +109,45 @@ app.whenReady().then(() => {
 
   if (process.argv.includes('--smoke')) {
     runSmokeCheck();
+  } else if (process.argv.includes('--smoke-context')) {
+    runSmokeContextCheck();
   } else if (process.argv.includes('--bench-summon')) {
     runBenchSummon();
   }
 });
+
+async function runSmokeContextCheck() {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  win.webContents.once('did-finish-load', async () => {
+    try {
+      await wait(700);
+      const scopeBannerText = await win.webContents.executeJavaScript("document.getElementById('scopeText').textContent");
+      const clarifyQ = await win.webContents.executeJavaScript("document.getElementById('clarifyQuestion').textContent");
+      const clarifyBtnCount = await win.webContents.executeJavaScript("document.getElementById('clarifyOptions').children.length");
+
+      // Click first tappable clarification button -> triggers POST /clarify
+      await win.webContents.executeJavaScript("document.querySelector('#clarifyOptions button')?.click(); true;");
+      await wait(120);
+
+      // Toggle memory OFF via UI button -> triggers POST /memory/control
+      await win.webContents.executeJavaScript("document.getElementById('memToggleBtn').click(); true;");
+      await wait(120);
+      const memBtnText = await win.webContents.executeJavaScript("document.getElementById('memToggleBtn').textContent");
+
+      console.log('SMOKE_CONTEXT:' + JSON.stringify({
+        ok: true,
+        scopeBannerText,
+        clarifyQ,
+        clarifyBtnCount,
+        memBtnText,
+      }));
+      app.exit(0);
+    } catch (err) {
+      console.error('SMOKE_CONTEXT_ERROR:', err);
+      app.exit(2);
+    }
+  });
+}
 
 async function runBenchSummon() {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));

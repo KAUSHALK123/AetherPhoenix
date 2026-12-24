@@ -60,8 +60,8 @@ class MemoryRedactor:
     ]
 
     _SENSITIVE_KEY_RE = re.compile(
-        r"(password|passcode|passwd|pwd|otp|one[-_ ]?time|pin|cvv|cvc|credit[-_ ]?card|debit|card[-_ ]?number|"
-        r"iban|routing|bank[-_ ]?account|ssn|aadhaar|pan[-_ ]?card|passport|driver[-_ ]?license|govt[-_ ]?id|secret|token|api[-_ ]?key)",
+        r"(?<![A-Za-z])(password|passcode|passwd|pwd|otp|one[-_ ]?time|pin|pin[-_ ]?code|cvv|cvc|credit[-_ ]?card|debit|card[-_ ]?number|"
+        r"iban|routing|bank[-_ ]?account|ssn|aadhaar|pan[-_ ]?card|passport|driver[-_ ]?license|govt[-_ ]?id|secret|token|api[-_ ]?key)(?![A-Za-z])",
         re.I,
     )
 
@@ -96,7 +96,7 @@ class MemoryRedactor:
         out = text or ""
         if cls._SENSITIVE_KEY_RE.search(out):
             out = re.sub(
-                r"(password|passcode|otp|pin|cvv|ssn|aadhaar|api[-_ ]?key|token)\s*[:=is]+\s*\S+",
+                r"\b(password|passcode|otp|pin|cvv|ssn|aadhaar|api[-_ ]?key|token)\s*[:=is]+\s*\S+",
                 r"\1=[REDACTED]",
                 out,
                 flags=re.I,
