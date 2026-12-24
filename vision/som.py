@@ -156,7 +156,7 @@ async def perceive_page(
 
     for ref_id, er in a11y.refs.items():
         box = None
-        for loc in build_candidate_locators(page, ref_id, snapshot=a11y)[:2]:
+        for _strat, loc in build_candidate_locators(page, ref_id, snapshot=a11y)[:2]:
             try:
                 box = await loc.bounding_box(timeout=600)
                 if box and box["width"] > 0 and box["height"] > 0:

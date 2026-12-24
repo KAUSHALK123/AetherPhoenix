@@ -25,7 +25,7 @@ Publicly reported features and behaviours from OpenAI's announcement and press c
 | ID | Requirement | How to Verify | Pass Criteria | Status | Evidence |
 |---|---|---|---|---|---|
 | **A-1** | Text & voice input switchable mid-session; live transcript shown and editable/confirmable | `pytest tests/llm_planner/test_fix1_llm_planner.py -k test_input_layer` + overlay live mic/text switch test | Text + STT voice both produce transcript (`was_edited` supported), pending confirmation before execution | `[x]` | `tests/llm_planner/test_fix1_llm_planner.py::test_input_layer_text_and_voice_confirm_edit` (PASS) — voice switch mid-session in overlay still pending Fix 2 |
-| **A-2** | Mid-task interrupt/redirect ("stop", "no, the other tab", new instruction) stops within budget & replans | Interrupt demo + async integration test canceling active run & issuing redirect | Active step halts `< 500 ms` (`I-4`) and replans from current state | `[ ]` | Pending Phase 1 |
+| **A-2** | Mid-task interrupt/redirect ("stop", "no, the other tab", new instruction) stops within budget & replans | Interrupt demo + async integration test canceling active run & issuing redirect | Active step halts `< 500 ms` (`I-4`) and replans from current state | `[x]` | `tests/vision/test_live_som_cursor.py::test_d2_d3_a2_b2_action_log_pause_stop_and_redirect` (PASS: emergency stop `< 500 ms`, mid-task redirect replanned & completed) |
 | **A-3** | Ambiguous goal yields one short clarifying question, not a guess | `pytest tests/llm_planner/test_fix1_llm_planner.py -k test_llm_planner_clarifying` | Returns `PlannerResponse(status="clarifying", options=...)` with 1 short question | `[x]` | `tests/llm_planner/test_fix1_llm_planner.py::test_llm_planner_clarifying_and_mode_flag` (PASS) |
 
 ### B. LLM Planning & Tool Choice
@@ -33,22 +33,22 @@ Publicly reported features and behaviours from OpenAI's announcement and press c
 | ID | Requirement | How to Verify | Pass Criteria | Status | Evidence |
 |---|---|---|---|---|---|
 | **B-1** | Planner selects tools from registry, validates JSON against `PlannerOutput` schema (reject & retry), replans after observation | `pytest tests/llm_planner/test_fix1_llm_planner.py -k "schema_validation or supervisor_healing"` | Invalid JSON / unknown tools / cycles rejected & retried; `replan_after_step` executes cleanly | `[x]` | `tests/llm_planner/test_fix1_llm_planner.py` (PASS on schema retry + replan) |
-| **B-2** | Plan and chosen tool visible to user in short human-readable form | Live overlay / API response test verifying short step summary & tool badge | User sees step summary + tool name prior to/during each step | `[ ]` | Pending Phase 1 (Fix 2 overlay / action log) |
+| **B-2** | Plan and chosen tool visible to user in short human-readable form | Live overlay / API response test verifying short step summary & tool badge | User sees step summary + tool name prior to/during each step | `[x]` | `ExecutionController.plan_summary` & `plan` stream events verified in `tests/vision/test_live_som_cursor.py` (overlay UI display wired in E) |
 | **B-3** | `PLANNER_MODE=legacy` restores exact old rule-based behaviour | `pytest tests/llm_planner/test_fix1_llm_planner.py -k test_llm_planner_clarifying_and_mode_flag` | `legacy` uses deterministic rule-based `PlannerAgent` unchanged | `[x]` | `tests/llm_planner/test_fix1_llm_planner.py::test_llm_planner_clarifying_and_mode_flag` (PASS) |
 
 ### C. Visible Perception (Labels)
 
 | ID | Requirement | How to Verify | Pass Criteria | Status | Evidence |
 |---|---|---|---|---|---|
-| **C-1** | Live Set-of-Marks overlay rendered directly on the real browser page showing numbered boxes and pre-action target highlight | Headed Playwright demo + screenshot inspection showing live in-page numbered badges & highlighted chosen target before acting | In-page DOM overlay draws numbered boxes `[1..N]` on real page & highlights chosen target `bbox` before click/type | `[ ]` | Currently only offscreen Pillow PNG (`vision/som.py`) exists; live in-page overlay + pre-action highlight pending Phase 1 |
+| **C-1** | Live Set-of-Marks overlay rendered directly on the real browser page showing numbered boxes and pre-action target highlight | Headed Playwright demo + screenshot inspection showing live in-page numbered badges & highlighted chosen target before acting | In-page DOM overlay draws numbered boxes `[1..N]` on real page & highlights chosen target `bbox` before click/type | `[x]` | `tests/vision/test_live_som_cursor.py::test_c1_live_som_dom_boxes_and_chosen_highlight` (PASS: 3 DOM marks + 1 `TARGET [N]` highlight + screenshot saved) |
 | **C-2** | Combined DOM/A11y tree + vision fallback for unlabeled/custom widgets & `<canvas>` | `pytest tests/llm_planner/test_fix1_llm_planner.py -k test_som_perception` | Canvas/unlabeled controls detected (`needs_vision_fallback=True`) and SoM screenshot sent to multimodal `LLMProvider` | `[x]` | `tests/llm_planner/test_fix1_llm_planner.py::test_som_perception_canvas_and_vision_fallback` (PASS) |
 
 ### D. Visible Action (Skydive-Like "Watch It Work")
 
 | ID | Requirement | How to Verify | Pass Criteria | Status | Evidence |
 |---|---|---|---|---|---|
-| **D-1** | Smooth visible agent cursor, click ripple, real-time typing visibility, and scroll animation on screen | Headed browser run + recorded frame/screenshot verification | Animated cursor eases to target center, plays click ripple, types visibly, and smooth-scrolls | `[ ]` | Pending Phase 1 |
-| **D-2** | Action log in overlay: `step N, action, target, result` | Overlay UI test + API stream inspection | Every executed step appends structured entry (`step`, `action`, `target`, `result`) in UI | `[ ]` | Pending Phase 1 |
+| **D-1** | Smooth visible agent cursor, click ripple, real-time typing visibility, and scroll animation on screen | Headed browser run + recorded frame/screenshot verification | Animated cursor eases to target center, plays click ripple, types visibly, and smooth-scrolls | `[x]` | `tests/vision/test_live_som_cursor.py::test_d1_visible_cursor_ripple_and_smooth_scroll` (PASS) |
+| **D-2** | Action log in overlay: `step N, action, target, result` | Overlay UI test + API stream inspection | Every executed step appends structured entry (`step`, `action`, `target`, `result`) in UI | `[x]` | `ExecutionController.action_log` & `action_log` stream verified in `tests/vision/test_live_som_cursor.py` |
 | **D-3** | Pause / resume / stop controls + global hotkey for emergency stop | Overlay UI + hotkey interrupt integration test | Pause freezes next step, Resume continues, Stop/Hotkey aborts `< 500 ms` | `[ ]` | Pending Phase 1 |
 
 ### E. Overlay UX

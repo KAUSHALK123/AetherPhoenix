@@ -119,6 +119,11 @@ class BrowserAdapter:
         page = await self._ensure_started()
         tout = timeout_ms or self.default_timeout_ms
         eff_frame = frame_selector or self._active_frame
+        if self._last_snapshot is None or self._last_snapshot.url != page.url:
+            try:
+                await self.snapshot()
+            except Exception:
+                pass
         candidates = build_candidate_locators(
             page, target, snapshot=self._last_snapshot, frame_selector=eff_frame
         )

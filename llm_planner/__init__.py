@@ -1,3 +1,4 @@
+from llm_planner.execution_controller import ActionLogEntry, ExecutionController
 from llm_planner.input_layer import (
     GoalInputLayer,
     MockSTTProvider,
@@ -26,9 +27,11 @@ from llm_planner.safety import evaluate_task_safety, require_user_confirmation
 from llm_planner.tool_catalog import DEFAULT_TOOL_CATALOG, ToolDescriptor, build_tool_catalog
 
 __all__ = [
+    "ActionLogEntry",
     "AnthropicProvider",
     "ClosedLoopRunResult",
     "DEFAULT_TOOL_CATALOG",
+    "ExecutionController",
     "GoalInputLayer",
     "LLMPlanner",
     "LLMProvider",

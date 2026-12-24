@@ -14,9 +14,16 @@ from browser_engine.adapter import BrowserAdapter
 from browser_engine.models import PostCondition
 from browser_engine.recovery import dismiss_overlays, execute_with_recovery
 from browser_engine.verifier import verify_postconditions
+from llm_planner.execution_controller import ExecutionController
 from llm_planner.providers import LLMProvider
 from llm_planner.safety import SafetyDecision, require_user_confirmation
 from llm_planner.tool_catalog import ToolDescriptor, build_tool_catalog
+from vision.live_overlay import (
+    animate_scroll_indicator,
+    find_mark_bbox,
+    move_agent_cursor,
+    render_live_som_boxes,
+)
 from vision.som import PerceptionSnapshot, perceive_page
 
 
@@ -331,12 +338,14 @@ class ClosedLoopRunResult(BaseModel):
     """Structured result from Supervisor-verified Fix 1 closed-loop execution."""
 
     ok: bool
-    status: str  # COMPLETED | CLARIFYING | CONFIRMATION_REQUIRED | FAILED
+    status: str  # COMPLETED | CLARIFYING | CONFIRMATION_REQUIRED | FAILED | STOPPED
     plan: PlannerOutput | None = None
     clarification: PlannerResponse | None = None
     completed_steps: list[dict[str, Any]] = Field(default_factory=list)
+    action_log: list[dict[str, Any]] = Field(default_factory=list)
     safety_blocked_task: str | None = None
     replan_count: int = 0
+    stop_halt_ms: float | None = None
     extracted_text: str = ""
     url: str = ""
     error: str | None = None
@@ -357,34 +366,49 @@ class LLMSupervisedRunner:
         adapter: BrowserAdapter | None = None,
         confirm_fn: Callable[[Task, SafetyDecision], bool] | None = None,
         max_replans: int = 2,
+        controller: ExecutionController | None = None,
+        visible_overlay: bool = True,
+        cursor_wait_ms: int = 80,
     ) -> None:
         self.planner = planner
         self.adapter = adapter
         self.confirm_fn = confirm_fn
         self.max_replans = max_replans
+        self.controller = controller or ExecutionController()
+        self.visible_overlay = visible_overlay
+        self.cursor_wait_ms = cursor_wait_ms
+
+    def _mark_to_target(self, snap: PerceptionSnapshot, m: Any, fallback: Any) -> Any:
+        if m.ref in snap.refs:
+            return m.ref
+        if m.css_fallback:
+            return m.css_fallback
+        if m.name:
+            role = "link" if m.role == "a" else m.role
+            if role in ("button", "link", "textbox", "searchbox", "combobox", "checkbox"):
+                return {"role": role, "name": m.name, "text": m.name}
+            return {"text": m.name, "label": m.name}
+        return fallback
 
     def _resolve_target(self, snap: PerceptionSnapshot | None, inputs: dict[str, Any]) -> Any:
         mark_id = inputs.get("mark_id")
+        target = inputs.get("target") or inputs.get("selector")
         if snap and mark_id is not None:
             for m in snap.marks:
                 if m.mark_id == int(mark_id):
-                    if m.ref in snap.refs:
-                        return m.ref
-                    if m.css_fallback:
-                        return m.css_fallback
-        target = inputs.get("target") or inputs.get("selector")
+                    return self._mark_to_target(snap, m, target)
         if snap and isinstance(target, str):
             if target in snap.refs:
                 return target
             tl = target.lower()
-            # Pass 1: exact name match (preferring action-appropriate roles)
+            # Pass 1: exact name match
             for m in snap.marks:
                 if m.name and m.name.lower() == tl:
-                    return m.ref if m.ref in snap.refs else (m.css_fallback or target)
+                    return self._mark_to_target(snap, m, target)
             # Pass 2: substring match only when no exact match exists
             for m in snap.marks:
                 if m.name and tl in m.name.lower():
-                    return m.ref if m.ref in snap.refs else (m.css_fallback or target)
+                    return self._mark_to_target(snap, m, target)
         return target
 
     async def _run_leaf_browser_task(
@@ -446,6 +470,34 @@ class LLMSupervisedRunner:
 
             return BrowserStepResult(success=True, action="snapshot", url=snap.url, title=snap.title)
 
+        if self.visible_overlay and adapter.page and not adapter.page.is_closed():
+            try:
+                marks = perception.marks if perception else []
+                chosen_mid, chosen_box = find_mark_bbox(
+                    marks,
+                    ref=target if isinstance(target, str) else None,
+                    name_hint=str(inputs.get("target") or inputs.get("selector") or ""),
+                )
+                if marks:
+                    await render_live_som_boxes(adapter.page, marks, chosen_mark_id=chosen_mid)
+                if chosen_box:
+                    cx = chosen_box.x + chosen_box.width / 2.0
+                    cy = chosen_box.y + chosen_box.height / 2.0
+                    await move_agent_cursor(
+                        adapter.page,
+                        cx,
+                        cy,
+                        label=f"{action}: {str(inputs.get('target') or '')[:24]}".strip(": "),
+                        trigger_ripple=action in ("click", "download"),
+                        wait_ms=self.cursor_wait_ms,
+                    )
+                elif action == "scroll":
+                    await animate_scroll_indicator(
+                        adapter.page, direction=str(inputs.get("direction") or "down")
+                    )
+            except Exception:
+                pass
+
         res = await execute_with_recovery(adapter, _op, target=target, goal=task.description, max_retries=2)
         if not res.success:
             return False, res.error or f"Step '{task.task_name}' failed", ""
@@ -470,30 +522,79 @@ class LLMSupervisedRunner:
         completed_steps: list[dict[str, Any]] = []
         extracted_chunks: list[str] = []
         replan_count = 0
+        self.controller.status = "thinking"
+        await self.controller.emit({"type": "status", "status": "thinking", "goal": goal})
 
         try:
             resp, plan = self.planner.plan(goal=goal)
             if resp.status == "clarifying" or plan is None:
+                self.controller.status = "idle"
                 return ClosedLoopRunResult(
                     ok=False,
                     status="CLARIFYING",
                     clarification=resp,
+                    action_log=[e.model_dump() for e in self.controller.action_log],
                     duration_s=time.perf_counter() - t0,
                 )
 
             current_tasks = [t for t in plan.tasks if t.task_type == TaskType.LEAF]
+            self.controller.plan_summary = [
+                {"step": i + 1, "task": t.task_name, "tool": t.required_tool}
+                for i, t in enumerate(current_tasks)
+            ]
+            await self.controller.emit({"type": "plan", "steps": self.controller.plan_summary})
             last_plan = plan
             idx = 0
 
             while idx < len(current_tasks):
+                try:
+                    await self.controller.checkpoint()
+                except InterruptedError as intr:
+                    halt_ms = self.controller.record_halted()
+                    if self.controller.redirect_goal:
+                        new_goal = self.controller.redirect_goal
+                        self.controller._stop_requested = False
+                        self.controller._redirect_goal = None
+                        self.controller.status = "thinking"
+                        cur_perc = None
+                        if adapter.page and not adapter.page.is_closed():
+                            cur_perc = await perceive_page(adapter.page, output_dir=som_dir, llm_provider=None, goal=new_goal)
+                        re_resp, new_plan = self.planner.replan_after_step(
+                            goal=new_goal,
+                            completed_tasks=[s["task"] for s in completed_steps],
+                            observed_result=f"User interrupted and redirected to: {new_goal}",
+                            perception=cur_perc,
+                        )
+                        replan_count += 1
+                        if new_plan is not None:
+                            last_plan = new_plan
+                            current_tasks = [t for t in new_plan.tasks if t.task_type == TaskType.LEAF]
+                            idx = 0
+                            continue
+                    return ClosedLoopRunResult(
+                        ok=False,
+                        status="STOPPED",
+                        plan=last_plan,
+                        completed_steps=completed_steps,
+                        action_log=[e.model_dump() for e in self.controller.action_log],
+                        replan_count=replan_count,
+                        stop_halt_ms=halt_ms,
+                        url=adapter.page.url if adapter.page else "",
+                        error=str(intr),
+                        duration_s=time.perf_counter() - t0,
+                    )
+
+                self.controller.status = "acting"
                 task = current_tasks[idx]
                 allowed, s_dec = require_user_confirmation(task, self.confirm_fn)
                 if not allowed:
+                    self.controller.status = "paused"
                     return ClosedLoopRunResult(
                         ok=False,
                         status="CONFIRMATION_REQUIRED",
                         plan=last_plan,
                         completed_steps=completed_steps,
+                        action_log=[e.model_dump() for e in self.controller.action_log],
                         safety_blocked_task=task.task_name,
                         replan_count=replan_count,
                         url=adapter.page.url if adapter.page else "",
@@ -501,6 +602,7 @@ class LLMSupervisedRunner:
                         duration_s=time.perf_counter() - t0,
                     )
 
+                step_t0 = time.perf_counter()
                 perception: PerceptionSnapshot | None = None
                 if adapter.page and not adapter.page.is_closed():
                     await dismiss_overlays(adapter.page)
@@ -509,6 +611,17 @@ class LLMSupervisedRunner:
                     )
 
                 ok_step, err_msg, ext = await self._run_leaf_browser_task(adapter, task, perception)
+                step_ms = (time.perf_counter() - step_t0) * 1000.0
+                entry = self.controller.append_log(
+                    step=len(self.controller.action_log) + 1,
+                    action=str((task.inputs or {}).get("action") or task.task_name),
+                    target=str((task.inputs or {}).get("target") or (task.inputs or {}).get("url") or ""),
+                    tool=task.required_tool,
+                    result="ok" if ok_step else f"failed: {err_msg}",
+                    duration_ms=round(step_ms, 2),
+                )
+                await self.controller.emit({"type": "action_log", "entry": entry.model_dump()})
+
                 if ok_step:
                     if ext:
                         extracted_chunks.append(ext)
@@ -521,11 +634,13 @@ class LLMSupervisedRunner:
 
                 # Healing stage 4: replan cleanly using updated live perception + failure reason
                 if replan_count >= self.max_replans:
+                    self.controller.status = "failed"
                     return ClosedLoopRunResult(
                         ok=False,
                         status="FAILED",
                         plan=last_plan,
                         completed_steps=completed_steps,
+                        action_log=[e.model_dump() for e in self.controller.action_log],
                         replan_count=replan_count,
                         url=adapter.page.url if adapter.page else "",
                         error=err_msg,
@@ -533,6 +648,7 @@ class LLMSupervisedRunner:
                     )
 
                 replan_count += 1
+                self.controller.status = "thinking"
                 if adapter.page and not adapter.page.is_closed():
                     perception = await perceive_page(
                         adapter.page, output_dir=som_dir, llm_provider=self.planner.provider, goal=goal
@@ -545,11 +661,13 @@ class LLMSupervisedRunner:
                     perception=perception,
                 )
                 if re_resp.status == "clarifying" or new_plan is None:
+                    self.controller.status = "idle"
                     return ClosedLoopRunResult(
                         ok=False,
                         status="CLARIFYING",
                         clarification=re_resp,
                         completed_steps=completed_steps,
+                        action_log=[e.model_dump() for e in self.controller.action_log],
                         replan_count=replan_count,
                         duration_s=time.perf_counter() - t0,
                     )
@@ -562,11 +680,13 @@ class LLMSupervisedRunner:
                 res_txt = await adapter.extract_text()
                 if res_txt.success and res_txt.data.get("text"):
                     extracted_chunks.append(str(res_txt.data["text"]))
+            self.controller.status = "done"
             return ClosedLoopRunResult(
                 ok=True,
                 status="COMPLETED",
                 plan=last_plan,
                 completed_steps=completed_steps,
+                action_log=[e.model_dump() for e in self.controller.action_log],
                 replan_count=replan_count,
                 extracted_text="\n".join(extracted_chunks)[:2000],
                 url=final_url,
