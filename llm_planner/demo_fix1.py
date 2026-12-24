@@ -84,8 +84,13 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         return
 
 
+class _ThreadingHTTPServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
 def start_demo_server() -> tuple[socketserver.TCPServer, str]:
-    srv = socketserver.TCPServer(("127.0.0.1", 0), _Handler)
+    srv = _ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
     t = threading.Thread(target=srv.serve_forever, daemon=True)
     t.start()
     return srv, f"http://127.0.0.1:{srv.server_address[1]}"

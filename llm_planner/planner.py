@@ -1,3 +1,4 @@
+import asyncio
 import json
 import re
 import time
@@ -416,14 +417,23 @@ class LLMSupervisedRunner:
                     url_contains=inputs.get("url_contains"),
                 )
             if action == "switch_tab":
-                try:
-                    await adapter.wait_for(load_state="domcontentloaded", timeout_ms=1500)
-                except Exception:
-                    pass
-                return await adapter.switch_tab(
+                url_pat = inputs.get("url_contains")
+                if url_pat:
+                    deadline = time.monotonic() + 2.0
+                    while time.monotonic() < deadline:
+                        if any(url_pat in (p.url or "") for p in getattr(adapter, "_pages", []) if not p.is_closed()):
+                            break
+                        await asyncio.sleep(0.1)
+                sw_res = await adapter.switch_tab(
                     index=inputs.get("index"),
-                    url_contains=inputs.get("url_contains"),
+                    url_contains=url_pat,
                 )
+                if sw_res.success and adapter.page and not adapter.page.is_closed():
+                    try:
+                        await adapter.page.wait_for_load_state("domcontentloaded", timeout=2000)
+                    except Exception:
+                        pass
+                return sw_res
             if action == "download":
                 return await adapter.download(
                     target,
