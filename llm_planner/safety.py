@@ -7,7 +7,7 @@ from llm_planner.audit import is_url_in_allowlist
 from llm_planner.tool_catalog import SafetyDecision
 
 _IRREVERSIBLE_RE = re.compile(
-    r"\b(?:submit|pay|payment|checkout|purchase|buy|delete|remove|drop|erase|send|email|transfer|publish)\b",
+    r"\b(?:submit|pay|payment|checkout|purchase|buy|delete|remove|drop|erase|send|email|transfer|publish|password|passcode|otp)\b",
     re.I,
 )
 

@@ -128,16 +128,25 @@ class OverlayAPIService:
             self.adapter = BrowserAdapter(headless=False)
         return self.adapter
 
-    async def request_overlay_confirmation(self, title: str, detail: str, risk_level: str = "HIGH") -> bool:
+    async def request_overlay_confirmation(
+        self, title: str, detail: str, risk_level: str = "HIGH", timeout_s: float = 25.0
+    ) -> bool:
         req_id = uuid4().hex[:10]
         loop = asyncio.get_running_loop()
         fut: asyncio.Future[bool] = loop.create_future()
-        info = {"request_id": req_id, "title": title, "detail": detail, "risk_level": risk_level}
+        info = {
+            "request_id": req_id,
+            "title": title,
+            "detail": detail,
+            "risk_level": risk_level,
+            "timeout_s": int(timeout_s),
+        }
         self.pending_confirmations[req_id] = (fut, info)
         await self.broadcast({"type": "confirm_required", **info})
         try:
-            return await asyncio.wait_for(fut, timeout=120.0)
+            return await asyncio.wait_for(fut, timeout=timeout_s)
         except asyncio.TimeoutError:
+            await self.broadcast({"type": "confirm_timeout", "request_id": req_id})
             return False
         finally:
             self.pending_confirmations.pop(req_id, None)
@@ -156,20 +165,17 @@ class OverlayAPIService:
             try:
                 adapter = await self._ensure_adapter(cdp_url=cdp_url)
                 planner = self._build_planner()
-                loop = asyncio.get_running_loop()
 
-                def _sync_confirm(task: Task, dec: SafetyDecision) -> bool:
-                    # Wait for user confirmation in the overlay cleanly
-                    cfut = asyncio.run_coroutine_threadsafe(
-                        self.request_overlay_confirmation(task.task_name, dec.reason, dec.risk_level),
-                        loop,
+                async def _async_confirm(task: Task, dec: SafetyDecision) -> bool:
+                    # Non-blocking async confirmation emitted immediately (<500ms) over WS
+                    return await self.request_overlay_confirmation(
+                        task.task_name, dec.reason, dec.risk_level, timeout_s=25.0
                     )
-                    return bool(cfut.result(timeout=125.0))
 
                 runner = LLMSupervisedRunner(
                     planner=planner,
                     adapter=adapter,
-                    confirm_fn=_sync_confirm,
+                    async_confirm_fn=_async_confirm,
                     controller=self.controller,
                     visible_overlay=True,
                     context_manager=self.context_manager,

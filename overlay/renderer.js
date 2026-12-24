@@ -24,6 +24,14 @@ const clarifyQuestion = document.getElementById('clarifyQuestion');
 const clarifyOptions = document.getElementById('clarifyOptions');
 const memToggleBtn = document.getElementById('memToggleBtn');
 let memoryEnabledState = true;
+let confirmCountdownTimer = null;
+
+function clearConfirmCountdown() {
+  if (confirmCountdownTimer) {
+    clearInterval(confirmCountdownTimer);
+    confirmCountdownTimer = null;
+  }
+}
 
 function setStatus(st) {
   statusLabel.textContent = st;
@@ -121,6 +129,7 @@ document.getElementById('approveBtn').onclick = async () => {
   if (!pendingConfirmId) return;
   const id = pendingConfirmId;
   pendingConfirmId = null;
+  clearConfirmCountdown();
   confirmCard.style.display = 'none';
   await apiPost('/confirm', { request_id: id, approved: true });
 };
@@ -128,6 +137,7 @@ document.getElementById('rejectBtn').onclick = async () => {
   if (!pendingConfirmId) return;
   const id = pendingConfirmId;
   pendingConfirmId = null;
+  clearConfirmCountdown();
   confirmCard.style.display = 'none';
   await apiPost('/confirm', { request_id: id, approved: false });
 };
@@ -159,10 +169,26 @@ function connectWS() {
       appendLogRow(msg.entry);
     } else if (msg.type === 'confirm_required') {
       setExpanded(true);
+      clearConfirmCountdown();
       pendingConfirmId = msg.request_id;
-      confirmTitle.textContent = `Confirm (${msg.risk_level}): ${msg.title}`;
+      let secs = Number(msg.timeout_s || 25);
+      const baseTitle = `Confirm (${msg.risk_level}): ${msg.title}`;
+      confirmTitle.textContent = `${baseTitle} [${secs}s]`;
       confirmDetail.textContent = msg.detail || '';
       confirmCard.style.display = 'block';
+      confirmCountdownTimer = setInterval(() => {
+        secs -= 1;
+        if (secs <= 0) {
+          clearConfirmCountdown();
+          confirmTitle.textContent = `${baseTitle} [timed out]`;
+        } else {
+          confirmTitle.textContent = `${baseTitle} [${secs}s]`;
+        }
+      }, 1000);
+    } else if (msg.type === 'confirm_timeout') {
+      clearConfirmCountdown();
+      pendingConfirmId = null;
+      confirmCard.style.display = 'none';
     } else if (msg.type === 'form_info') {
       setExpanded(true);
       planBox.style.display = 'block';

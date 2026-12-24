@@ -2,7 +2,7 @@ import asyncio
 import json
 import re
 import time
-from typing import Any, Callable
+from typing import Any, Awaitable, Callable
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field
@@ -18,7 +18,12 @@ from browser_engine.verifier import verify_postconditions
 from llm_planner.audit import ActionAuditLogger
 from llm_planner.execution_controller import ExecutionController
 from llm_planner.providers import LLMProvider
-from llm_planner.safety import SafetyDecision, check_pre_action_policy, require_user_confirmation
+from llm_planner.safety import (
+    SafetyDecision,
+    check_pre_action_policy,
+    evaluate_task_safety,
+    require_user_confirmation,
+)
 from llm_planner.tool_catalog import ToolDescriptor, build_tool_catalog
 from vision.live_overlay import (
     animate_scroll_indicator,
@@ -393,6 +398,7 @@ class LLMSupervisedRunner:
         planner: LLMPlanner,
         adapter: BrowserAdapter | None = None,
         confirm_fn: Callable[[Task, SafetyDecision], bool] | None = None,
+        async_confirm_fn: Callable[[Task, SafetyDecision], Awaitable[bool]] | None = None,
         max_replans: int = 2,
         controller: ExecutionController | None = None,
         visible_overlay: bool = True,
@@ -406,6 +412,7 @@ class LLMSupervisedRunner:
         self.planner = planner
         self.adapter = adapter
         self.confirm_fn = confirm_fn
+        self.async_confirm_fn = async_confirm_fn
         self.max_replans = max_replans
         self.controller = controller or ExecutionController()
         self.visible_overlay = visible_overlay
@@ -861,7 +868,49 @@ class LLMSupervisedRunner:
                         duration_s=time.perf_counter() - t0,
                     )
 
-                allowed, s_dec = require_user_confirmation(task, self.confirm_fn)
+                step_t0 = time.perf_counter()
+                perception: PerceptionSnapshot | None = None
+                if adapter.page and not adapter.page.is_closed():
+                    await dismiss_overlays(adapter.page)
+                    perception = await perceive_page(
+                        adapter.page, output_dir=som_dir, llm_provider=None, goal=goal
+                    )
+
+                # Bug 2: run safety gate in parallel with cursor movement (non-blocking, auto-approves non-risky actions)
+                s_dec = evaluate_task_safety(task)
+                if s_dec.requires_confirmation:
+                    async def _move_cursor_preview():
+                        if self.visible_overlay and perception and adapter.page and not adapter.page.is_closed():
+                            try:
+                                target_p = self._resolve_target(perception, dict(task.inputs or {}))
+                                mid, box = find_mark_bbox(
+                                    perception.marks,
+                                    ref=target_p if isinstance(target_p, str) else None,
+                                    name_hint=str((task.inputs or {}).get("target") or ""),
+                                )
+                                if box:
+                                    await move_agent_cursor(
+                                        adapter.page,
+                                        box.x + box.width / 2.0,
+                                        box.y + box.height / 2.0,
+                                        label=f"confirm: {task.task_name[:20]}",
+                                        trigger_ripple=False,
+                                        wait_ms=0,
+                                    )
+                            except Exception:
+                                pass
+
+                    async def _check_confirm() -> bool:
+                        if self.async_confirm_fn is not None:
+                            return bool(await self.async_confirm_fn(task, s_dec))
+                        if self.confirm_fn is not None:
+                            return bool(self.confirm_fn(task, s_dec))
+                        return False
+
+                    _mv, allowed = await asyncio.gather(_move_cursor_preview(), _check_confirm())
+                else:
+                    allowed = True
+
                 if not allowed:
                     self.audit_logger.append_event(
                         {
@@ -885,14 +934,6 @@ class LLMSupervisedRunner:
                         url=adapter.page.url if adapter.page else "",
                         error=s_dec.reason,
                         duration_s=time.perf_counter() - t0,
-                    )
-
-                step_t0 = time.perf_counter()
-                perception: PerceptionSnapshot | None = None
-                if adapter.page and not adapter.page.is_closed():
-                    await dismiss_overlays(adapter.page)
-                    perception = await perceive_page(
-                        adapter.page, output_dir=som_dir, llm_provider=None, goal=goal
                     )
 
                 ok_step, err_msg, ext = await self._run_leaf_browser_task(adapter, task, perception)
