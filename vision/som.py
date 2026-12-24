@@ -44,6 +44,7 @@ class PerceptionSnapshot(BaseModel):
     unlabeled_interactive_count: int = 0
     needs_vision_fallback: bool = False
     vision_analysis: str | None = None
+    result_items: list[dict[str, Any]] = Field(default_factory=list)
 
 
 _MARK_COLORS = [
@@ -92,6 +93,69 @@ def annotate_screenshot_with_marks(
     out.parent.mkdir(parents=True, exist_ok=True)
     img.convert("RGB").save(out, format="PNG")
     return str(out)
+
+
+async def _extract_result_items(page: Page, refs: dict[str, ElementRef]) -> list[dict[str, Any]]:
+    """Extracts an ordered list of visible result items (e.g. YouTube video cards) mapped to A11y refs (Bug 3)."""
+    try:
+        raw_items = await page.evaluate(
+            """() => {
+                const out = [];
+                const seen = new Set();
+                const pushItem = (el, titleText, channelText) => {
+                    const title = (titleText || '').replace(/\\s+/g, ' ').trim();
+                    if (!title || title.length < 4 || seen.has(title.toLowerCase())) return;
+                    const r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+                    if (r && (r.width <= 0 || r.height <= 0)) return;
+                    seen.add(title.toLowerCase());
+                    out.push({
+                        index: out.length + 1,
+                        title: title.slice(0, 120),
+                        channel: (channelText || '').replace(/\\s+/g, ' ').trim().slice(0, 60),
+                        href: el.href || el.getAttribute('href') || '',
+                    });
+                };
+
+                // 1. YouTube video cards if present
+                const ytCards = document.querySelectorAll('ytd-video-renderer, ytd-rich-item-renderer, ytd-compact-video-renderer');
+                for (const card of ytCards) {
+                    if (out.length >= 15) break;
+                    const link = card.querySelector('a#video-title, a#video-title-link, a[href*="/watch"]');
+                    const chan = card.querySelector('#channel-name a, #text.ytd-channel-name, ytd-channel-name');
+                    if (link) pushItem(link, link.getAttribute('title') || link.innerText, chan ? chan.innerText : '');
+                }
+
+                // 2. Fallback: generic visible result/article links (e.g. local mocks, search results, feeds)
+                if (out.length === 0) {
+                    const links = document.querySelectorAll('main a[href], article a[href], .result a[href], a[href*="/watch"], a[href]');
+                    for (const a of links) {
+                        if (out.length >= 15) break;
+                        const txt = (a.innerText || a.getAttribute('title') || a.getAttribute('aria-label') || '').trim();
+                        if (txt.length >= 8) {
+                            const parent = a.closest('li, article, div');
+                            const sub = parent ? (parent.querySelector('.channel, .author, small, cite')?.innerText || '') : '';
+                            pushItem(a, txt, sub);
+                        }
+                    }
+                }
+                return out;
+            }"""
+        )
+    except Exception:
+        return []
+
+    link_refs = [(rid, er) for rid, er in refs.items() if er.role in ("link", "button") and er.name]
+    enriched: list[dict[str, Any]] = []
+    for item in raw_items or []:
+        t_low = item["title"].lower()
+        matched_ref = ""
+        for rid, er in link_refs:
+            en = er.name.lower()
+            if en == t_low or t_low in en or en in t_low:
+                matched_ref = rid
+                break
+        enriched.append({**item, "ref": matched_ref})
+    return enriched
 
 
 async def _collect_dom_fallback_boxes(page: Page) -> dict[str, Any]:
@@ -262,4 +326,5 @@ async def perceive_page(
         unlabeled_interactive_count=unlabeled_count,
         needs_vision_fallback=needs_vision,
         vision_analysis=vision_analysis,
+        result_items=await _extract_result_items(page, a11y.refs),
     )

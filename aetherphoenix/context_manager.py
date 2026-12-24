@@ -58,6 +58,15 @@ class ContextManager:
         self.last_topic: str = ""
         self.last_query: str = ""
         self.last_url: str = ""
+        self.current_results_list: list[dict[str, Any]] = []
+        self.last_results_list: list[dict[str, Any]] = []
+
+    def update_result_items(self, items: list[dict[str, Any]] | None) -> None:
+        if items:
+            self.current_results_list = [dict(it) for it in items[:15]]
+            self.last_results_list = list(self.current_results_list)
+        else:
+            self.current_results_list = []
 
     @staticmethod
     def _domain(url: str) -> str:
@@ -153,17 +162,43 @@ class ContextManager:
     def clear_pending_clarification(self) -> None:
         self.pending_clarification = None
 
-    def resolve_references(self, text: str) -> dict[str, str]:
-        """Resolves pronouns & deictic phrases ('it', 'there', 'this site', 'related to ...')."""
+    def resolve_references(self, text: str) -> dict[str, Any]:
+        """Resolves pronouns, deictic phrases, ordinals ('second', '3rd', 'last'), and 'the one about X' (Bug 3)."""
         low = (text or "").lower()
-        refs: dict[str, str] = {}
+        refs: dict[str, Any] = {}
         if re.search(r"\b(this site|this page|here|there|current tab)\b", low) and self.active_tab.url:
             refs["site_ref"] = f"{self.active_tab.title or self.active_tab.domain} ({self.active_tab.url})"
-        if re.search(r"\b(it|that)\b", low) and (self.last_query or self.last_topic):
+        if re.search(r"\b(it|that|this)\b", low) and (self.last_query or self.last_topic):
             refs["it_ref"] = self.last_query or self.last_topic
         m_rel = re.search(r"(?:related to|about)\s+([A-Za-z0-9_+ .-]{2,40})", text or "", re.I)
         if m_rel:
             refs["vague_topic"] = m_rel.group(1).strip().rstrip(".")
+
+        pool = self.current_results_list or self.last_results_list
+        if pool:
+            ord_map = {
+                "first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3, "3rd": 3,
+                "fourth": 4, "4th": 4, "fifth": 5, "5th": 5, "last": len(pool),
+            }
+            for word, idx1 in ord_map.items():
+                if re.search(rf"\b{word}\b", low) and 1 <= idx1 <= len(pool):
+                    chosen = pool[idx1 - 1]
+                    refs["ordinal_match"] = {
+                        "index": chosen.get("index", idx1),
+                        "ref": chosen.get("ref", ""),
+                        "title": chosen.get("title", ""),
+                        "channel": chosen.get("channel", ""),
+                    }
+                    break
+            if "ordinal_match" not in refs:
+                m_about = re.search(r"(?:the one about|about|titled|called)\s+([A-Za-z0-9_+ .-]{2,40})", low)
+                if m_about:
+                    needle = m_about.group(1).strip()
+                    hits = [it for it in pool if needle in (it.get("title", "") + " " + it.get("channel", "")).lower()]
+                    if len(hits) == 1:
+                        refs["topic_item_match"] = hits[0]
+                    elif len(hits) > 1:
+                        refs["ambiguous_item_matches"] = hits[:4]
         return refs
 
     def _compact_turns(self) -> None:
@@ -200,6 +235,7 @@ class ContextManager:
         recent_turns = [{"role": t.role, "source": t.source, "text": t.text[:120]} for t in self.turns[-self.max_recent_turns :]]
         recent_actions = [a.model_dump() for a in self.actions[-self.max_recent_actions :]]
         tabs_list = [t.model_dump() for t in self.open_tabs[:8]]
+        results_pool = (self.current_results_list or self.last_results_list)[:8]
         packet: dict[str, Any] = {
             "goal": goal,
             "subgoal": self.current_subgoal,
@@ -207,6 +243,7 @@ class ContextManager:
             "last_acted_tab_index": self.last_acted_tab_index,
             "open_tabs": tabs_list,
             "search_inputs": search_inputs[:8],
+            "result_items": results_pool,
             "interactive_elements": other_controls[:14],
             "recent_turns": recent_turns,
             "recent_actions": recent_actions,
@@ -257,6 +294,13 @@ class ContextManager:
         if pkt["search_inputs"]:
             si = ", ".join(f"[{s['mark_id']}|ref={s['ref']}] {s['role']}:{s['name']!r}" for s in pkt["search_inputs"])
             lines.append(f"Search/Input Controls on Active Page: {si}")
+        if pkt.get("result_items"):
+            ri = "; ".join(
+                f"#{it['index']}[ref={it.get('ref','') or '?'}] {it.get('title','')[:45]}"
+                + (f" ({it['channel'][:20]})" if it.get("channel") else "")
+                for it in pkt["result_items"]
+            )
+            lines.append(f"Result Items (ordered): {ri}")
         if pkt["recent_turns"]:
             ts = " | ".join(f"{t['role']}({t['source']}): {t['text']}" for t in pkt["recent_turns"])
             lines.append(f"Recent Turns: {ts}")

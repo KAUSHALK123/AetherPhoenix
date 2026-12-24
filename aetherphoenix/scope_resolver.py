@@ -48,7 +48,9 @@ Decision Rules (FOLLOW STRICTLY):
    If the prompt is genuinely underspecified ("type that" with >=2 possible targets and no clear single referent, or no active URL + ambiguous destination), choose `scope: "ask_user"` with `confidence < 0.6` and provide 2-3 short tappable `options`.
 4. CONCRETE QUERY EXPANSION FOR VAGUE TOPICS:
    When the user gives a vague topic (e.g. "something related to ML", "search it"), synthesize a helpful `concrete_query` (e.g. "machine learning explained for beginners") incorporating Relevant Long-Term Memories (user interests/topics) and Resolved References.
-5. STATUS LINE:
+5. ORDINAL & RESULT ITEM RESOLUTION:
+   If the user refers to a result item by ordinal ("second video", "3rd", "last"), title topic ("the one about X"), or after going back ("go back and open the 3rd"), resolve it from Result Items (ordered) / Resolved References, output its exact `target_element_ref` and `scope: "in_page"` (or `same_tab_navigate` if history back is needed first). If multiple items tie ambiguously, choose `scope: "ask_user"` with options.
+6. STATUS LINE:
    Always fill `status_line` concisely, e.g. "Searching inside YouTube — tab 0" or "Opening new tab: Google Search — tab 1".
 
 Respond ONLY with valid JSON. No markdown prose."""

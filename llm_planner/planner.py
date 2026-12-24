@@ -452,6 +452,13 @@ class LLMSupervisedRunner:
             if target in snap.refs:
                 return target
             tl = target.lower()
+            # Ordinal resolution directly from ordered result_items (Bug 3)
+            if snap.result_items:
+                for word, idx1 in (("first", 1), ("1st", 1), ("second", 2), ("2nd", 2), ("third", 3), ("3rd", 3), ("last", len(snap.result_items))):
+                    if word in tl and 1 <= idx1 <= len(snap.result_items):
+                        r_ref = snap.result_items[idx1 - 1].get("ref")
+                        if r_ref and r_ref in snap.refs:
+                            return r_ref
             # Pass 1: exact name match
             for m in snap.marks:
                 if m.name and m.name.lower() == tl:
@@ -682,6 +689,8 @@ class LLMSupervisedRunner:
                         active_tab_index=cur_idx,
                         open_tabs=open_tabs,
                     )
+                    if pre_perception is not None and pre_perception.result_items:
+                        self.context_manager.update_result_items(pre_perception.result_items)
                     self.context_manager.add_user_turn(goal, source=input_source)
                     ctx_block = self.context_manager.format_prompt_block(
                         goal=goal,
