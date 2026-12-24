@@ -65,12 +65,17 @@ class LLMScopeResolver:
     @staticmethod
     def is_typing_or_followup_goal(goal: str, has_active_page: bool) -> bool:
         low = (goal or "").lower().strip()
+        if re.match(
+            r"^(pause\b.*|play\b.*|resume\b.*|scroll\b.*|go back\.?|back\.?|close (the )?(?:current |wikipedia |wiki )?tab\.?)$",
+            low,
+        ):
+            return False
         if re.search(
-            r"\b(type|search|look up|find|query|enter|fill|open the|second|first|third|go back|back and|change it)\b",
+            r"\b(type|search|look up|query|enter|change it|it|that|new tab|tab|second|third|last|back and)\b",
             low,
         ):
             return True
-        if has_active_page and not re.match(r"^(open|go to|navigate to|visit)\s+https?://", low):
+        if has_active_page and re.search(r"\b(fill|related to|about)\b", low):
             return True
         return False
 

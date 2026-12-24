@@ -157,6 +157,7 @@ class OverlayAPIService:
             return
 
         self.controller.reset()
+        self.last_result = None
         self.controller.status = "thinking"
         self.controller.transcript = goal
         await self.broadcast({"type": "status", "status": "thinking", "goal": goal})

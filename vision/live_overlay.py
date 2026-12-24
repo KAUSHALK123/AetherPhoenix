@@ -144,7 +144,7 @@ async def render_live_som_boxes(
                 layer.setAttribute('aria-hidden', 'true');
                 document.body.appendChild(layer);
             }
-            layer.innerHTML = '';
+            layer.replaceChildren();
             for (const it of items) {
                 const box = document.createElement('div');
                 box.className = 'phoenix-som-box' + (it.chosen ? ' chosen' : '');
@@ -191,9 +191,20 @@ async def move_agent_cursor(
                 cur = document.createElement('div');
                 cur.id = '__phoenix_agent_cursor__';
                 cur.setAttribute('aria-hidden', 'true');
-                cur.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none">
-                  <path d="M4 2L20 11L13 13.5L10 21L4 2Z" fill="#0ea5e9" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
-                </svg>`;
+                const svgNS = 'http://www.w3.org/2000/svg';
+                const svg = document.createElementNS(svgNS, 'svg');
+                svg.setAttribute('viewBox', '0 0 24 24');
+                svg.setAttribute('width', '24');
+                svg.setAttribute('height', '24');
+                svg.setAttribute('fill', 'none');
+                const path = document.createElementNS(svgNS, 'path');
+                path.setAttribute('d', 'M4 2L20 11L13 13.5L10 21L4 2Z');
+                path.setAttribute('fill', '#0ea5e9');
+                path.setAttribute('stroke', '#ffffff');
+                path.setAttribute('stroke-width', '1.8');
+                path.setAttribute('stroke-linejoin', 'round');
+                svg.appendChild(path);
+                cur.appendChild(svg);
                 document.body.appendChild(cur);
             }
             let pill = document.getElementById('__phoenix_action_badge__');

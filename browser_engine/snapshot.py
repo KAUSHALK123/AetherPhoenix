@@ -184,7 +184,7 @@ def build_candidate_locators(
             candidates.append((f"placeholder({lbl})", root.get_by_placeholder(lbl).first))
         else:
             candidates.append((f"css({t})", root.locator(t).first))
-            if not any(ch in t for ch in "#.[]:>="):
+            if not any(ch in t for ch in "#.[]:>=") and "_" not in t and "ytd-" not in t:
                 candidates.append((f"text({t})", root.get_by_text(t).first))
         return candidates
 

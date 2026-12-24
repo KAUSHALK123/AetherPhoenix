@@ -18,7 +18,12 @@ class ToolDescriptor(BaseModel):
 DEFAULT_TOOL_CATALOG: list[ToolDescriptor] = [
     ToolDescriptor(
         name="browser_automation",
-        description="Drives Playwright browser via A11y refs or Set-of-Marks boxes: open, snapshot, click, fill/type, select, press, scroll, wait_for, switch_tab, download, upload, extract_text.",
+        description=(
+            "Drives Playwright browser via A11y refs or Set-of-Marks boxes: open, snapshot, click, fill/type, "
+            "select, press, scroll, wait_for, switch_tab, close_tab, go_back, download, upload, extract_text. "
+            "Use exact element refs (e.g. e3) from Active Page Interactive Elements whenever available; "
+            "to pause/play a video use action='press' with key='k' or click '.ytp-play-button'."
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -35,6 +40,8 @@ DEFAULT_TOOL_CATALOG: list[ToolDescriptor] = [
                         "scroll",
                         "wait_for",
                         "switch_tab",
+                        "close_tab",
+                        "go_back",
                         "download",
                         "upload",
                         "extract_text",

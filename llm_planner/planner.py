@@ -209,7 +209,6 @@ class LLMPlanner:
         compact_tools = [
             {
                 "name": t.name,
-                "category": t.category,
                 "risk": t.risk_level,
                 "actions": t.input_schema.get("properties", {}).get("action", {}).get("enum", []),
             }
@@ -217,32 +216,14 @@ class LLMPlanner:
         ]
         tools_json = json.dumps(compact_tools)
         return (
-            "You are AetherPhoenix LLMPlanner. Convert the user's goal into EITHER:\n"
-            "1) A clarifying question if essential parameters (such as target URL or missing details) are ambiguous:\n"
-            '   {"status":"clarifying","question":"...","options":["opt1","opt2"]}\n'
-            "2) OR a valid execution plan matching AetherPhoenix PlannerOutput JSON schema:\n"
-            "   {\n"
-            '     "workflow_spec": "<summary>",\n'
-            '     "tasks": [\n'
-            "       {\n"
-            '         "task_id": "step_1",\n'
-            '         "task_name": "<short title>",\n'
-            '         "description": "<details>",\n'
-            '         "task_type": "LEAF",\n'
-            '         "required_tool": "<tool name from registry>",\n'
-            '         "category": "BROWSER|WEB_RESEARCH|DESKTOP|FILE_SYSTEM|TERMINAL|OTHER",\n'
-            '         "priority": "MEDIUM|HIGH",\n'
-            '         "dependencies": [],\n'
-            '         "risk_level": "LOW|MEDIUM|HIGH",\n'
-            '         "expected_output": "<concrete expected output>",\n'
-            '         "inputs": {"action":"...", "url":"...", "target":"...", "value":"...", "post_condition":{...}}\n'
-            "       }\n"
-            "     ],\n"
-            '     "expected_outputs": ["..."],\n'
-            '     "confidence_score": 0.9\n'
-            "   }\n"
-            "Available Tool Registry (strictly choose required_tool from this list):\n"
-            f"{tools_json}\n"
+            "You are AetherPhoenix LLMPlanner. Output EITHER:\n"
+            '1) {"status":"clarifying","question":"...","options":["opt1","opt2"]}\n'
+            "2) OR JSON plan:\n"
+            '{"workflow_spec":"...","tasks":[{"task_id":"s1","task_name":"...","description":"...",'
+            '"task_type":"LEAF","required_tool":"browser_automation","category":"BROWSER|WEB_RESEARCH",'
+            '"priority":"MEDIUM","dependencies":[],"risk_level":"LOW|MEDIUM|HIGH",'
+            '"inputs":{"action":"...","url":"...","target":"exact ref eN or CSS","value":"..."}}]}\n'
+            f"Tools: {tools_json}\n"
             "Respond ONLY with valid JSON. No markdown prose outside JSON."
         )
 
@@ -264,21 +245,21 @@ class LLMPlanner:
         if perception and not (context and context.get("session_context_block")):
             marks_txt = "\n".join(
                 f"[{m.mark_id}] ref={m.ref} role={m.role} name={m.name!r}"
-                for m in perception.marks[:25]
+                for m in perception.marks[:12]
             )
             parts.append(
                 f"Live Browser URL: {perception.url}\n"
                 f"Live Browser Title: {perception.title}\n"
                 f"Needs Vision Fallback: {perception.needs_vision_fallback}\n"
                 f"Interactive Elements (A11y refs & SoM marks):\n{marks_txt}\n"
-                f"Accessibility Tree:\n{perception.a11y_tree[:1400]}"
+                f"Accessibility Tree:\n{perception.a11y_tree[:450]}"
             )
             if perception.vision_analysis:
                 parts.append(f"Vision Analysis:\n{perception.vision_analysis}")
         elif perception and perception.marks:
             marks_txt = "\n".join(
                 f"[{m.mark_id}] ref={m.ref} role={m.role} name={m.name!r}"
-                for m in perception.marks[:20]
+                for m in perception.marks[:12]
             )
             parts.append(f"Active Page Interactive Elements:\n{marks_txt}")
         if observation:
@@ -535,19 +516,33 @@ class LLMSupervisedRunner:
             tl = target.lower()
             # Ordinal resolution directly from ordered result_items (Bug 3)
             if snap.result_items:
-                for word, idx1 in (("first", 1), ("1st", 1), ("second", 2), ("2nd", 2), ("third", 3), ("3rd", 3), ("last", len(snap.result_items))):
+                for word, idx1 in (("first", 1), ("1st", 1), ("second", 2), ("2nd", 2), ("third", 3), ("3rd", 3), ("fourth", 4), ("4th", 4), ("fifth", 5), ("5th", 5), ("last", len(snap.result_items))):
                     if word in tl and 1 <= idx1 <= len(snap.result_items):
-                        r_ref = snap.result_items[idx1 - 1].get("ref")
+                        item = snap.result_items[idx1 - 1]
+                        r_ref = item.get("ref")
                         if r_ref and r_ref in snap.refs:
                             return r_ref
+                        r_href = str(item.get("href") or "")
+                        if "/watch?v=" in r_href:
+                            vid = r_href.split("/watch?v=")[1].split("&")[0]
+                            return f'a[href*="{vid}"]'
+                        r_title = str(item.get("title") or "")
+                        if r_title:
+                            return {"text": r_title[:45]}
             # Pass 1: exact name match
             for m in snap.marks:
                 if m.name and m.name.lower() == tl:
                     return self._mark_to_target(snap, m, target)
-            # Pass 2: substring match only when no exact match exists
+            # Pass 2: substring / snake_case token match (e.g. 'search_input' -> Search combobox/searchbox)
+            norm_tl = tl.replace("_", " ").strip()
             for m in snap.marks:
-                if m.name and tl in m.name.lower():
+                mn = (m.name or "").lower()
+                if mn and (norm_tl in mn or ("search" in norm_tl and ("search" in mn or m.role in ("searchbox", "combobox")))):
                     return self._mark_to_target(snap, m, target)
+            if "search" in norm_tl:
+                for m in snap.marks:
+                    if m.role in ("combobox", "searchbox", "textbox"):
+                        return self._mark_to_target(snap, m, target)
         return target
 
     async def _run_leaf_browser_task(
@@ -559,12 +554,17 @@ class LLMSupervisedRunner:
         inputs = dict(task.inputs or {})
         action = str(inputs.get("action") or "open").lower()
         target = self._resolve_target(perception, inputs)
+        if target is None and action in ("click", "type", "fill", "select"):
+            desc_hint = f"{task.task_name} {task.description}".strip()
+            if desc_hint:
+                target = self._resolve_target(perception, {"target": desc_hint})
 
         async def _op():
             if action in ("open", "navigate", "open_url"):
-                return await adapter.open(str(inputs["url"]))
+                return await adapter.open(str(inputs.get("url") or inputs.get("target") or ""))
             if action in ("go_back", "back"):
                 await adapter.page.go_back(wait_until="domcontentloaded", timeout=adapter.default_timeout_ms)
+                await adapter.snapshot()
                 from browser_engine.models import BrowserStepResult
 
                 return BrowserStepResult(
@@ -573,6 +573,31 @@ class LLMSupervisedRunner:
                     url=adapter.page.url,
                     title=await adapter.page.title(),
                     strategy_used="history_back",
+                )
+            if action == "close_tab":
+                from browser_engine.models import BrowserStepResult
+
+                if adapter._context is not None and len([p for p in adapter._context.pages if not p.is_closed()]) > 1:
+                    closing = adapter.page
+                    await closing.close()
+                    alive = [p for p in adapter._context.pages if not p.is_closed()]
+                    adapter._pages = alive
+                    if alive:
+                        adapter._active_page = alive[-1]
+                        await adapter._active_page.bring_to_front()
+                        await adapter.snapshot()
+                    return BrowserStepResult(
+                        success=True,
+                        action="close_tab",
+                        url=adapter.page.url if adapter.page else "",
+                        title=await adapter.page.title() if adapter.page else "",
+                        strategy_used="close_tab",
+                    )
+                return BrowserStepResult(
+                    success=False,
+                    action="close_tab",
+                    url=adapter.page.url if adapter.page else "",
+                    error="Cannot close the only open tab.",
                 )
             if action == "click":
                 return await adapter.click(target)
@@ -650,9 +675,27 @@ class LLMSupervisedRunner:
                     await render_live_som_boxes(
                         adapter.page, marks, chosen_mark_id=chosen_mid, chosen_label=c_label
                     )
+                cx: float | None = None
+                cy: float | None = None
                 if chosen_box:
                     cx = chosen_box.x + chosen_box.width / 2.0
                     cy = chosen_box.y + chosen_box.height / 2.0
+                elif target and action in ("click", "download", "type", "fill", "select"):
+                    try:
+                        from browser_engine.snapshot import build_candidate_locators
+
+                        cands = build_candidate_locators(
+                            adapter.page, target, snapshot=adapter._last_snapshot
+                        )
+                        for _s, loc in cands[:2]:
+                            b = await loc.bounding_box(timeout=350)
+                            if b:
+                                cx = b["x"] + b["width"] / 2.0
+                                cy = b["y"] + b["height"] / 2.0
+                                break
+                    except Exception:
+                        pass
+                if cx is not None and cy is not None:
                     await move_agent_cursor(
                         adapter.page,
                         cx,
@@ -675,6 +718,24 @@ class LLMSupervisedRunner:
 
         try:
             res = await execute_with_recovery(adapter, _op, target=target, goal=task.description, max_retries=2)
+            if (
+                res.success
+                and self.visible_overlay
+                and action in ("open", "go_back", "press", "switch_tab")
+                and adapter.page
+                and not adapter.page.is_closed()
+            ):
+                try:
+                    await move_agent_cursor(
+                        adapter.page,
+                        640,
+                        180,
+                        label=f"#{action} {task.task_name[:20]}",
+                        trigger_ripple=action == "press",
+                        wait_ms=60,
+                    )
+                except Exception:
+                    pass
         finally:
             if self.visible_overlay and adapter.page and not adapter.page.is_closed():
                 try:

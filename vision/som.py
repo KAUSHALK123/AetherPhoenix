@@ -117,11 +117,11 @@ async def _extract_result_items(page: Page, refs: dict[str, ElementRef]) -> list
                 };
 
                 // 1. YouTube video cards if present
-                const ytCards = document.querySelectorAll('ytd-video-renderer, ytd-rich-item-renderer, ytd-compact-video-renderer');
+                const ytCards = document.querySelectorAll('ytd-video-renderer, ytd-rich-item-renderer, ytd-compact-video-renderer, yt-lockup-view-model');
                 for (const card of ytCards) {
                     if (out.length >= 15) break;
-                    const link = card.querySelector('a#video-title, a#video-title-link, a[href*="/watch"]');
-                    const chan = card.querySelector('#channel-name a, #text.ytd-channel-name, ytd-channel-name');
+                    const link = card.querySelector('a#video-title, a#video-title-link, a.yt-lockup-metadata-view-model__title, a[href*="/watch"]');
+                    const chan = card.querySelector('#channel-name a, #text.ytd-channel-name, ytd-channel-name, .yt-content-metadata-view-model__metadata-text');
                     if (link) pushItem(link, link.getAttribute('title') || link.innerText, chan ? chan.innerText : '');
                 }
 

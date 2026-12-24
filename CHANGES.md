@@ -36,7 +36,9 @@ All existing files remain preserved behind config flags (`PLANNER_MODE="legacy"`
    - Kept Options `[1..4]` unchanged and added Option `[5] Skydive Overlay Pill` to launch a throwaway CDP Chrome/Edge profile (`:9222`), the token-protected `api.server:app` (`:8765`), and the Electron floating pill (`Ctrl+Shift+Space` summon, `Ctrl+Shift+Esc` stop).
 
 12. `api/server.py`, `overlay/index.html`, `overlay/renderer.js`:
-   - Wired persistent `ContextManager`, `PersistentMemoryStore`, and `LLMScopeResolver`, plus `/clarify`, `/memory/control`, the 1-line `scopeBanner` (`Change it`), tappable `clarifyCard` options, and `Mem: ON/OFF` / `Forget` / `Clear Mem` controls.
+   - Wired persistent `ContextManager`, `PersistentMemoryStore`, and `LLMScopeResolver`, plus `/clarify`, `/memory/control`, the 1-line `scopeBanner` (`Change it`), tappable `clarifyCard` options, and `Mem: ON/OFF` / `Forget` / `Clear Mem` controls; cleared `last_result` cleanly on `start_goal`.
+13. `vision/live_overlay.py`, `vision/som.py`, `aetherphoenix/scope_resolver.py`, `browser_engine/snapshot.py`, `llm_planner/tool_catalog.py`, `llm_planner/providers.py`:
+   - Replaced `innerHTML` with `replaceChildren()` + `createElementNS` for TrustedHTML CSP compliance on live YouTube/Google; added `yt-lockup-view-model` result extraction, `close_tab`/`go_back` native actions, `404`/`429` model rotation, and compact planner prompt + null-target fallback.
 
 ## Added Files / Folders
 - `browser_engine/` (`__init__.py`, `models.py`, `snapshot.py`, `adapter.py`, `auth_guard.py`, `planner.py`, `recovery.py`, `verifier.py`, `llm_fallback.py`, `worker_bridge.py`)

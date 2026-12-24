@@ -140,14 +140,23 @@ class OpenAICompatibleProvider:
                     ):
                         exhausted.add(m_name)
                         break  # Immediately switch to fallback model instead of sleeping on daily cap
+                    if exc.code == 404 and m_name != models_to_try[-1]:
+                        exhausted.add(m_name)
+                        break  # Try remaining configured fallback models on 404
                     if exc.code in (429, 502, 503):
-                        wait_s = 1.5 * (attempt + 1)
+                        ra_val = None
                         try:
                             ra = exc.headers.get("Retry-After") if exc.headers else None
                             if ra:
-                                wait_s = min(4.0, max(0.5, float(ra)))
+                                ra_val = float(ra)
                         except Exception:
-                            pass
+                            ra_val = None
+                        if exc.code == 429 and ra_val is not None and ra_val > 45.0:
+                            exhausted.add(m_name)
+                            break
+                        if exc.code == 429 and m_name != models_to_try[-1] and attempt == 0:
+                            break  # Try next non-exhausted model first
+                        wait_s = min(25.0, max(1.0, (ra_val + 0.5) if ra_val is not None else 4.0 * (attempt + 1)))
                         time.sleep(wait_s)
                         continue
                     raise
@@ -187,7 +196,12 @@ class GroqProvider(OpenAICompatibleProvider):
         )
         self.vision_model = os.getenv("GROQ_VISION_MODEL", "").strip()
         self.fast_model = os.getenv("GROQ_FAST_MODEL", "").strip() or "openai/gpt-oss-20b"
-        self.fallback_models = ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
+        self.fallback_models = [
+            "qwen/qwen3.8-27b",
+            "openai/gpt-oss-20b",
+            "openai/gpt-oss-120b",
+            "openai/gpt-oss-safeguard-20b",
+        ]
 
     def complete(
         self,
