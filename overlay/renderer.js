@@ -16,6 +16,14 @@ const confirmDetail = document.getElementById('confirmDetail');
 const transcriptCard = document.getElementById('transcriptCard');
 const transcriptEdit = document.getElementById('transcriptEdit');
 const latencyHint = document.getElementById('latencyHint');
+const scopeBanner = document.getElementById('scopeBanner');
+const scopeText = document.getElementById('scopeText');
+const changeQueryBtn = document.getElementById('changeQueryBtn');
+const clarifyCard = document.getElementById('clarifyCard');
+const clarifyQuestion = document.getElementById('clarifyQuestion');
+const clarifyOptions = document.getElementById('clarifyOptions');
+const memToggleBtn = document.getElementById('memToggleBtn');
+let memoryEnabledState = true;
 
 function setStatus(st) {
   statusLabel.textContent = st;
@@ -91,6 +99,24 @@ document.getElementById('pauseBtn').onclick = () => apiPost('/control', { comman
 document.getElementById('resumeBtn').onclick = () => apiPost('/control', { command: 'resume' });
 expandBtn.onclick = () => setExpanded(!isExpanded);
 
+changeQueryBtn.onclick = () => {
+  goalInput.value = 'change it to ';
+  goalInput.focus();
+};
+
+memToggleBtn.onclick = async () => {
+  memoryEnabledState = !memoryEnabledState;
+  await apiPost('/memory/control', { command: memoryEnabledState ? 'on' : 'off' });
+  memToggleBtn.textContent = memoryEnabledState ? 'Mem: ON' : 'Mem: OFF';
+};
+
+document.getElementById('forgetBtn').onclick = () => apiPost('/goal', { text: 'forget this' });
+document.getElementById('clearMemBtn').onclick = async () => {
+  await apiPost('/memory/control', { command: 'clear' });
+  scopeBanner.style.display = 'block';
+  scopeText.textContent = 'Memory cleared cleanly';
+};
+
 document.getElementById('approveBtn').onclick = async () => {
   if (!pendingConfirmId) return;
   const id = pendingConfirmId;
@@ -141,6 +167,27 @@ function connectWS() {
       setExpanded(true);
       planBox.style.display = 'block';
       planBox.textContent = `${msg.message || ''}\n${msg.preview_table || ''}`;
+    } else if (msg.type === 'scope_decision') {
+      setExpanded(true);
+      clarifyCard.style.display = 'none';
+      const qPart = msg.concrete_query ? ` · Query: "${msg.concrete_query}"` : '';
+      scopeText.textContent = `${msg.status_line || msg.scope}${qPart}`;
+      scopeBanner.style.display = 'block';
+    } else if (msg.type === 'clarification') {
+      setExpanded(true);
+      clarifyQuestion.textContent = msg.question || 'Choose an option:';
+      clarifyOptions.innerHTML = '';
+      (msg.options || []).forEach((opt) => {
+        const b = document.createElement('button');
+        b.className = 'primary';
+        b.textContent = opt;
+        b.onclick = async () => {
+          clarifyCard.style.display = 'none';
+          await apiPost('/clarify', { choice: opt });
+        };
+        clarifyOptions.appendChild(b);
+      });
+      clarifyCard.style.display = 'block';
     } else if (msg.type === 'completed') {
       setStatus(msg.result && msg.result.ok ? 'done' : 'failed');
     }

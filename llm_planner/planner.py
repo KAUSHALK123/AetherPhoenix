@@ -224,7 +224,13 @@ class LLMPlanner:
     ) -> str:
         parts: list[str] = []
         if context:
-            parts.append(f"Context: {json.dumps(context, default=str)}")
+            if context.get("session_context_block"):
+                parts.append(str(context["session_context_block"]))
+            if context.get("scope_decision"):
+                parts.append(f"Resolved Scope Decision: {json.dumps(context['scope_decision'], default=str)}")
+            extra_ctx = {k: v for k, v in context.items() if k not in ("session_context_block", "scope_decision")}
+            if extra_ctx:
+                parts.append(f"Context: {json.dumps(extra_ctx, default=str)}")
         if perception:
             marks_txt = "\n".join(
                 f"[{m.mark_id}] ref={m.ref} role={m.role} name={m.name!r}"
@@ -321,6 +327,7 @@ class LLMPlanner:
         observed_result: str,
         perception: PerceptionSnapshot | None = None,
         session_id: str | None = None,
+        context: dict[str, Any] | None = None,
     ) -> tuple[PlannerResponse, PlannerOutput | None]:
         obs = (
             f"Already completed steps: {completed_tasks}\n"
@@ -330,6 +337,7 @@ class LLMPlanner:
         return self.plan(
             goal=goal,
             session_id=session_id,
+            context=context,
             perception=perception,
             observation=obs,
         )
@@ -339,14 +347,16 @@ class ClosedLoopRunResult(BaseModel):
     """Structured result from Supervisor-verified Fix 1 closed-loop execution."""
 
     ok: bool
-    status: str  # COMPLETED | CLARIFYING | CONFIRMATION_REQUIRED | FAILED | STOPPED
+    status: str  # COMPLETED | CLARIFYING | CONFIRMATION_REQUIRED | BLOCKED_DOMAIN | FAILED | STOPPED
     plan: PlannerOutput | None = None
     clarification: PlannerResponse | None = None
+    scope_decision: dict[str, Any] | None = None
     completed_steps: list[dict[str, Any]] = Field(default_factory=list)
     action_log: list[dict[str, Any]] = Field(default_factory=list)
     safety_blocked_task: str | None = None
     replan_count: int = 0
     stop_halt_ms: float | None = None
+    context_memory_ms: float | None = None
     extracted_text: str = ""
     url: str = ""
     error: str | None = None
@@ -372,6 +382,9 @@ class LLMSupervisedRunner:
         cursor_wait_ms: int = 80,
         allowed_domains: list[str] | None = None,
         audit_logger: ActionAuditLogger | None = None,
+        context_manager: Any = None,
+        memory_store: Any = None,
+        scope_resolver: Any = None,
     ) -> None:
         self.planner = planner
         self.adapter = adapter
@@ -388,6 +401,9 @@ class LLMSupervisedRunner:
             raw_allow = os.getenv("AETHER_ALLOWED_DOMAINS", "").strip()
             self.allowed_domains = [d.strip() for d in raw_allow.split(",") if d.strip()] if raw_allow else None
         self.audit_logger = audit_logger or ActionAuditLogger()
+        self.context_manager = context_manager
+        self.memory_store = memory_store
+        self.scope_resolver = scope_resolver
 
     def _mark_to_target(self, snap: PerceptionSnapshot, m: Any, fallback: Any) -> Any:
         if m.ref in snap.refs:
@@ -435,6 +451,17 @@ class LLMSupervisedRunner:
         async def _op():
             if action in ("open", "navigate", "open_url"):
                 return await adapter.open(str(inputs["url"]))
+            if action in ("go_back", "back"):
+                await adapter.page.go_back(wait_until="domcontentloaded", timeout=adapter.default_timeout_ms)
+                from browser_engine.models import BrowserStepResult
+
+                return BrowserStepResult(
+                    success=True,
+                    action="go_back",
+                    url=adapter.page.url,
+                    title=await adapter.page.title(),
+                    strategy_used="history_back",
+                )
             if action == "click":
                 return await adapter.click(target)
             if action in ("type", "fill"):
@@ -526,24 +553,174 @@ class LLMSupervisedRunner:
             ext = str((res.data or {}).get("text") or "")
         return True, "", ext
 
-    async def run(self, goal: str, som_dir: str | None = None) -> ClosedLoopRunResult:
+    async def _collect_tab_state(self, adapter: BrowserAdapter) -> tuple[str, str, int, list[dict[str, Any]]]:
+        cur_url = ""
+        cur_title = ""
+        cur_idx = 0
+        open_tabs: list[dict[str, Any]] = []
+        if adapter._context is not None:
+            pages = [p for p in adapter._context.pages if not p.is_closed()]
+            for i, p in enumerate(pages):
+                try:
+                    t = await p.title()
+                except Exception:
+                    t = ""
+                open_tabs.append({"index": i, "title": t, "url": p.url})
+            if adapter.page and adapter.page in pages:
+                cur_idx = pages.index(adapter.page)
+                cur_url = adapter.page.url or ""
+                try:
+                    cur_title = await adapter.page.title()
+                except Exception:
+                    cur_title = ""
+        elif adapter.page and not adapter.page.is_closed():
+            cur_url = adapter.page.url or ""
+            try:
+                cur_title = await adapter.page.title()
+            except Exception:
+                cur_title = ""
+            open_tabs = [{"index": 0, "title": cur_title, "url": cur_url}]
+        return cur_url, cur_title, cur_idx, open_tabs
+
+    async def run(self, goal: str, som_dir: str | None = None, input_source: str = "text") -> ClosedLoopRunResult:
         t0 = time.perf_counter()
         owns_adapter = self.adapter is None
         adapter = self.adapter or BrowserAdapter(headless=True)
         completed_steps: list[dict[str, Any]] = []
         extracted_chunks: list[str] = []
         replan_count = 0
+        scope_dec_dict: dict[str, Any] | None = None
+        context_memory_ms: float | None = None
+        planner_ctx: dict[str, Any] | None = None
+        pre_perception: PerceptionSnapshot | None = None
+
         self.controller.status = "thinking"
         await self.controller.emit({"type": "status", "status": "thinking", "goal": goal})
 
         try:
-            resp, plan = await asyncio.to_thread(self.planner.plan, goal=goal)
+            # Step 4 user control: "forget this ..." voice/text instruction removes matching memory
+            if self.memory_store is not None and re.search(r"\bforget\s+(this|that|about)\b", goal or "", re.I):
+                removed = self.memory_store.forget_matching(goal)
+                await self.controller.emit(
+                    {"type": "scope_decision", "status_line": f"Forgot {removed} matching memory item(s)", "scope": "memory_control"}
+                )
+                self.controller.status = "done"
+                return ClosedLoopRunResult(
+                    ok=True,
+                    status="COMPLETED",
+                    extracted_text=f"Removed {removed} memory entries matching '{goal}'.",
+                    duration_s=time.perf_counter() - t0,
+                )
+
+            if self.context_manager is not None or self.memory_store is not None or self.scope_resolver is not None:
+                from urllib.parse import urlparse
+                from aetherphoenix.scope_resolver import LLMScopeResolver, is_scope_override_phrase
+
+                cur_url, cur_title, cur_idx, open_tabs = await self._collect_tab_state(adapter)
+                domain = (urlparse(cur_url).hostname or "").lower() if cur_url else ""
+
+                if self.memory_store is not None:
+                    override = is_scope_override_phrase(goal)
+                    if override:
+                        self.memory_store.record_scope_preference(domain or "general", override, reason=goal)
+                        if self.context_manager is not None:
+                            self.context_manager.clear_pending_clarification()
+
+                if adapter.page and not adapter.page.is_closed() and cur_url and cur_url != "about:blank":
+                    pre_perception = await perceive_page(adapter.page, output_dir=som_dir, llm_provider=None, goal=goal)
+
+                # Measure strictly ContextManager + Memory retrieval overhead (< 300 ms budget)
+                t_cm0 = time.perf_counter()
+                relevant_mems: list[str] = []
+                if self.memory_store is not None:
+                    relevant_mems = self.memory_store.retrieve_relevant(goal, active_site=domain)
+
+                ctx_block = ""
+                if self.context_manager is not None:
+                    self.context_manager.update_browser_state(
+                        active_url=cur_url,
+                        active_title=cur_title,
+                        active_tab_index=cur_idx,
+                        open_tabs=open_tabs,
+                    )
+                    self.context_manager.add_user_turn(goal, source=input_source)
+                    ctx_block = self.context_manager.format_prompt_block(
+                        goal=goal,
+                        interactive_marks=pre_perception.marks if pre_perception else None,
+                        relevant_memories=relevant_mems,
+                    )
+                context_memory_ms = round((time.perf_counter() - t_cm0) * 1000.0, 2)
+
+                if self.scope_resolver is not None and LLMScopeResolver.is_typing_or_followup_goal(
+                    goal, has_active_page=bool(cur_url and cur_url != "about:blank")
+                ):
+                    dec = await asyncio.to_thread(
+                        self.scope_resolver.resolve,
+                        goal=goal,
+                        context_block=ctx_block,
+                        active_site_label=cur_title or domain,
+                        active_tab_index=cur_idx,
+                    )
+                    scope_dec_dict = dec.model_dump()
+                    if dec.concrete_query and self.context_manager is not None:
+                        self.context_manager.last_query = dec.concrete_query
+                    await self.controller.emit({"type": "scope_decision", **scope_dec_dict})
+
+                    if dec.scope == "ask_user":
+                        from shared.contracts.planner import PlannerResponse
+
+                        if self.context_manager is not None:
+                            self.context_manager.set_pending_clarification(
+                                dec.clarification_question, dec.options, pending_scope=scope_dec_dict
+                            )
+                        self.controller.status = "idle"
+                        return ClosedLoopRunResult(
+                            ok=False,
+                            status="CLARIFYING",
+                            clarification=PlannerResponse(
+                                session_id=str(uuid4()),
+                                status="clarifying",
+                                reply=dec.clarification_question or "Please clarify your target.",
+                                action="await_user_input",
+                                options=dec.options or None,
+                            ),
+                            scope_decision=scope_dec_dict,
+                            context_memory_ms=context_memory_ms,
+                            url=cur_url,
+                            duration_s=time.perf_counter() - t0,
+                        )
+
+                    if dec.scope == "new_tab" and adapter._context is not None:
+                        new_p = await adapter._context.new_page()
+                        adapter._pages = [p for p in adapter._context.pages if not p.is_closed()]
+                        adapter._active_page = new_p
+                        adapter._last_snapshot = None
+                        if dec.search_url:
+                            await new_p.goto(dec.search_url, wait_until="domcontentloaded")
+                            pre_perception = await perceive_page(new_p, output_dir=som_dir, llm_provider=None, goal=goal)
+
+                planner_ctx = {}
+                if ctx_block:
+                    planner_ctx["session_context_block"] = ctx_block
+                if scope_dec_dict:
+                    planner_ctx["scope_decision"] = scope_dec_dict
+
+            resp, plan = await asyncio.to_thread(
+                self.planner.plan,
+                goal=goal,
+                context=planner_ctx,
+                perception=pre_perception,
+            )
             if resp.status == "clarifying" or plan is None:
+                if self.context_manager is not None:
+                    self.context_manager.set_pending_clarification(resp.reply, resp.options or [])
                 self.controller.status = "idle"
                 return ClosedLoopRunResult(
                     ok=False,
                     status="CLARIFYING",
                     clarification=resp,
+                    scope_decision=scope_dec_dict,
+                    context_memory_ms=context_memory_ms,
                     action_log=[e.model_dump() for e in self.controller.action_log],
                     duration_s=time.perf_counter() - t0,
                 )
@@ -691,6 +868,19 @@ class LLMSupervisedRunner:
                     if ext:
                         extracted_chunks.append(ext)
                     cur_url = adapter.page.url if adapter.page and not adapter.page.is_closed() else ""
+                    if self.context_manager is not None:
+                        _u, _t, cur_t_idx, _tabs = await self._collect_tab_state(adapter)
+                        self.context_manager.update_browser_state(
+                            active_url=cur_url, active_title=_t, active_tab_index=cur_t_idx, open_tabs=_tabs
+                        )
+                        self.context_manager.record_action(
+                            action=entry.action,
+                            target=entry.target,
+                            tool=entry.tool,
+                            result="ok",
+                            url=cur_url,
+                            tab_index=cur_t_idx,
+                        )
                     completed_steps.append(
                         {"task": task.task_name, "tool": task.required_tool, "url": cur_url, "ok": True}
                     )
@@ -725,6 +915,7 @@ class LLMSupervisedRunner:
                     completed_tasks=done_names,
                     observed_result=err_msg,
                     perception=perception,
+                    context=planner_ctx,
                 )
                 if re_resp.status == "clarifying" or new_plan is None:
                     self.controller.status = "idle"
@@ -732,6 +923,8 @@ class LLMSupervisedRunner:
                         ok=False,
                         status="CLARIFYING",
                         clarification=re_resp,
+                        scope_decision=scope_dec_dict,
+                        context_memory_ms=context_memory_ms,
                         completed_steps=completed_steps,
                         action_log=[e.model_dump() for e in self.controller.action_log],
                         replan_count=replan_count,
@@ -746,11 +939,47 @@ class LLMSupervisedRunner:
                 res_txt = await adapter.extract_text()
                 if res_txt.success and res_txt.data.get("text"):
                     extracted_chunks.append(str(res_txt.data["text"]))
+
+            if self.context_manager is not None:
+                self.context_manager.clear_pending_clarification()
+                self.context_manager.add_assistant_turn(f"Completed '{goal}' on {final_url}")
+
+            if self.memory_store is not None:
+                from urllib.parse import urlparse
+
+                dom = (urlparse(final_url).hostname or "").lower() if final_url else ""
+                if scope_dec_dict and scope_dec_dict.get("scope") in ("in_page", "new_tab") and dom:
+                    self.memory_store.remember(
+                        kind="strategy",
+                        key=f"search_scope:{dom}",
+                        value=f"On {dom}, use {scope_dec_dict['scope']} search ({scope_dec_dict.get('reason', '')})",
+                        site=dom,
+                        tags=[dom, scope_dec_dict["scope"]],
+                        source="observed",
+                        url=final_url,
+                    )
+                if scope_dec_dict and scope_dec_dict.get("concrete_query"):
+                    self.memory_store.remember(
+                        kind="topic",
+                        key=f"interest:{scope_dec_dict['concrete_query'][:40]}",
+                        value=str(scope_dec_dict["concrete_query"]),
+                        site=dom,
+                        tags=["topic", dom],
+                        source="observed",
+                        url=final_url,
+                    )
+                self.memory_store.append_session_summary(
+                    f"Goal: {goal[:100]} -> Completed on {final_url or 'browser'}",
+                    url=final_url,
+                )
+
             self.controller.status = "done"
             return ClosedLoopRunResult(
                 ok=True,
                 status="COMPLETED",
                 plan=last_plan,
+                scope_decision=scope_dec_dict,
+                context_memory_ms=context_memory_ms,
                 completed_steps=completed_steps,
                 action_log=[e.model_dump() for e in self.controller.action_log],
                 replan_count=replan_count,

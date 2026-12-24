@@ -32,6 +32,9 @@ All existing files remain preserved behind config flags (`PLANNER_MODE="legacy"`
 11. `run_app.bat`:
    - Kept Options `[1..4]` unchanged and added Option `[5] Skydive Overlay Pill` to launch a throwaway CDP Chrome/Edge profile (`:9222`), the token-protected `api.server:app` (`:8765`), and the Electron floating pill (`Ctrl+Shift+Space` summon, `Ctrl+Shift+Esc` stop).
 
+12. `api/server.py`, `overlay/index.html`, `overlay/renderer.js`:
+   - Wired persistent `ContextManager`, `PersistentMemoryStore`, and `LLMScopeResolver`, plus `/clarify`, `/memory/control`, the 1-line `scopeBanner` (`Change it`), tappable `clarifyCard` options, and `Mem: ON/OFF` / `Forget` / `Clear Mem` controls.
+
 ## Added Files / Folders
 - `browser_engine/` (`__init__.py`, `models.py`, `snapshot.py`, `adapter.py`, `auth_guard.py`, `planner.py`, `recovery.py`, `verifier.py`, `llm_fallback.py`, `worker_bridge.py`)
 - `docs/browser-failure-analysis.md`
@@ -56,6 +59,7 @@ All existing files remain preserved behind config flags (`PLANNER_MODE="legacy"`
 - `tests/benchmark/` (`run_metrics_and_15_tasks.py`, `test_benchmark_and_metrics.py`)
 - `docs/benchmark_results.json`
 - `docs/context-memory-notes.md`
-- `tests/context_memory/` (`repro_step1.py`, `test_step1_repro.py`)
+- `tests/context_memory/` (`repro_step1.py`, `test_step1_repro.py`, `test_unit_context_memory_cli.py`)
+- `aetherphoenix/` (`__init__.py`, `context_manager.py`, `memory.py`, `scope_resolver.py`)
 - `docs/STANDARDS_CHECKLIST.md`, `docs/PROGRESS.md`, `docs/metrics.md`
 - `CHANGES.md`

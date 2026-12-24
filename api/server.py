@@ -10,6 +10,7 @@ from uuid import uuid4
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
+from aetherphoenix import ContextManager, LLMScopeResolver, PersistentMemoryStore
 from browser_engine import BrowserAdapter
 from llm_planner import (
     ExecutionController,
@@ -60,15 +61,32 @@ class FormRunRequest(BaseModel):
     cdp_url: str | None = None
 
 
-class OverlayAPIService:
-    """Holds localhost overlay runtime state, WS subscribers, safety futures, and runner."""
+class MemoryControlRequest(BaseModel):
+    command: str  # list | delete | clear | clear_session | off | on
+    entry_id: str | None = None
 
-    def __init__(self, token: str | None = None, use_mock_if_no_key: bool = True) -> None:
+
+class ClarifyReplyRequest(BaseModel):
+    choice: str
+    site: str | None = None
+
+
+class OverlayAPIService:
+    """Holds localhost overlay runtime state, WS subscribers, safety futures, context, and memory."""
+
+    def __init__(
+        self,
+        token: str | None = None,
+        use_mock_if_no_key: bool = True,
+        memory_dir: str | Path | None = None,
+    ) -> None:
         self.token = token or resolve_overlay_token()
         self.use_mock_if_no_key = use_mock_if_no_key
         self.clients: list[WebSocket] = []
         self.controller = ExecutionController(on_event=self._on_controller_event)
         self.input_layer = GoalInputLayer()
+        self.context_manager = ContextManager()
+        self.memory_store = PersistentMemoryStore(memory_dir=memory_dir)
         self.pending_transcript: str | None = None
         self.pending_confirmations: dict[str, tuple[asyncio.Future[bool], dict[str, Any]]] = {}
         self.active_task: asyncio.Task[Any] | None = None
@@ -154,9 +172,20 @@ class OverlayAPIService:
                     confirm_fn=_sync_confirm,
                     controller=self.controller,
                     visible_overlay=True,
+                    context_manager=self.context_manager,
+                    memory_store=self.memory_store,
+                    scope_resolver=LLMScopeResolver(planner.provider),
                 )
                 res = await runner.run(goal)
                 self.last_result = res.model_dump(mode="json")
+                if res.status == "CLARIFYING" and res.clarification is not None:
+                    await self.broadcast(
+                        {
+                            "type": "clarification",
+                            "question": res.clarification.reply,
+                            "options": res.clarification.options or [],
+                        }
+                    )
                 await self.broadcast({"type": "completed", "result": self.last_result})
             except Exception as exc:
                 self.controller.status = "failed"
@@ -273,6 +302,45 @@ def create_app(service: OverlayAPIService | None = None) -> FastAPI:
 
         tabs = await list_open_tabs(cdp_url or svc.cdp_url, adapter=svc.adapter)
         return {"ok": True, "tabs": tabs}
+
+    @app.post("/clarify")
+    async def clarify_reply(req: ClarifyReplyRequest, _tok: str = Depends(verify_token)):
+        choice = (req.choice or "").strip()
+        if not choice:
+            raise HTTPException(status_code=400, detail="Clarification choice cannot be empty.")
+        from aetherphoenix.scope_resolver import is_scope_override_phrase
+
+        ov = is_scope_override_phrase(choice) or ("new tab" if "new tab" in choice.lower() else None)
+        if ov and svc.memory_store.enabled:
+            site = req.site or svc.context_manager.active_tab.domain or "general"
+            svc.memory_store.record_scope_preference(site, ov, reason=choice)
+        svc.context_manager.clear_pending_clarification()
+        await svc.start_goal(choice)
+        return {"ok": True, "status": svc.controller.status, "chosen": choice}
+
+    @app.post("/memory/control")
+    async def memory_control(req: MemoryControlRequest, _tok: str = Depends(verify_token)):
+        cmd = req.command.lower().strip()
+        if cmd == "list":
+            entries = [e.model_dump() for e in svc.memory_store._load_raw()]
+            return {"ok": True, "enabled": svc.memory_store.enabled, "count": len(entries), "entries": entries}
+        if cmd == "delete":
+            if not req.entry_id:
+                raise HTTPException(status_code=400, detail="entry_id required for delete.")
+            return {"ok": svc.memory_store.delete_entry(req.entry_id), "deleted_id": req.entry_id}
+        if cmd == "clear":
+            svc.memory_store.clear_all(session_only=False)
+            return {"ok": True, "cleared": "all"}
+        if cmd == "clear_session":
+            svc.memory_store.clear_all(session_only=True)
+            return {"ok": True, "cleared": "sessions"}
+        if cmd == "off":
+            svc.memory_store.set_enabled(False)
+            return {"ok": True, "enabled": False}
+        if cmd == "on":
+            svc.memory_store.set_enabled(True)
+            return {"ok": True, "enabled": True}
+        raise HTTPException(status_code=400, detail=f"Unsupported memory command: {req.command}")
 
     @app.post("/forms/run")
     async def run_smart_form(req: FormRunRequest, _tok: str = Depends(verify_token)):
