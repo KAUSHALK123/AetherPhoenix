@@ -1,0 +1,33 @@
+# Performance Budgets & Latency Measurements (`docs/metrics.md`)
+
+All latencies must be measured over **at least 20 runs** (recording `p50` and `p95` in milliseconds) during Phase 1 verification.
+
+## Stack Feasibility Assessment & Proposed Adjusted Targets
+
+| Metric | Target Budget | Realistic with Current AetherPhoenix Stack? | Technical Analysis & Proposed Adjusted Target |
+|---|---|---|---|
+| **Visible reaction to input** (overlay shows `listening` / `thinking`) | `< 300 ms` | **Yes** | Pure local UI/hotkey event + local WebSocket frame state update requires no LLM or Playwright roundtrip (`< 100–200 ms`). |
+| **Voice end-of-speech -> first plan step visible** | `p50 < 2 s` (stretch `< 1 s`) | **Partially / Model-dependent** | `Whisper API` + cloud LLM adds network RTT (`~1.5–4 s` total with large reasoning models). **Realistic target with fast model (`gemini-2.5-flash` / `gpt-4o-mini` / local `faster-whisper` tiny + fast small action model):** `p50 <= 2.5 s` (cloud) or `<= 1.8 s` (`< 2 s` with warm local STT + small fast LLM + streaming). |
+| **Per-step action latency** (`decide + act`) | `p50 < 1.5 s` on simple pages | **Not realistic for full SoM vision LLM every step** | Capture + Pillow annotation + full vision upload + LLM completion takes `~1.5–3.5 s` per step, plus Playwright action execution (`~150–400 ms`). **Proposed split:** Keep `p50 < 1.5 s` for **DOM-sufficient fast small-model / cached-snapshot actions**, and adjust to **`p50 < 2.8 s`** when SoM vision screenshot upload is invoked. |
+| **Stop / interrupt -> agent halts** | `< 500 ms` | **Yes** | Canceling an `asyncio.Task` / `subprocess` and setting an abort flag inside `LLMSupervisedRunner` / Playwright adapter halts execution within `< 150–300 ms`. |
+| **Overlay summon via global hotkey** | `< 200 ms` | **Yes** | Showing/focusing an already-warm Electron/Tauri floating pill window via `globalShortcut` takes `< 80–150 ms` (cold process launch excluded). |
+
+## Optimization Techniques Planned for Phase 1
+1. Warm Chromium CDP / Playwright browser connection (avoid per-task cold launch).
+2. Skip SoM screenshots & vision model upload when A11y/DOM labels already uniquely identify all targets (`needs_vision_fallback=False`).
+3. Fast small model for next-action selection; reserve larger model for `replan_after_step` only.
+4. Prompt prefix caching for static tool registry schema + system prompt.
+5. Streaming LLM tokens for early `thinking` feedback & fast-abort checks.
+6. Parallelizing page snapshot capture with prompt assembly where safe.
+
+---
+
+## Measured Latency Table (`n >= 20` runs per metric — Populated in Phase 1)
+
+| Metric ID | Scenario / Mode | `n` | `p50 (ms)` | `p95 (ms)` | Target Budget | Pass / Fail | Evidence Run |
+|---|---|---:|---:|---:|---|---|---|
+| `I-1` Input reaction (`listening`/`thinking`) | Warm overlay | 0 | — | — | `< 300 ms` | `[ ]` Not yet measured | — |
+| `I-2` Voice EoS -> first step visible | STT + Planner | 0 | — | — | `p50 < 2000 ms` | `[ ]` Not yet measured | — |
+| `I-3` Per-step `decide + act` | Simple local HTML page | 0 | — | — | `p50 < 1500 ms` | `[ ]` Not yet measured | — |
+| `I-4` Emergency stop / interrupt latency | Mid-step cancel | 0 | — | — | `< 500 ms` | `[ ]` Not yet measured | — |
+| `I-5` Overlay hotkey summon | Already-running tray/pill | 0 | — | — | `< 200 ms` | `[ ]` Not yet measured | — |

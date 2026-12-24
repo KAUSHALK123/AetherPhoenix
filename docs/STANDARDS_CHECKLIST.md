@@ -1,0 +1,100 @@
+# AetherPhoenix — Standards Checklist (Skydive-Inspired Target)
+
+> Branch: `feature/llm-planner-overlay-forms`
+> Rule: A box may be marked `[x]` ONLY when verified by an actual test/demo run with recorded evidence. Items not yet built or failing stay `[ ]` (or `[BLOCKED]` with reason).
+
+---
+
+## 1. Reference Study: OpenAI "Skydive" (ChatGPT Desktop, Dec 2026)
+
+Publicly reported features and behaviours from OpenAI's announcement and press coverage (*TechCrunch*, *VentureBeat*, *Zapier*, *Fast Company*):
+
+1. **Continuous Live Streaming Perception:** Streams live screen video + audio tokens concurrently rather than taking slow turn-based screenshot loops (`assumption`: internal frame rate / resolution is proprietary and undisclosed; AetherPhoenix approximates low-latency perception using Playwright A11y snapshots + Set-of-Marks screenshots only when DOM labels are insufficient).
+2. **Visible Dedicated Agent Cursor & On-Screen Overlays:** Displays a dedicated visual cursor interacting on screen (clicks/typing/scroll) plus visual pointers/annotations highlighting target elements before acting.
+3. **Dual Mode (Guide vs. Act):** Can point/highlight UI controls to show the user where something is, or take direct cursor control when asked.
+4. **Full-Duplex Voice & Text Floating Panel:** Floating desktop UI triggered by global hotkey (`Ctrl+Space` / `Ctrl+Shift+Space`), accepting voice or text input seamlessly.
+5. **Instant Mid-Task Interrupt / Steering & Mouse Takeover:** Users can interrupt via voice, text, or moving their own mouse to take over immediately (`assumption`: exact internal abort-to-replan budget in ms is not publicly specified; our target is `< 500 ms` stop/interrupt).
+6. **High-Risk Safety Confirmations:** Pauses for explicit user confirmation before sensitive/irreversible operations such as sending messages or deleting files (`assumption`: subscription/tier token budgets and proprietary desktop OS hooks on Windows vs macOS are platform-specific).
+
+---
+
+## 2. Verification Checklist (Groups A–J)
+
+### A. Input & Understanding
+
+| ID | Requirement | How to Verify | Pass Criteria | Status | Evidence |
+|---|---|---|---|---|---|
+| **A-1** | Text & voice input switchable mid-session; live transcript shown and editable/confirmable | `pytest tests/llm_planner/test_fix1_llm_planner.py -k test_input_layer` + overlay live mic/text switch test | Text + STT voice both produce transcript (`was_edited` supported), pending confirmation before execution | `[x]` | `tests/llm_planner/test_fix1_llm_planner.py::test_input_layer_text_and_voice_confirm_edit` (PASS) — voice switch mid-session in overlay still pending Fix 2 |
+| **A-2** | Mid-task interrupt/redirect ("stop", "no, the other tab", new instruction) stops within budget & replans | Interrupt demo + async integration test canceling active run & issuing redirect | Active step halts `< 500 ms` (`I-4`) and replans from current state | `[ ]` | Pending Phase 1 |
+| **A-3** | Ambiguous goal yields one short clarifying question, not a guess | `pytest tests/llm_planner/test_fix1_llm_planner.py -k test_llm_planner_clarifying` | Returns `PlannerResponse(status="clarifying", options=...)` with 1 short question | `[x]` | `tests/llm_planner/test_fix1_llm_planner.py::test_llm_planner_clarifying_and_mode_flag` (PASS) |
+
+### B. LLM Planning & Tool Choice
+
+| ID | Requirement | How to Verify | Pass Criteria | Status | Evidence |
+|---|---|---|---|---|---|
+| **B-1** | Planner selects tools from registry, validates JSON against `PlannerOutput` schema (reject & retry), replans after observation | `pytest tests/llm_planner/test_fix1_llm_planner.py -k "schema_validation or supervisor_healing"` | Invalid JSON / unknown tools / cycles rejected & retried; `replan_after_step` executes cleanly | `[x]` | `tests/llm_planner/test_fix1_llm_planner.py` (PASS on schema retry + replan) |
+| **B-2** | Plan and chosen tool visible to user in short human-readable form | Live overlay / API response test verifying short step summary & tool badge | User sees step summary + tool name prior to/during each step | `[ ]` | Pending Phase 1 (Fix 2 overlay / action log) |
+| **B-3** | `PLANNER_MODE=legacy` restores exact old rule-based behaviour | `pytest tests/llm_planner/test_fix1_llm_planner.py -k test_llm_planner_clarifying_and_mode_flag` | `legacy` uses deterministic rule-based `PlannerAgent` unchanged | `[x]` | `tests/llm_planner/test_fix1_llm_planner.py::test_llm_planner_clarifying_and_mode_flag` (PASS) |
+
+### C. Visible Perception (Labels)
+
+| ID | Requirement | How to Verify | Pass Criteria | Status | Evidence |
+|---|---|---|---|---|---|
+| **C-1** | Live Set-of-Marks overlay rendered directly on the real browser page showing numbered boxes and pre-action target highlight | Headed Playwright demo + screenshot inspection showing live in-page numbered badges & highlighted chosen target before acting | In-page DOM overlay draws numbered boxes `[1..N]` on real page & highlights chosen target `bbox` before click/type | `[ ]` | Currently only offscreen Pillow PNG (`vision/som.py`) exists; live in-page overlay + pre-action highlight pending Phase 1 |
+| **C-2** | Combined DOM/A11y tree + vision fallback for unlabeled/custom widgets & `<canvas>` | `pytest tests/llm_planner/test_fix1_llm_planner.py -k test_som_perception` | Canvas/unlabeled controls detected (`needs_vision_fallback=True`) and SoM screenshot sent to multimodal `LLMProvider` | `[x]` | `tests/llm_planner/test_fix1_llm_planner.py::test_som_perception_canvas_and_vision_fallback` (PASS) |
+
+### D. Visible Action (Skydive-Like "Watch It Work")
+
+| ID | Requirement | How to Verify | Pass Criteria | Status | Evidence |
+|---|---|---|---|---|---|
+| **D-1** | Smooth visible agent cursor, click ripple, real-time typing visibility, and scroll animation on screen | Headed browser run + recorded frame/screenshot verification | Animated cursor eases to target center, plays click ripple, types visibly, and smooth-scrolls | `[ ]` | Pending Phase 1 |
+| **D-2** | Action log in overlay: `step N, action, target, result` | Overlay UI test + API stream inspection | Every executed step appends structured entry (`step`, `action`, `target`, `result`) in UI | `[ ]` | Pending Phase 1 |
+| **D-3** | Pause / resume / stop controls + global hotkey for emergency stop | Overlay UI + hotkey interrupt integration test | Pause freezes next step, Resume continues, Stop/Hotkey aborts `< 500 ms` | `[ ]` | Pending Phase 1 |
+
+### E. Overlay UX
+
+| ID | Requirement | How to Verify | Pass Criteria | Status | Evidence |
+|---|---|---|---|---|---|
+| **E-1** | Compact always-on-top Spotlight/Dynamic-Island pill (Electron or Tauri) over any window, expandable | Desktop window launch check on Windows over Chrome/Edge/Notepad | Floating pill stays topmost (`alwaysOnTop`), collapsed pill expands cleanly on click/hotkey | `[ ]` | Pending Phase 1 (Fix 2) |
+| **E-2** | Global hotkey summon/hide, push-to-talk voice, focused text box, non-focus-stealing when idle | Desktop app manual + automated IPC/hotkey test | Hotkey toggles pill `< 200 ms`; passive updates do not steal browser focus; push-to-talk + text box work | `[ ]` | Pending Phase 1 (Fix 2) |
+| **E-3** | Live status states (`listening -> thinking -> acting -> done/failed`) & localhost token-protected WS/HTTP API | FastAPI localhost-only WS/HTTP integration test | Unauthenticated requests rejected (`401/403`); valid token receives live state transitions | `[ ]` | Pending Phase 1 (Fix 2) |
+| **E-4** | CDP attach to running browser (with documented launch flags + throwaway profile) | Local browser launched with `--remote-debugging-port` + throwaway `--user-data-dir` attach test | Engine lists tabs and drives user-launched Chromium instance over CDP | `[ ]` | Pending Phase 1 (Fix 2) |
+
+### F. Smart Forms
+
+| ID | Requirement | How to Verify | Pass Criteria | Status | Evidence |
+|---|---|---|---|---|---|
+| **F-1** | Tab confirmation first (list open tabs title+URL, confirm target tab even if single candidate) | Smart-form workflow test + overlay preview assertion | Never modifies any tab until user confirms selected tab ID | `[ ]` | Pending Phase 1 (Fix 3) |
+| **F-2** | Form discovery across inputs, selects, radios, checkboxes, textareas, dates, files, iframes, shadow DOM (+ vision fallback) | Local HTML fixture tests (`forms/test_forms.py`) | Reports `"I found N fields"` with label, type, required, current value, options across shadow/iframe widgets | `[ ]` | Pending Phase 1 (Fix 3) |
+| **F-3** | LLM data mapping + confidence preview table (`field -> value -> confidence`), missing values asked (never invented), opt-in git-ignored profile | Data mapping unit/integration test | Missing required fields prompt user cleanly; zero fabricated values; profile only loaded on explicit ask | `[ ]` | Pending Phase 1 (Fix 3) |
+| **F-4** | Field-by-field fill + read-back verification + validation error handling + NEVER auto-submit (explicit `"submit"` + sensitive-field confirm) | Local multi-step, custom dropdown, iframe, and validation HTML tests | 100% read-back check after fill; stops cleanly before submit, password, payment, and OTP fields | `[ ]` | Pending Phase 1 (Fix 3) |
+
+### G. Safety & Trust
+
+| ID | Requirement | How to Verify | Pass Criteria | Status | Evidence |
+|---|---|---|---|---|---|
+| **G-1** | Risk tiers per tool + approval gate before irreversible/sensitive actions (`submit`, `pay`, `delete`, `send`, passwords/OTP) | `pytest tests/llm_planner/test_fix1_llm_planner.py -k test_safety_gate` + overlay gate test | Unconfirmed irreversible actions pause (`CONFIRMATION_REQUIRED`) before dispatch | `[x]` | Unit safety gate verified in `tests/llm_planner/test_fix1_llm_planner.py`; overlay prompt pending Fix 2 |
+| **G-2** | Optional domain allowlist, real-time pre-action check, and append-only action audit log | Domain allowlist block test + audit log file inspection | Off-allowlist URLs blocked pre-execution; every step recorded in audit log | `[ ]` | Pending Phase 1 |
+
+### H. Reliability & Healing
+
+| ID | Requirement | How to Verify | Pass Criteria | Status | Evidence |
+|---|---|---|---|---|---|
+| **H-1** | Deterministic Supervisor post-condition checks per step + Healing (`retry -> re-snapshot -> alt locator -> replan`), clear failure report | `pytest tests/llm_planner/test_fix1_llm_planner.py -k test_safety_gate_and_supervisor_healing_replan` | Failed post-condition never marked success; healing recovers or returns non-empty structured error | `[x]` | `tests/llm_planner/test_fix1_llm_planner.py::test_safety_gate_and_supervisor_healing_replan` (PASS) |
+
+### I. Performance Budgets (`docs/metrics.md`, >= 20 runs each)
+
+| ID | Requirement | How to Verify | Pass Criteria | Status | Evidence |
+|---|---|---|---|---|---|
+| **I-1** | Input reaction (`listening`/`thinking`) `< 300 ms` | 20-run timing harness (`metrics` script) | `p50` & `p95 < 300 ms` recorded in `docs/metrics.md` | `[ ]` | Pending Phase 1 |
+| **I-2** | Voice EoS -> first step visible `p50 < 2 s` (adjusted cloud/local notes in `docs/metrics.md`) | 20-run timing harness | Measured `p50` & `p95` recorded against budget in `docs/metrics.md` | `[ ]` | Pending Phase 1 |
+| **I-3** | Per-step `decide + act` `p50 < 1.5 s` on simple DOM pages | 20-run timing harness | `p50 < 1.5 s` (DOM path) recorded in `docs/metrics.md` | `[ ]` | Pending Phase 1 |
+| **I-4** | Stop / interrupt halt `< 500 ms` | 20-run interrupt timing harness | `p50` & `p95 < 500 ms` recorded in `docs/metrics.md` | `[ ]` | Pending Phase 1 |
+| **I-5** | Overlay hotkey summon `< 200 ms` | 20-run hotkey show/focus harness | `p50` & `p95 < 200 ms` recorded in `docs/metrics.md` | `[ ]` | Pending Phase 1 |
+
+### J. Quality Gates
+
+| ID | Requirement | How to Verify | Pass Criteria | Status | Evidence |
+|---|---|---|---|---|---|
+| **J-1** | All unit & integration tests pass with zero regressions | `pytest tests/browser_engine tests/llm_planner tests/forms tests/overlay` + `ruff`/`black` | 100% pass rate, zero skipped/weakened tests | `[ ]` | Fix 1 currently `10/11` in latest combined run (`test_5_real_tasks` download race still under investigation) |
+| **J-2** | Benchmark >= 15 real tasks (forms, multi-tab, downloads, popups, iframes) >= 85% + Legacy vs LLM comparison + updated docs & `README.md` | Runnable benchmark script output + `docs/fix2.md`, `docs/fix3.md`, `README.md` | `>= 13/15` (`>= 85%`) pass on LLM stack vs documented Legacy baseline | `[ ]` | Currently 5-task Fix 1 baseline exists; 15-task full benchmark pending Phase 1 |
