@@ -12,9 +12,9 @@
   },
   "context_memory_overhead_ms": {
     "n": 10,
-    "p50": 12.24,
-    "p95": 13.4,
-    "max": 13.57,
+    "p50": 11.0,
+    "p95": 13.01,
+    "max": 17.05,
     "budget": "< 300 ms",
     "pass": true
   }

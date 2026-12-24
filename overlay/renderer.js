@@ -188,6 +188,11 @@ function connectWS() {
         clarifyOptions.appendChild(b);
       });
       clarifyCard.style.display = 'block';
+    } else if (msg.type === 'auth_required') {
+      setExpanded(true);
+      setStatus('paused');
+      scopeBanner.style.display = 'block';
+      scopeText.textContent = `Human Takeover Required: ${msg.reason || msg.url}`;
     } else if (msg.type === 'completed') {
       setStatus(msg.result && msg.result.ok ? 'done' : 'failed');
     }

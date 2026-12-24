@@ -1,6 +1,8 @@
 import base64
 import json
 import os
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Protocol
@@ -93,15 +95,60 @@ class OpenAICompatibleProvider:
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
 
-        req = urllib.request.Request(
-            f"{self.base_url}/chat/completions",
-            data=json.dumps(payload).encode("utf-8"),
-            headers=headers,
-            method="POST",
+        exhausted = getattr(self, "_daily_exhausted_models", None)
+        if exhausted is None:
+            exhausted = set()
+            self._daily_exhausted_models = exhausted
+
+        models_to_try = [m for m in [self.model] if m not in exhausted]
+        fb_list = getattr(self, "fallback_models", None) or (
+            [getattr(self, "fallback_model", "")] if getattr(self, "fallback_model", "") else []
         )
-        with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        return str(data["choices"][0]["message"]["content"])
+        for fb_model in fb_list:
+            if fb_model and fb_model not in models_to_try and fb_model not in exhausted:
+                models_to_try.append(fb_model)
+        if not models_to_try:
+            models_to_try = [self.model]
+
+        last_exc: Exception | None = None
+        for m_name in models_to_try:
+            payload["model"] = m_name
+            for attempt in range(2):
+                req = urllib.request.Request(
+                    f"{self.base_url}/chat/completions",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers=headers,
+                    method="POST",
+                )
+                try:
+                    with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
+                        data = json.loads(resp.read().decode("utf-8"))
+                    return str(data["choices"][0]["message"]["content"])
+                except urllib.error.HTTPError as exc:
+                    last_exc = exc
+                    err_body = ""
+                    try:
+                        err_body = exc.read().decode("utf-8", errors="ignore")
+                    except Exception:
+                        pass
+                    if exc.code == 429 and any(
+                        tok in err_body.lower() for tok in ("per day", "rpd", "tpd")
+                    ):
+                        exhausted.add(m_name)
+                        break  # Immediately switch to fallback model instead of sleeping on daily cap
+                    if exc.code in (429, 502, 503):
+                        wait_s = 1.5 * (attempt + 1)
+                        try:
+                            ra = exc.headers.get("Retry-After") if exc.headers else None
+                            if ra:
+                                wait_s = min(4.0, max(0.5, float(ra)))
+                        except Exception:
+                            pass
+                        time.sleep(wait_s)
+                        continue
+                    raise
+        assert last_exc is not None
+        raise last_exc
 
 
 class OpenRouterProvider(OpenAICompatibleProvider):
@@ -135,6 +182,7 @@ class GroqProvider(OpenAICompatibleProvider):
             extra_headers={"User-Agent": "AetherPhoenix/1.0"},
         )
         self.vision_model = os.getenv("GROQ_VISION_MODEL", "").strip()
+        self.fallback_models = ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
 
     def complete(
         self,

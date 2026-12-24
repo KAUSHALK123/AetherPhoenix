@@ -73,16 +73,19 @@ def annotate_screenshot_with_marks(
         color = _MARK_COLORS[(m.mark_id - 1) % len(_MARK_COLORS)]
         x0 = max(0, int(m.bbox.x))
         y0 = max(0, int(m.bbox.y))
-        x1 = min(img.width - 1, max(x0 + 4, int(m.bbox.x + m.bbox.width)))
-        y1 = min(img.height - 1, max(y0 + 4, int(m.bbox.y + m.bbox.height)))
+        x1 = min(img.width - 1, int(m.bbox.x + m.bbox.width))
+        y1 = min(img.height - 1, int(m.bbox.y + m.bbox.height))
+        if x0 >= img.width - 1 or y0 >= img.height - 1 or x1 <= x0 + 2 or y1 <= y0 + 2:
+            continue
 
         draw.rectangle([x0, y0, x1, y1], outline=color, width=2)
         tag = f"[{m.mark_id}]"
         tw = len(tag) * 7 + 6
         th = 14
-        bx0 = x0
+        bx0 = min(x0, max(0, img.width - tw - 1))
         by0 = max(0, y0 - th)
-        draw.rectangle([bx0, by0, min(img.width - 1, bx0 + tw), by0 + th], fill=color)
+        by1 = min(img.height - 1, by0 + th)
+        draw.rectangle([bx0, by0, min(img.width - 1, bx0 + tw), by1], fill=color)
         draw.text((bx0 + 3, by0 + 1), tag, fill="#ffffff", font=font)
 
     out = Path(output_png_path)
@@ -135,6 +138,7 @@ async def perceive_page(
     output_dir: str | Path | None = None,
     llm_provider: Any = None,
     goal: str = "",
+    max_refs: int = 45,
 ) -> PerceptionSnapshot:
     """
     Captures combined Fix 1 browser perception:
@@ -142,6 +146,8 @@ async def perceive_page(
       2) Set-of-Marks numbered screenshot mapped back to `[eN]` refs & fallback CSS
       3) Optional vision model call when canvas/unlabeled/custom widgets lack DOM labels
     """
+    import asyncio
+
     out_root = Path(output_dir) if output_dir else Path(tempfile.mkdtemp(prefix="phoenix_som_"))
     out_root.mkdir(parents=True, exist_ok=True)
     raw_png = out_root / "page_raw.png"
@@ -154,15 +160,24 @@ async def perceive_page(
     mark_idx = 1
     used_centers: list[tuple[float, float]] = []
 
-    for ref_id, er in a11y.refs.items():
-        box = None
+    # Prioritize searchboxes/inputs/buttons first and cap refs so heavy sites (e.g. YouTube) resolve in < 0.5s
+    ordered_refs = sorted(
+        a11y.refs.items(),
+        key=lambda kv: (0 if kv[1].role in ("searchbox", "textbox", "combobox", "button") else 1, kv[0]),
+    )[:max_refs]
+
+    async def _measure_ref(ref_id: str, er: ElementRef):
         for _strat, loc in build_candidate_locators(page, ref_id, snapshot=a11y)[:2]:
             try:
-                box = await loc.bounding_box(timeout=600)
-                if box and box["width"] > 0 and box["height"] > 0:
-                    break
+                b = await loc.bounding_box(timeout=150)
+                if b and b["width"] > 0 and b["height"] > 0:
+                    return ref_id, er, b
             except Exception:
                 continue
+        return ref_id, er, None
+
+    measured = await asyncio.gather(*(_measure_ref(rid, er) for rid, er in ordered_refs))
+    for ref_id, er, box in measured:
         if not box:
             continue
         cx = box["x"] + box["width"] / 2.0

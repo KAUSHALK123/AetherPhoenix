@@ -1,0 +1,42 @@
+{
+  "situation_1_memory_multitask": {
+    "yt_open": "COMPLETED",
+    "yt_ml_followup": {
+      "status": "FAILED",
+      "url": "https://www.youtube.com/",
+      "scope": null,
+      "error": "Scope resolver failed: HTTP Error 429: Too Many Requests"
+    },
+    "wiki_memory_task": {
+      "status": "FAILED",
+      "url": "https://www.youtube.com/",
+      "scope": null,
+      "error": "Scope resolver failed: HTTP Error 429: Too Many Requests"
+    },
+    "memory_count": 0
+  },
+  "situation_2_login_hitl": {
+    "status": "FAILED",
+    "url": "https://www.youtube.com/",
+    "error": "Planner failed: HTTP Error 429: Too Many Requests"
+  },
+  "situation_3_ec2_instance": {
+    "live_aws": {
+      "status": "FAILED",
+      "url": "https://www.youtube.com/",
+      "error": "Planner failed: HTTP Error 429: Too Many Requests"
+    },
+    "launch_safety_gate": {
+      "status": "FAILED",
+      "blocked_task": null,
+      "completed_steps": [],
+      "error": "Scope resolver failed: HTTP Error 429: Too Many Requests"
+    }
+  },
+  "situation_4_coding_docs": {
+    "status": "FAILED",
+    "url": "about:blank",
+    "extracted_preview": "",
+    "error": "Planner failed: HTTP Error 429: Too Many Requests"
+  }
+}

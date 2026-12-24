@@ -59,8 +59,8 @@ All existing files remain preserved behind config flags (`PLANNER_MODE="legacy"`
 - `tests/benchmark/` (`run_metrics_and_15_tasks.py`, `test_benchmark_and_metrics.py`)
 - `docs/benchmark_results.json`
 - `docs/context-memory-notes.md`
-- `tests/context_memory/` (`repro_step1.py`, `test_step1_repro.py`, `test_unit_context_memory_cli.py`, `test_step5_scenarios.py`)
-- `docs/context_memory_results.json`
+- `tests/context_memory/` (`repro_step1.py`, `test_step1_repro.py`, `test_unit_context_memory_cli.py`, `test_step5_scenarios.py`, `test_hitl_ec2_and_coding_live.py`, `live_groq_situations.py`)
+- `docs/context_memory_results.json`, `docs/live_groq_situations_report.json`
 - `aetherphoenix/` (`__init__.py`, `context_manager.py`, `memory.py`, `scope_resolver.py`)
 - `docs/STANDARDS_CHECKLIST.md`, `docs/PROGRESS.md`, `docs/metrics.md`
 - `CHANGES.md`

@@ -11,6 +11,7 @@ from shared.contracts.planner import PlanMetadata, PlannerOutput, PlannerRespons
 from shared.contracts.task import Task, TaskCategory, TaskPriority, TaskType
 
 from browser_engine.adapter import BrowserAdapter
+from browser_engine.auth_guard import detect_auth_required
 from browser_engine.models import PostCondition
 from browser_engine.recovery import dismiss_overlays, execute_with_recovery
 from browser_engine.verifier import verify_postconditions
@@ -185,7 +186,16 @@ class LLMPlanner:
         self.max_schema_retries = max_schema_retries
 
     def _build_system_prompt(self) -> str:
-        tools_json = json.dumps([t.model_dump() for t in self.tool_catalog], indent=2)
+        compact_tools = [
+            {
+                "name": t.name,
+                "category": t.category,
+                "risk": t.risk_level,
+                "actions": t.input_schema.get("properties", {}).get("action", {}).get("enum", []),
+            }
+            for t in self.tool_catalog
+        ]
+        tools_json = json.dumps(compact_tools)
         return (
             "You are AetherPhoenix LLMPlanner. Convert the user's goal into EITHER:\n"
             "1) A clarifying question if essential parameters (such as target URL or missing details) are ambiguous:\n"
@@ -231,20 +241,26 @@ class LLMPlanner:
             extra_ctx = {k: v for k, v in context.items() if k not in ("session_context_block", "scope_decision")}
             if extra_ctx:
                 parts.append(f"Context: {json.dumps(extra_ctx, default=str)}")
-        if perception:
+        if perception and not (context and context.get("session_context_block")):
             marks_txt = "\n".join(
                 f"[{m.mark_id}] ref={m.ref} role={m.role} name={m.name!r}"
-                for m in perception.marks[:40]
+                for m in perception.marks[:25]
             )
             parts.append(
                 f"Live Browser URL: {perception.url}\n"
                 f"Live Browser Title: {perception.title}\n"
                 f"Needs Vision Fallback: {perception.needs_vision_fallback}\n"
                 f"Interactive Elements (A11y refs & SoM marks):\n{marks_txt}\n"
-                f"Accessibility Tree:\n{perception.a11y_tree[:2500]}"
+                f"Accessibility Tree:\n{perception.a11y_tree[:1400]}"
             )
             if perception.vision_analysis:
                 parts.append(f"Vision Analysis:\n{perception.vision_analysis}")
+        elif perception and perception.marks:
+            marks_txt = "\n".join(
+                f"[{m.mark_id}] ref={m.ref} role={m.role} name={m.name!r}"
+                for m in perception.marks[:20]
+            )
+            parts.append(f"Active Page Interactive Elements:\n{marks_txt}")
         if observation:
             parts.append(f"Observed Last Step Result / Error:\n{observation}")
         return "\n\n".join(parts)
@@ -502,7 +518,8 @@ class LLMSupervisedRunner:
                     timeout_ms=max(3000, int(getattr(adapter, "default_timeout_ms", 5000))),
                 )
             if action == "extract_text":
-                return await adapter.extract_text()
+                ext_target = inputs.get("target") or inputs.get("selector")
+                return await adapter.extract_text(target=ext_target)
             snap = await adapter.snapshot()
             from browser_engine.models import BrowserStepResult
 
@@ -654,13 +671,24 @@ class LLMSupervisedRunner:
                 if self.scope_resolver is not None and LLMScopeResolver.is_typing_or_followup_goal(
                     goal, has_active_page=bool(cur_url and cur_url != "about:blank")
                 ):
-                    dec = await asyncio.to_thread(
-                        self.scope_resolver.resolve,
-                        goal=goal,
-                        context_block=ctx_block,
-                        active_site_label=cur_title or domain,
-                        active_tab_index=cur_idx,
-                    )
+                    try:
+                        dec = await asyncio.to_thread(
+                            self.scope_resolver.resolve,
+                            goal=goal,
+                            context_block=ctx_block,
+                            active_site_label=cur_title or domain,
+                            active_tab_index=cur_idx,
+                        )
+                    except Exception as scope_exc:
+                        self.controller.status = "failed"
+                        return ClosedLoopRunResult(
+                            ok=False,
+                            status="FAILED",
+                            context_memory_ms=context_memory_ms,
+                            url=cur_url,
+                            error=f"Scope resolver failed: {scope_exc}",
+                            duration_s=time.perf_counter() - t0,
+                        )
                     scope_dec_dict = dec.model_dump()
                     if dec.concrete_query and self.context_manager is not None:
                         self.context_manager.last_query = dec.concrete_query
@@ -705,12 +733,25 @@ class LLMSupervisedRunner:
                 if scope_dec_dict:
                     planner_ctx["scope_decision"] = scope_dec_dict
 
-            resp, plan = await asyncio.to_thread(
-                self.planner.plan,
-                goal=goal,
-                context=planner_ctx,
-                perception=pre_perception,
-            )
+            try:
+                resp, plan = await asyncio.to_thread(
+                    self.planner.plan,
+                    goal=goal,
+                    context=planner_ctx,
+                    perception=pre_perception,
+                )
+            except Exception as llm_exc:
+                self.controller.status = "failed"
+                return ClosedLoopRunResult(
+                    ok=False,
+                    status="FAILED",
+                    scope_decision=scope_dec_dict,
+                    context_memory_ms=context_memory_ms,
+                    action_log=[e.model_dump() for e in self.controller.action_log],
+                    url=adapter.page.url if adapter.page and not adapter.page.is_closed() else "",
+                    error=f"Planner failed: {llm_exc}",
+                    duration_s=time.perf_counter() - t0,
+                )
             if resp.status == "clarifying" or plan is None:
                 if self.context_manager is not None:
                     self.context_manager.set_pending_clarification(resp.reply, resp.options or [])
@@ -884,6 +925,32 @@ class LLMSupervisedRunner:
                     completed_steps.append(
                         {"task": task.task_name, "tool": task.required_tool, "url": cur_url, "ok": True}
                     )
+                    # Human-in-the-Loop guard: pause whenever navigation lands on a Sign-In / Password / OTP / CAPTCHA gate
+                    if adapter.page and not adapter.page.is_closed():
+                        try:
+                            cur_title = await adapter.page.title()
+                        except Exception:
+                            cur_title = ""
+                        snap_txt = adapter._last_snapshot.tree_text if adapter._last_snapshot else ""
+                        auth_msg = detect_auth_required(cur_url, cur_title, snap_txt)
+                        if auth_msg:
+                            await self.controller.emit(
+                                {"type": "auth_required", "reason": auth_msg, "url": cur_url, "title": cur_title}
+                            )
+                            self.controller.status = "paused"
+                            return ClosedLoopRunResult(
+                                ok=False,
+                                status="AUTH_REQUIRED",
+                                plan=last_plan,
+                                scope_decision=scope_dec_dict,
+                                context_memory_ms=context_memory_ms,
+                                completed_steps=completed_steps,
+                                action_log=[e.model_dump() for e in self.controller.action_log],
+                                replan_count=replan_count,
+                                url=cur_url,
+                                error=auth_msg,
+                                duration_s=time.perf_counter() - t0,
+                            )
                     idx += 1
                     continue
 
@@ -909,14 +976,30 @@ class LLMSupervisedRunner:
                         adapter.page, output_dir=som_dir, llm_provider=self.planner.provider, goal=goal
                     )
                 done_names = [s["task"] for s in completed_steps]
-                re_resp, new_plan = await asyncio.to_thread(
-                    self.planner.replan_after_step,
-                    goal=goal,
-                    completed_tasks=done_names,
-                    observed_result=err_msg,
-                    perception=perception,
-                    context=planner_ctx,
-                )
+                try:
+                    re_resp, new_plan = await asyncio.to_thread(
+                        self.planner.replan_after_step,
+                        goal=goal,
+                        completed_tasks=done_names,
+                        observed_result=err_msg,
+                        perception=perception,
+                        context=planner_ctx,
+                    )
+                except Exception as llm_exc:
+                    self.controller.status = "failed"
+                    return ClosedLoopRunResult(
+                        ok=False,
+                        status="FAILED",
+                        plan=last_plan,
+                        scope_decision=scope_dec_dict,
+                        context_memory_ms=context_memory_ms,
+                        completed_steps=completed_steps,
+                        action_log=[e.model_dump() for e in self.controller.action_log],
+                        replan_count=replan_count,
+                        url=adapter.page.url if adapter.page and not adapter.page.is_closed() else "",
+                        error=f"{err_msg} (replan failed: {llm_exc})",
+                        duration_s=time.perf_counter() - t0,
+                    )
                 if re_resp.status == "clarifying" or new_plan is None:
                     self.controller.status = "idle"
                     return ClosedLoopRunResult(
