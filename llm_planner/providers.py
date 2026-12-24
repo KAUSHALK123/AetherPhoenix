@@ -120,7 +120,7 @@ class OpenRouterProvider(OpenAICompatibleProvider):
 
 
 class GroqProvider(OpenAICompatibleProvider):
-    """Groq OpenAI-compatible fast inference provider (routes text + optional vision model cleanly)."""
+    """Groq OpenAI-compatible fast inference provider (routes vision calls to `VISION_LLM_MODEL` if configured)."""
 
     def __init__(self, api_key: str | None = None, model: str | None = None) -> None:
         _load_dotenv_if_present()
@@ -143,17 +143,29 @@ class GroqProvider(OpenAICompatibleProvider):
         image_path: str | None = None,
         temperature: float = 0.0,
     ) -> str:
-        if self.vision_model and image_path and Path(image_path).exists():
-            orig = self.model
-            self.model = self.vision_model
-            try:
-                return super().complete(system_prompt, user_prompt, image_path=image_path, temperature=temperature)
-            except Exception:
-                # Fall back to text-only completion if vision endpoint/model rejects image payload
-                self.model = orig
-                return super().complete(system_prompt, user_prompt, image_path=None, temperature=temperature)
-            finally:
-                self.model = orig
+        if image_path and Path(image_path).exists():
+            # Route screenshot/vision requests to dedicated OpenRouter/Gemini vision provider if configured
+            vision_prov = build_vision_provider()
+            if vision_prov is not None:
+                try:
+                    return vision_prov.complete(
+                        system_prompt,
+                        user_prompt,
+                        image_path=image_path,
+                        temperature=temperature,
+                    )
+                except Exception:
+                    pass
+            if self.vision_model:
+                orig = self.model
+                self.model = self.vision_model
+                try:
+                    return super().complete(system_prompt, user_prompt, image_path=image_path, temperature=temperature)
+                except Exception:
+                    self.model = orig
+                    return super().complete(system_prompt, user_prompt, image_path=None, temperature=temperature)
+                finally:
+                    self.model = orig
         return super().complete(system_prompt, user_prompt, image_path=None, temperature=temperature)
 
 
@@ -320,3 +332,23 @@ def build_llm_provider(provider_name: str | None = None, model: str | None = Non
     if os.getenv("OLLAMA_HOST"):
         return OllamaProvider(model=model)
     return OllamaProvider(model=model)
+
+
+def build_vision_provider() -> LLMProvider | None:
+    """
+    Returns an optional dedicated multimodal vision provider (defaulting to OpenRouter's
+    `nvidia/nemotron-3.5-super-vl:free` when `OPENROUTER_API_KEY` is configured).
+    """
+    _load_dotenv_if_present()
+    v_prov = (os.getenv("VISION_LLM_PROVIDER") or "auto").lower().strip()
+    v_model = os.getenv("VISION_LLM_MODEL", "").strip() or None
+    if v_prov == "openrouter" or (v_prov == "auto" and os.getenv("OPENROUTER_API_KEY")):
+        if os.getenv("OPENROUTER_API_KEY"):
+            return OpenRouterProvider(model=v_model or "nvidia/nemotron-3.5-super-vl:free")
+    if v_prov == "openai" and os.getenv("OPENAI_API_KEY"):
+        return OpenAIProvider(model=v_model or "gpt-4o-mini")
+    if v_prov == "anthropic" and os.getenv("ANTHROPIC_API_KEY"):
+        return AnthropicProvider(model=v_model)
+    if v_prov == "ollama" and os.getenv("OLLAMA_HOST"):
+        return OllamaProvider(model=v_model or "llama3.2-vision")
+    return None

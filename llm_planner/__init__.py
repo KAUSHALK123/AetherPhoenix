@@ -24,6 +24,7 @@ from llm_planner.providers import (
     OpenAIProvider,
     OpenRouterProvider,
     build_llm_provider,
+    build_vision_provider,
 )
 from llm_planner.safety import check_pre_action_policy, evaluate_task_safety, require_user_confirmation
 from llm_planner.tool_catalog import DEFAULT_TOOL_CATALOG, ToolDescriptor, build_tool_catalog
@@ -54,6 +55,7 @@ __all__ = [
     "build_default_stt_provider",
     "build_llm_provider",
     "build_tool_catalog",
+    "build_vision_provider",
     "check_pre_action_policy",
     "evaluate_task_safety",
     "is_url_in_allowlist",

@@ -41,7 +41,7 @@ All existing files remain preserved behind config flags (`PLANNER_MODE="legacy"`
 - `docs/architecture-notes.md`
 - `docs/fix1.md`
 - `browser_engine/adapter.py` (`_resolve_and_act` refreshes `_last_snapshot` automatically when URL/tab changes)
-- `llm_planner/` (`__init__.py`, `input_layer.py`, `providers.py` [incl. `GroqProvider`], `tool_catalog.py`, `safety.py`, `audit.py`, `planner.py`, `execution_controller.py`, `demo_fix1.py`)
+- `llm_planner/` (`__init__.py`, `input_layer.py`, `providers.py` [incl. `GroqProvider` + `build_vision_provider`], `tool_catalog.py`, `safety.py`, `audit.py`, `planner.py`, `execution_controller.py`, `demo_fix1.py`)
 - `vision/` (`__init__.py`, `som.py`, `live_overlay.py`)
 - `tests/llm_planner/test_fix1_llm_planner.py`
 - `tests/vision/test_live_som_cursor.py`
