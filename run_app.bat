@@ -14,15 +14,17 @@ echo   [1] Docker  (Run full stack in Docker containers) [Default]
 echo   [2] Local   (Python venv + Vite dev server)
 echo   [3] Stop Docker Containers
 echo   [4] View Docker Logs
+echo   [5] Skydive Overlay Pill (Throwaway CDP Chrome + Token API :8765 + Electron Pill)
 echo.
 
-set /p CHOICE="Enter choice [1-4] (default: 1): "
+set /p CHOICE="Enter choice [1-5] (default: 1): "
 if "%CHOICE%"=="" set CHOICE=1
 
 if "%CHOICE%"=="1" goto RUN_DOCKER
 if "%CHOICE%"=="2" goto RUN_LOCAL
 if "%CHOICE%"=="3" goto STOP_DOCKER
 if "%CHOICE%"=="4" goto LOGS_DOCKER
+if "%CHOICE%"=="5" goto RUN_OVERLAY
 
 echo Invalid choice. Defaulting to Docker...
 goto RUN_DOCKER
@@ -187,5 +189,71 @@ echo   - API Docs:    http://localhost:8000/docs
 echo ===================================================
 echo.
 echo Press any key to close this launcher window (services will remain running)...
+pause >nul
+exit /b 0
+
+:RUN_OVERLAY
+echo.
+echo ---------------------------------------------------
+echo   Launching Skydive Floating Overlay + CDP Browser
+echo ---------------------------------------------------
+
+set "OV_PY=python"
+if exist "C:\Python313\python.exe" (
+    set "OV_PY=C:\Python313\python.exe"
+) else if exist "%ROOT_DIR%backend\.venv\Scripts\python.exe" (
+    set "OV_PY=%ROOT_DIR%backend\.venv\Scripts\python.exe"
+)
+
+if "%AETHER_OVERLAY_TOKEN%"=="" set "AETHER_OVERLAY_TOKEN=aether-local-overlay-token"
+set "AETHER_OVERLAY_API=http://127.0.0.1:8765"
+set "AETHER_CDP_URL=http://127.0.0.1:9222"
+set "PLANNER_MODE=llm"
+set "PYTHONPATH=%ROOT_DIR%;%ROOT_DIR%backend"
+
+:: 1. Launch throwaway CDP browser profile on port 9222
+echo [1/3] Launching throwaway CDP browser profile on http://127.0.0.1:9222 ...
+set "BROWSER_BIN="
+if exist "%ProgramFiles%\Google\Chrome\Application\chrome.exe" set "BROWSER_BIN=%ProgramFiles%\Google\Chrome\Application\chrome.exe"
+if "!BROWSER_BIN!"=="" if exist "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" set "BROWSER_BIN=%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"
+if "!BROWSER_BIN!"=="" (
+    echo [WARN] Chrome/Edge executable not found at default paths; Overlay API will auto-launch Playwright if needed.
+) else (
+    start "AetherPhoenix Throwaway Browser (CDP)" "!BROWSER_BIN!" --remote-debugging-port=9222 --user-data-dir="%TEMP%\aether-cdp-profile" --no-first-run --no-default-browser-check about:blank
+)
+
+:: 2. Start localhost token-protected Overlay API
+echo [2/3] Starting Token-Protected Overlay API on http://127.0.0.1:8765 ...
+cd /d "%ROOT_DIR%"
+start "AetherPhoenix Overlay API" /min "%OV_PY%" -m uvicorn api.server:app --host 127.0.0.1 --port 8765
+
+:: 3. Ensure overlay npm dependencies & launch Electron pill (clear ELECTRON_RUN_AS_NODE if set by IDE shell)
+cd /d "%ROOT_DIR%overlay"
+if not exist "node_modules\electron\dist\electron.exe" (
+    echo Installing Electron overlay dependencies...
+    call npm install --no-audit --no-fund
+    if errorlevel 1 (
+        echo [ERROR] Failed to install Electron overlay dependencies.
+        pause
+        exit /b 1
+    )
+)
+
+timeout /t 2 /nobreak >nul
+echo [3/3] Launching Electron Dynamic-Island Overlay Pill...
+set "ELECTRON_RUN_AS_NODE="
+start "AetherPhoenix Overlay Pill" cmd /c "node_modules\.bin\electron.cmd ."
+
+echo.
+echo ===================================================
+echo   Skydive Floating Overlay is running!
+echo   - Summon / Hide:   Ctrl+Shift+Space
+echo   - Emergency Stop:  Ctrl+Shift+Esc
+echo   - Overlay API:     http://127.0.0.1:8765
+echo   - CDP Browser:     http://127.0.0.1:9222
+echo ===================================================
+echo.
+echo Tip: Ensure LLM_PROVIDER and your API key are set in .env or backend\.env.
+echo Press any key to close this launcher window (services remain running)...
 pause >nul
 exit /b 0
