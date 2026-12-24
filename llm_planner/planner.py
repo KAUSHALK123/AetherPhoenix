@@ -376,8 +376,13 @@ class LLMSupervisedRunner:
             if target in snap.refs:
                 return target
             tl = target.lower()
+            # Pass 1: exact name match (preferring action-appropriate roles)
             for m in snap.marks:
-                if m.name and (tl == m.name.lower() or tl in m.name.lower()):
+                if m.name and m.name.lower() == tl:
+                    return m.ref if m.ref in snap.refs else (m.css_fallback or target)
+            # Pass 2: substring match only when no exact match exists
+            for m in snap.marks:
+                if m.name and tl in m.name.lower():
                     return m.ref if m.ref in snap.refs else (m.css_fallback or target)
         return target
 
@@ -411,12 +416,19 @@ class LLMSupervisedRunner:
                     url_contains=inputs.get("url_contains"),
                 )
             if action == "switch_tab":
+                try:
+                    await adapter.wait_for(load_state="domcontentloaded", timeout_ms=1500)
+                except Exception:
+                    pass
                 return await adapter.switch_tab(
                     index=inputs.get("index"),
                     url_contains=inputs.get("url_contains"),
                 )
             if action == "download":
-                return await adapter.download(target)
+                return await adapter.download(
+                    target,
+                    timeout_ms=max(3000, int(getattr(adapter, "default_timeout_ms", 5000))),
+                )
             if action == "extract_text":
                 return await adapter.extract_text()
             snap = await adapter.snapshot()
@@ -483,7 +495,7 @@ class LLMSupervisedRunner:
                 if adapter.page and not adapter.page.is_closed():
                     await dismiss_overlays(adapter.page)
                     perception = await perceive_page(
-                        adapter.page, output_dir=som_dir, llm_provider=self.planner.provider, goal=goal
+                        adapter.page, output_dir=som_dir, llm_provider=None, goal=goal
                     )
 
                 ok_step, err_msg, ext = await self._run_leaf_browser_task(adapter, task, perception)

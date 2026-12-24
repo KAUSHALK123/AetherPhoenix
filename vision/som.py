@@ -104,9 +104,11 @@ async def _collect_dom_fallback_boxes(page: Page) -> dict[str, Any]:
                 for (const el of els) {
                     const r = el.getBoundingClientRect();
                     if (r.width < 4 || r.height < 4) continue;
+                    const labelEl = (el.labels && el.labels.length > 0) ? el.labels[0].innerText : '';
                     const label = (
                         el.getAttribute('aria-label') ||
                         el.innerText ||
+                        labelEl ||
                         el.getAttribute('placeholder') ||
                         el.getAttribute('name') ||
                         el.getAttribute('title') ||
@@ -154,7 +156,7 @@ async def perceive_page(
 
     for ref_id, er in a11y.refs.items():
         box = None
-        for loc in build_candidate_locators(page, a11y, ref_id)[:2]:
+        for loc in build_candidate_locators(page, ref_id, snapshot=a11y)[:2]:
             try:
                 box = await loc.bounding_box(timeout=600)
                 if box and box["width"] > 0 and box["height"] > 0:
@@ -182,13 +184,13 @@ async def perceive_page(
     dom_meta = await _collect_dom_fallback_boxes(page)
     unlabeled_count = 0
     for item in dom_meta.get("extras", []):
-        if not item.get("has_label"):
-            unlabeled_count += 1
         cx = item["x"] + item["width"] / 2.0
         cy = item["y"] + item["height"] / 2.0
         already = any(abs(cx - ux) < 8 and abs(cy - uy) < 8 for ux, uy in used_centers)
         if already:
             continue
+        if not item.get("has_label"):
+            unlabeled_count += 1
         css = f"#{item['id']}" if item.get("id") else None
         marks.append(
             SoMMark(

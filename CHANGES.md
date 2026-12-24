@@ -25,6 +25,7 @@ All existing files remain preserved behind config flags (`PLANNER_MODE="legacy"`
 8. `frontend/src/types/planner.ts`:
    - Extended `BrowserAutomationData` `action` and `status` unions for `auth_required` / `input_required` and `AUTH_REQUIRED` / `INPUT_REQUIRED`.
 9. `README.md`:
+   - Added Fix 1 setup, `.env` variables (`PLANNER_MODE`, `LLM_PROVIDER`, `VOICE_STT_PROVIDER`), demo run commands, and one-command rollback to `PLANNER_MODE=legacy`.
    - Documented how to enable `browser_engine/` (`BROWSER_ENGINE_V2_ENABLED=true`, optional `BROWSER_LLM_PLANNER_ENABLED=true` / `BROWSER_LLM_FALLBACK_ENABLED=true`) and how to switch back in one command (`BROWSER_ENGINE_V2_ENABLED=false`).
 
 ## Added Files / Folders

@@ -320,3 +320,47 @@ For complete publication records and abstracts, see [research/PUBLICATIONS.md](r
 ## 📄 License
 
 Internal Project Repository — Proprietary / All Rights Reserved.
+
+---
+
+## 🤖 Fix 1 — LLM Planner, Voice STT & Set-of-Marks Vision (`PLANNER_MODE`)
+
+Fix 1 adds `llm_planner/` and `vision/` behind `PLANNER_MODE="legacy"` (off by default, preserving exact rule-based behaviour unless enabled).
+
+### Environment Variables (put in git-ignored `.env`)
+
+```env
+# Planner switch: "legacy" (default rule-based) | "llm" (Fix 1 LLMPlanner)
+PLANNER_MODE=llm
+
+# Pluggable LLM / Vision Provider: openrouter | openai | anthropic | ollama | mock
+LLM_PROVIDER=openrouter
+LLM_MODEL=google/gemini-2.5-flash
+OPENROUTER_API_KEY=your_key_here
+# OPENAI_API_KEY=your_key_here
+# ANTHROPIC_API_KEY=your_key_here
+# OLLAMA_HOST=http://127.0.0.1:11434
+
+# Speech-to-Text provider for voice goals: auto | api | local | mock
+VOICE_STT_PROVIDER=auto
+```
+
+### Enable / Run Demo / Switch Back to `planner: legacy`
+
+```powershell
+# 1. Run Fix 1 offline comparison benchmark & unit tests (no API key needed)
+python -m pytest tests/llm_planner/test_fix1_llm_planner.py -v
+python llm_planner/demo_fix1.py
+
+# 2. Run with live OpenRouter/OpenAI/Anthropic/Ollama key in .env
+$env:PLANNER_MODE="llm"
+python llm_planner/demo_fix1.py --live
+
+# 3. Launch Chromium via Playwright (installed outside repo via playwright install chromium)
+python -m playwright open https://example.com
+
+# 4. One-command switch back to rule-based legacy planner
+$env:PLANNER_MODE="legacy"
+```
+
+See [docs/architecture-notes.md](docs/architecture-notes.md) and [docs/fix1.md](docs/fix1.md) for architecture details and benchmark results.
