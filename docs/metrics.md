@@ -56,3 +56,12 @@ All latencies must be measured over **at least 20 runs** (recording `p50` and `p
 |---|---:|---:|---|
 | Legacy (`TaskDecompositionEngine` + legacy `BrowserAdapter`) | **0 / 15** | **0.0%** | `docs/benchmark_results.json` |
 | Fix 1–3 Stack (`LLMPlanner` + `LLMSupervisedRunner` + `forms/` + Healing) | **15 / 15** | **100.0%** | `tests/benchmark/test_benchmark_and_metrics.py` |
+
+---
+
+## Bugs 1–5 YouTube E2E & Risk-Only Approval Suite (5 Runs Each, 30 Scenario Steps)
+
+| Scenario / Metric | Runs | Pass Rate | `p50 (ms)` | `p95 (ms)` | Target / Check | Evidence |
+|---|---:|---:|---:|---:|---|---|
+| Full 6-step loop (`open YouTube` -> `search "machine learning"` -> `click 2nd` -> `scroll down/up` -> `open 3rd`) | **5 / 5** (30/30 steps) | **100.0%** | **580.97** | **1044.69** | `< 1500 ms` `p50`, cursor+marks cleaned | `tests/context_memory/test_bug5_and_5run_suite.py` (`docs/bugfix_5run_metrics.json`) |
+| Risk-only approval gate (`Delete Watch History` vs 0 prompts on safe nav/search/click/scroll) | **5 / 5** | **100.0%** | **17.63** | **22.78** | `< 500 ms` non-blocking WS confirm | `tests/context_memory/test_bug5_and_5run_suite.py` (`docs/bugfix_5run_metrics.json`) |

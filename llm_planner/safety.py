@@ -30,11 +30,20 @@ def evaluate_task_safety(task: Task) -> SafetyDecision:
 
     m = _IRREVERSIBLE_RE.search(joined)
     if m:
-        return SafetyDecision(
-            requires_confirmation=True,
-            reason=f"Irreversible action detected ('{m.group(0)}') in step '{task.task_name}'",
-            risk_level="HIGH" if risk in ("LOW", "MEDIUM") else risk,
+        # Bug 2: do not falsely gate harmless search actions (e.g. "Submit search" on a search bar)
+        tok = m.group(0).lower()
+        is_benign_search = (
+            tok == "submit"
+            and "search" in joined.lower()
+            and not re.search(r"\b(?:form|order|account|application|checkout|payment|delete|send|password|otp)\b", joined, re.I)
+            and risk not in ("HIGH", "CRITICAL")
         )
+        if not is_benign_search:
+            return SafetyDecision(
+                requires_confirmation=True,
+                reason=f"Irreversible action detected ('{m.group(0)}') in step '{task.task_name}'",
+                risk_level="HIGH" if risk in ("LOW", "MEDIUM") else risk,
+            )
     if risk in ("HIGH", "CRITICAL"):
         return SafetyDecision(
             requires_confirmation=True,

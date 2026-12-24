@@ -174,6 +174,20 @@ def _validate_and_build_planner_output(
     return PlannerOutput.model_validate(candidate)
 
 
+def _call_provider_complete(
+    provider: LLMProvider,
+    system_prompt: str,
+    user_prompt: str,
+    image_path: str | None = None,
+    use_fast: bool = False,
+) -> str:
+    """Invokes `provider.complete`, forwarding `use_fast` only when supported by the provider."""
+    try:
+        return provider.complete(system_prompt, user_prompt, image_path=image_path, use_fast=use_fast)
+    except TypeError:
+        return provider.complete(system_prompt, user_prompt, image_path=image_path)
+
+
 class LLMPlanner:
     """
     Fix 1 LLM-driven Planner producing validated AetherPhoenix `PlannerOutput`
@@ -279,6 +293,8 @@ class LLMPlanner:
         context: dict[str, Any] | None = None,
         perception: PerceptionSnapshot | None = None,
         observation: str = "",
+        use_fast: bool = False,
+        extra_instruction: str = "",
     ) -> tuple[PlannerResponse, PlannerOutput | None]:
         sid = session_id or str(uuid4())
         try:
@@ -289,8 +305,14 @@ class LLMPlanner:
         allowed_tools = {t.name for t in self.tool_catalog}
         system_prompt = self._build_system_prompt()
         ctx_block = self._build_context_block(context=context, perception=perception, observation=observation)
-        user_prompt = f"User Goal: {goal}\n\n{ctx_block}".strip()
-        image_path = perception.som_screenshot_path if perception else None
+        suffix = f"\n\n{extra_instruction}" if extra_instruction else ""
+        user_prompt = f"User Goal: {goal}{suffix}\n\n{ctx_block}".strip()
+        # Bug 5: skip screenshots when the DOM/a11y tree is sufficient
+        image_path = (
+            perception.som_screenshot_path
+            if (perception and getattr(perception, "needs_vision_fallback", False))
+            else None
+        )
 
         last_err = ""
         for attempt in range(1, self.max_schema_retries + 1):
@@ -300,7 +322,9 @@ class LLMPlanner:
                     f"\n\n[PREVIOUS OUTPUT INVALID - RETRY {attempt}/{self.max_schema_retries}]\n"
                     f"Validation Error: {last_err}\nFix the JSON to satisfy the schema exactly."
                 )
-            raw = self.provider.complete(system_prompt, attempt_prompt, image_path=image_path)
+            raw = _call_provider_complete(
+                self.provider, system_prompt, attempt_prompt, image_path=image_path, use_fast=use_fast
+            )
             try:
                 obj = _extract_json_object(raw)
                 if str(obj.get("status", "")).lower() == "clarifying" or (
@@ -326,6 +350,7 @@ class LLMPlanner:
                     model_name=getattr(self.provider, "model", "llm"),
                     allowed_tools=allowed_tools,
                 )
+                self.last_predicted_intent = str(obj.get("intent") or "")
                 return (
                     PlannerResponse(
                         session_id=sid,
@@ -340,6 +365,28 @@ class LLMPlanner:
 
         raise PlanSchemaValidationError(
             f"LLMPlanner failed schema validation after {self.max_schema_retries} attempts: {last_err}"
+        )
+
+    def predict_next_actions(
+        self,
+        goal: str,
+        session_id: str | None = None,
+        workflow_id: UUID | None = None,
+        context: dict[str, Any] | None = None,
+        perception: PerceptionSnapshot | None = None,
+    ) -> tuple[PlannerResponse, PlannerOutput | None]:
+        """Brain-loop step (Bug 5): uses fast model to predict user intent + next 1-3 concrete actions (or 1 clarifying question)."""
+        return self.plan(
+            goal=goal,
+            session_id=session_id,
+            workflow_id=workflow_id,
+            context=context,
+            perception=perception,
+            use_fast=True,
+            extra_instruction=(
+                "Predict user intent (optional 'intent' field) and output ONLY the next 1-3 likely concrete actions in tasks[]. "
+                "If unsure or ambiguous, ask one short clarifying question with options."
+            ),
         )
 
     def replan_after_step(
@@ -362,6 +409,7 @@ class LLMPlanner:
             context=context,
             perception=perception,
             observation=obs,
+            use_fast=False,
         )
 
 
@@ -428,6 +476,39 @@ class LLMSupervisedRunner:
         self.context_manager = context_manager
         self.memory_store = memory_store
         self.scope_resolver = scope_resolver
+        self._snapshot_cache: dict[tuple[str, str], PerceptionSnapshot] = {}
+
+    async def _observe_cached(
+        self,
+        adapter: BrowserAdapter,
+        som_dir: str | None,
+        goal: str,
+        force_refresh: bool = False,
+    ) -> PerceptionSnapshot | None:
+        if not (adapter.page and not adapter.page.is_closed()):
+            return None
+        cur_url = adapter.page.url or ""
+        if not cur_url or cur_url == "about:blank":
+            return None
+        digest = ""
+        try:
+            digest = str(
+                await adapter.page.evaluate(
+                    "() => [document.title, document.body ? document.body.innerText.length : 0, "
+                    "document.querySelectorAll('a,button,input,select,textarea,ytd-video-renderer').length].join('|')"
+                )
+            )
+        except Exception:
+            digest = ""
+        key = (cur_url, digest)
+        if not force_refresh and digest and key in self._snapshot_cache:
+            return self._snapshot_cache[key]
+        snap = await perceive_page(adapter.page, output_dir=som_dir, llm_provider=None, goal=goal)
+        if digest:
+            if len(self._snapshot_cache) >= 8:
+                self._snapshot_cache.pop(next(iter(self._snapshot_cache)))
+            self._snapshot_cache[key] = snap
+        return snap
 
     def _mark_to_target(self, snap: PerceptionSnapshot, m: Any, fallback: Any) -> Any:
         if m.ref in snap.refs:
@@ -603,6 +684,10 @@ class LLMSupervisedRunner:
         if not res.success:
             return False, res.error or f"Step '{task.task_name}' failed", ""
 
+        if res.success and action == "open" and adapter.page and not adapter.page.is_closed():
+            if not adapter.page.url or adapter.page.url == "about:blank":
+                return False, "Supervisor post-condition failed: page remained at about:blank after open", ""
+
         # Supervisor post-condition verification (deterministic, never trust LLM claim alone)
         pc_raw = inputs.get("post_condition") or {}
         if isinstance(pc_raw, dict) and any(pc_raw.values()):
@@ -690,7 +775,7 @@ class LLMSupervisedRunner:
                             self.context_manager.clear_pending_clarification()
 
                 if adapter.page and not adapter.page.is_closed() and cur_url and cur_url != "about:blank":
-                    pre_perception = await perceive_page(adapter.page, output_dir=som_dir, llm_provider=None, goal=goal)
+                    pre_perception = await self._observe_cached(adapter, som_dir, goal)
 
                 # Measure strictly ContextManager + Memory retrieval overhead (< 300 ms budget)
                 t_cm0 = time.perf_counter()
@@ -783,13 +868,15 @@ class LLMSupervisedRunner:
 
             try:
                 resp, plan = await asyncio.to_thread(
-                    self.planner.plan,
+                    self.planner.predict_next_actions,
                     goal=goal,
                     context=planner_ctx,
                     perception=pre_perception,
                 )
             except Exception as llm_exc:
+                err_txt = f"Planner failed: {llm_exc}"
                 self.controller.status = "failed"
+                await self.controller.emit({"type": "status", "status": "failed", "error": err_txt, "goal": goal})
                 return ClosedLoopRunResult(
                     ok=False,
                     status="FAILED",
@@ -797,7 +884,7 @@ class LLMSupervisedRunner:
                     context_memory_ms=context_memory_ms,
                     action_log=[e.model_dump() for e in self.controller.action_log],
                     url=adapter.page.url if adapter.page and not adapter.page.is_closed() else "",
-                    error=f"Planner failed: {llm_exc}",
+                    error=err_txt,
                     duration_s=time.perf_counter() - t0,
                 )
             if resp.status == "clarifying" or plan is None:
@@ -819,7 +906,13 @@ class LLMSupervisedRunner:
                 {"step": i + 1, "task": t.task_name, "tool": t.required_tool}
                 for i, t in enumerate(current_tasks)
             ]
-            await self.controller.emit({"type": "plan", "steps": self.controller.plan_summary})
+            await self.controller.emit(
+                {
+                    "type": "plan",
+                    "steps": self.controller.plan_summary,
+                    "intent": str(getattr(self.planner, "last_predicted_intent", "") or ""),
+                }
+            )
             last_plan = plan
             idx = 0
 
@@ -898,9 +991,7 @@ class LLMSupervisedRunner:
                 perception: PerceptionSnapshot | None = None
                 if adapter.page and not adapter.page.is_closed():
                     await dismiss_overlays(adapter.page)
-                    perception = await perceive_page(
-                        adapter.page, output_dir=som_dir, llm_provider=None, goal=goal
-                    )
+                    perception = await self._observe_cached(adapter, som_dir, goal)
 
                 # Bug 2: run safety gate in parallel with cursor movement (non-blocking, auto-approves non-risky actions)
                 s_dec = evaluate_task_safety(task)
@@ -963,6 +1054,17 @@ class LLMSupervisedRunner:
                     )
 
                 ok_step, err_msg, ext = await self._run_leaf_browser_task(adapter, task, perception)
+                if ok_step and str((task.inputs or {}).get("action") or "").lower() in (
+                    "click",
+                    "type",
+                    "fill",
+                    "select",
+                    "press",
+                    "open",
+                    "scroll",
+                    "switch_tab",
+                ):
+                    self._snapshot_cache.clear()
                 step_ms = (time.perf_counter() - step_t0) * 1000.0
                 entry = self.controller.append_log(
                     step=len(self.controller.action_log) + 1,
@@ -1039,6 +1141,7 @@ class LLMSupervisedRunner:
                 # Healing stage 4: replan cleanly using updated live perception + failure reason
                 if replan_count >= self.max_replans:
                     self.controller.status = "failed"
+                    await self.controller.emit({"type": "status", "status": "failed", "error": err_msg, "goal": goal})
                     return ClosedLoopRunResult(
                         ok=False,
                         status="FAILED",
@@ -1054,9 +1157,7 @@ class LLMSupervisedRunner:
                 replan_count += 1
                 self.controller.status = "thinking"
                 if adapter.page and not adapter.page.is_closed():
-                    perception = await perceive_page(
-                        adapter.page, output_dir=som_dir, llm_provider=self.planner.provider, goal=goal
-                    )
+                    perception = await self._observe_cached(adapter, som_dir, goal, force_refresh=True)
                 done_names = [s["task"] for s in completed_steps]
                 try:
                     re_resp, new_plan = await asyncio.to_thread(
@@ -1068,7 +1169,9 @@ class LLMSupervisedRunner:
                         context=planner_ctx,
                     )
                 except Exception as llm_exc:
+                    err_full = f"{err_msg} (replan failed: {llm_exc})"
                     self.controller.status = "failed"
+                    await self.controller.emit({"type": "status", "status": "failed", "error": err_full, "goal": goal})
                     return ClosedLoopRunResult(
                         ok=False,
                         status="FAILED",
@@ -1079,7 +1182,7 @@ class LLMSupervisedRunner:
                         action_log=[e.model_dump() for e in self.controller.action_log],
                         replan_count=replan_count,
                         url=adapter.page.url if adapter.page and not adapter.page.is_closed() else "",
-                        error=f"{err_msg} (replan failed: {llm_exc})",
+                        error=err_full,
                         duration_s=time.perf_counter() - t0,
                     )
                 if re_resp.status == "clarifying" or new_plan is None:

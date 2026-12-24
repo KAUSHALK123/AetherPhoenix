@@ -59,11 +59,13 @@ class OpenAICompatibleProvider:
         model: str,
         extra_headers: dict[str, str] | None = None,
         timeout_s: int = 45,
+        fast_model: str | None = None,
     ) -> None:
         self.name = name
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
+        self.fast_model = fast_model or ""
         self.extra_headers = extra_headers or {}
         self.timeout_s = timeout_s
 
@@ -73,6 +75,7 @@ class OpenAICompatibleProvider:
         user_prompt: str,
         image_path: str | None = None,
         temperature: float = 0.0,
+        use_fast: bool = False,
     ) -> str:
         if image_path and Path(image_path).exists():
             b64 = _encode_image_b64(image_path)
@@ -100,7 +103,8 @@ class OpenAICompatibleProvider:
             exhausted = set()
             self._daily_exhausted_models = exhausted
 
-        models_to_try = [m for m in [self.model] if m not in exhausted]
+        candidate_order = ([self.fast_model, self.model] if (use_fast and self.fast_model) else [self.model])
+        models_to_try = [m for m in candidate_order if m and m not in exhausted]
         fb_list = getattr(self, "fallback_models", None) or (
             [getattr(self, "fallback_model", "")] if getattr(self, "fallback_model", "") else []
         )
@@ -182,6 +186,7 @@ class GroqProvider(OpenAICompatibleProvider):
             extra_headers={"User-Agent": "AetherPhoenix/1.0"},
         )
         self.vision_model = os.getenv("GROQ_VISION_MODEL", "").strip()
+        self.fast_model = os.getenv("GROQ_FAST_MODEL", "").strip() or "openai/gpt-oss-20b"
         self.fallback_models = ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
 
     def complete(
@@ -190,6 +195,7 @@ class GroqProvider(OpenAICompatibleProvider):
         user_prompt: str,
         image_path: str | None = None,
         temperature: float = 0.0,
+        use_fast: bool = False,
     ) -> str:
         if image_path and Path(image_path).exists():
             # Route screenshot/vision requests to dedicated OpenRouter/Gemini vision provider if configured
@@ -208,13 +214,17 @@ class GroqProvider(OpenAICompatibleProvider):
                 orig = self.model
                 self.model = self.vision_model
                 try:
-                    return super().complete(system_prompt, user_prompt, image_path=image_path, temperature=temperature)
+                    return super().complete(
+                        system_prompt, user_prompt, image_path=image_path, temperature=temperature, use_fast=False
+                    )
                 except Exception:
                     self.model = orig
-                    return super().complete(system_prompt, user_prompt, image_path=None, temperature=temperature)
+                    return super().complete(
+                        system_prompt, user_prompt, image_path=None, temperature=temperature, use_fast=use_fast
+                    )
                 finally:
                     self.model = orig
-        return super().complete(system_prompt, user_prompt, image_path=None, temperature=temperature)
+        return super().complete(system_prompt, user_prompt, image_path=None, temperature=temperature, use_fast=use_fast)
 
 
 class OpenAIProvider(OpenAICompatibleProvider):
@@ -329,6 +339,7 @@ class MockLLMProvider:
         user_prompt: str,
         image_path: str | None = None,
         temperature: float = 0.0,
+        use_fast: bool = False,
     ) -> str:
         self.calls.append(
             {
@@ -336,6 +347,7 @@ class MockLLMProvider:
                 "user_prompt": user_prompt,
                 "image_path": image_path,
                 "temperature": temperature,
+                "use_fast": use_fast,
             }
         )
         if self._responder is not None:
