@@ -41,5 +41,10 @@ All existing files remain preserved behind config flags (`PLANNER_MODE="legacy"`
 - `vision/` (`__init__.py`, `som.py`, `live_overlay.py`)
 - `tests/llm_planner/test_fix1_llm_planner.py`
 - `tests/vision/test_live_som_cursor.py`
+- `api/` (`__init__.py`, `server.py`)
+- `browser_engine/cdp_attach.py`
+- `overlay/` (`package.json`, `package-lock.json`, `main.js`, `preload.js`, `index.html`, `renderer.js`)
+- `tests/overlay/test_fix2_overlay_api_cdp.py`, `tests/overlay/test_fix2_electron_smoke.py`
+- `docs/fix2.md`
 - `docs/STANDARDS_CHECKLIST.md`, `docs/PROGRESS.md`, `docs/metrics.md`
 - `CHANGES.md`

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>AetherPhoenix Overlay</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #f8fafc; overflow: hidden; }
+  .pill {
+    width: 552px; margin: 4px auto;
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 20px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    padding: 10px 14px;
+    -webkit-app-region: drag;
+  }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .no-drag { -webkit-app-region: no-drag; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #64748b; flex-shrink: 0; }
+  .dot.listening { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+  .dot.thinking { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+  .dot.acting { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+  .dot.done { background: #22c55e; }
+  .dot.failed, .dot.stopped { background: #fb7185; }
+  .badge { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; min-width: 68px; }
+  input[type="text"] {
+    flex: 1; background: rgba(30, 41, 59, 0.9); color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 12px;
+    padding: 7px 10px; font-size: 13px; outline: none;
+  }
+  input[type="text"]:focus { border-color: #38bdf8; }
+  button {
+    border: none; border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 600;
+    cursor: pointer; color: #f8fafc; background: #1e293b;
+  }
+  button:hover { background: #334155; }
+  button.primary { background: #0284c7; }
+  button.danger { background: #dc2626; }
+  button.success { background: #16a34a; }
+  .drawer { margin-top: 10px; border-top: 1px solid rgba(148, 163, 184, 0.2); padding-top: 8px; display: none; font-size: 12px; max-height: 340px; overflow-y: auto; }
+  .drawer.open { display: block; }
+  .card { background: rgba(30, 41, 59, 0.78); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 10px; padding: 8px; margin-bottom: 8px; }
+  .card.warn { border-color: #f59e0b; }
+  .log-item { padding: 3px 0; border-bottom: 1px dashed rgba(148, 163, 184, 0.15); font-family: ui-monospace, monospace; font-size: 11px; }
+  .controls { display: flex; gap: 6px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="pill" id="pill">
+  <div class="row">
+    <div class="dot" id="statusDot"></div>
+    <span class="badge" id="statusLabel">idle</span>
+    <input id="goalInput" class="no-drag" type="text" placeholder="Ask AetherPhoenix or hold Mic (Ctrl+Shift+Space)..." />
+    <button id="micBtn" class="no-drag" title="Push to talk / Voice toggle">Mic</button>
+    <button id="sendBtn" class="no-drag primary">Go</button>
+    <button id="stopBtn" class="no-drag danger" title="Emergency Stop (Ctrl+Shift+Esc)">Stop</button>
+    <button id="expandBtn" class="no-drag" title="Expand/Collapse">▾</button>
+  </div>
+
+  <div class="drawer no-drag" id="drawer">
+    <div class="controls">
+      <button id="pauseBtn">Pause</button>
+      <button id="resumeBtn">Resume</button>
+      <span id="latencyHint" style="color:#94a3b8; font-size:11px; margin-left:auto;"></span>
+    </div>
+    <div id="transcriptCard" class="card" style="display:none;">
+      <div style="margin-bottom:4px;color:#38bdf8;font-weight:600;">Transcript (confirm/edit):</div>
+      <div class="row">
+        <input id="transcriptEdit" type="text" />
+        <button id="confirmTranscriptBtn" class="success">Confirm</button>
+      </div>
+    </div>
+    <div id="confirmCard" class="card warn" style="display:none;">
+      <div id="confirmTitle" style="font-weight:700;color:#fbbf24;margin-bottom:4px;"></div>
+      <div id="confirmDetail" style="margin-bottom:6px;"></div>
+      <div class="row">
+        <button id="approveBtn" class="success">Approve</button>
+        <button id="rejectBtn" class="danger">Reject</button>
+      </div>
+    </div>
+    <div id="planBox" class="card" style="display:none;"></div>
+    <div id="logList"></div>
+  </div>
+</div>
+<script src="renderer.js"></script>
+</body>
+</html>

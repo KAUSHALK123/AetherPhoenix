@@ -1,0 +1,291 @@
+import asyncio
+import os
+import secrets
+import time
+import tempfile
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, Field
+
+from browser_engine import BrowserAdapter
+from llm_planner import (
+    ExecutionController,
+    GoalInputLayer,
+    LLMPlanner,
+    LLMSupervisedRunner,
+    MockLLMProvider,
+    build_llm_provider,
+)
+from llm_planner.safety import SafetyDecision
+from shared.contracts.task import Task
+
+
+def resolve_overlay_token() -> str:
+    """Returns configured `AETHER_OVERLAY_TOKEN` or generates a process-local secret."""
+    tok = os.getenv("AETHER_OVERLAY_TOKEN", "").strip()
+    if not tok:
+        tok = secrets.token_urlsafe(24)
+        os.environ["AETHER_OVERLAY_TOKEN"] = tok
+    return tok
+
+
+class GoalRequest(BaseModel):
+    text: str | None = None
+    voice_audio_path: str | None = None
+    auto_confirm_voice: bool = False
+    cdp_url: str | None = None
+
+
+class TranscriptConfirmRequest(BaseModel):
+    confirmed_goal: str
+    cdp_url: str | None = None
+
+
+class ControlRequest(BaseModel):
+    command: str  # pause | resume | stop | interrupt
+    new_goal: str | None = None
+
+
+class SafetyConfirmRequest(BaseModel):
+    request_id: str
+    approved: bool
+
+
+class OverlayAPIService:
+    """Holds localhost overlay runtime state, WS subscribers, safety futures, and runner."""
+
+    def __init__(self, token: str | None = None, use_mock_if_no_key: bool = True) -> None:
+        self.token = token or resolve_overlay_token()
+        self.use_mock_if_no_key = use_mock_if_no_key
+        self.clients: list[WebSocket] = []
+        self.controller = ExecutionController(on_event=self._on_controller_event)
+        self.input_layer = GoalInputLayer()
+        self.pending_transcript: str | None = None
+        self.pending_confirmations: dict[str, tuple[asyncio.Future[bool], dict[str, Any]]] = {}
+        self.active_task: asyncio.Task[Any] | None = None
+        self.last_result: dict[str, Any] | None = None
+        self.cdp_url: str | None = os.getenv("AETHER_CDP_URL") or None
+        self.adapter: BrowserAdapter | None = None
+
+    async def _on_controller_event(self, payload: dict[str, Any]) -> None:
+        await self.broadcast(payload)
+
+    async def broadcast(self, payload: dict[str, Any]) -> None:
+        dead: list[WebSocket] = []
+        for ws in list(self.clients):
+            try:
+                await ws.send_json(payload)
+            except Exception:
+                dead.append(ws)
+        for ws in dead:
+            if ws in self.clients:
+                self.clients.remove(ws)
+
+    def _build_planner(self) -> LLMPlanner:
+        try:
+            prov = build_llm_provider()
+        except Exception:
+            if not self.use_mock_if_no_key:
+                raise
+            prov = MockLLMProvider()
+        return LLMPlanner(provider=prov)
+
+    async def _ensure_adapter(self, cdp_url: str | None = None) -> BrowserAdapter:
+        target_cdp = cdp_url or self.cdp_url
+        if target_cdp:
+            from browser_engine.cdp_attach import attach_to_cdp_browser
+
+            self.adapter = await attach_to_cdp_browser(target_cdp)
+            return self.adapter
+        if self.adapter is None:
+            self.adapter = BrowserAdapter(headless=False)
+        return self.adapter
+
+    async def request_overlay_confirmation(self, title: str, detail: str, risk_level: str = "HIGH") -> bool:
+        req_id = uuid4().hex[:10]
+        loop = asyncio.get_running_loop()
+        fut: asyncio.Future[bool] = loop.create_future()
+        info = {"request_id": req_id, "title": title, "detail": detail, "risk_level": risk_level}
+        self.pending_confirmations[req_id] = (fut, info)
+        await self.broadcast({"type": "confirm_required", **info})
+        try:
+            return await asyncio.wait_for(fut, timeout=120.0)
+        except asyncio.TimeoutError:
+            return False
+        finally:
+            self.pending_confirmations.pop(req_id, None)
+
+    async def start_goal(self, goal: str, cdp_url: str | None = None) -> None:
+        if self.active_task and not self.active_task.done():
+            self.controller.interrupt(goal)
+            return
+
+        self.controller.reset()
+        self.controller.status = "thinking"
+        self.controller.transcript = goal
+        await self.broadcast({"type": "status", "status": "thinking", "goal": goal})
+
+        async def _run():
+            try:
+                adapter = await self._ensure_adapter(cdp_url=cdp_url)
+                planner = self._build_planner()
+                loop = asyncio.get_running_loop()
+
+                def _sync_confirm(task: Task, dec: SafetyDecision) -> bool:
+                    # Wait for user confirmation in the overlay cleanly
+                    cfut = asyncio.run_coroutine_threadsafe(
+                        self.request_overlay_confirmation(task.task_name, dec.reason, dec.risk_level),
+                        loop,
+                    )
+                    return bool(cfut.result(timeout=125.0))
+
+                runner = LLMSupervisedRunner(
+                    planner=planner,
+                    adapter=adapter,
+                    confirm_fn=_sync_confirm,
+                    controller=self.controller,
+                    visible_overlay=True,
+                )
+                res = await runner.run(goal)
+                self.last_result = res.model_dump(mode="json")
+                await self.broadcast({"type": "completed", "result": self.last_result})
+            except Exception as exc:
+                self.controller.status = "failed"
+                self.last_result = {"ok": False, "status": "FAILED", "error": str(exc)}
+                await self.broadcast({"type": "status", "status": "failed", "error": str(exc)})
+
+        self.active_task = asyncio.create_task(_run())
+
+
+def create_app(service: OverlayAPIService | None = None) -> FastAPI:
+    svc = service or OverlayAPIService()
+    app = FastAPI(title="AetherPhoenix Local Overlay API", version="1.0.0")
+    app.state.overlay_service = svc
+
+    def verify_token(
+        authorization: str | None = Header(default=None),
+        token: str | None = Query(default=None),
+    ) -> str:
+        supplied = token
+        if not supplied and authorization and authorization.lower().startswith("bearer "):
+            supplied = authorization[7:].strip()
+        if not supplied or not secrets.compare_digest(supplied, svc.token):
+            raise HTTPException(status_code=401, detail="Invalid or missing overlay API token")
+        return supplied
+
+    @app.get("/health")
+    async def health():
+        return {"ok": True, "service": "aether_overlay_api"}
+
+    @app.get("/status")
+    async def get_status(_tok: str = Depends(verify_token)):
+        return {
+            "status": svc.controller.status,
+            "transcript": svc.controller.transcript,
+            "pending_transcript": svc.pending_transcript,
+            "plan_summary": svc.controller.plan_summary,
+            "action_log": [e.model_dump() for e in svc.controller.action_log],
+            "pending_confirmations": [v[1] for v in svc.pending_confirmations.values()],
+            "last_result": svc.last_result,
+            "stop_halt_ms": svc.controller.stop_halt_ms,
+        }
+
+    @app.post("/goal")
+    async def submit_goal(req: GoalRequest, _tok: str = Depends(verify_token)):
+        t_start = time.perf_counter()
+        if req.voice_audio_path:
+            svc.controller.status = "listening"
+            await svc.broadcast({"type": "status", "status": "listening"})
+            tc = svc.input_layer.from_voice(req.voice_audio_path)
+            svc.pending_transcript = tc.raw_transcript
+            svc.controller.transcript = tc.raw_transcript
+            await svc.broadcast({"type": "transcript", "transcript": tc.raw_transcript, "confirmed": req.auto_confirm_voice})
+            if not req.auto_confirm_voice:
+                return {
+                    "ok": True,
+                    "status": "awaiting_transcript_confirm",
+                    "transcript": tc.raw_transcript,
+                    "reaction_ms": round((time.perf_counter() - t_start) * 1000.0, 2),
+                }
+            await svc.start_goal(tc.raw_transcript, cdp_url=req.cdp_url)
+            return {
+                "ok": True,
+                "status": svc.controller.status,
+                "transcript": tc.raw_transcript,
+                "reaction_ms": round((time.perf_counter() - t_start) * 1000.0, 2),
+            }
+
+        if not req.text or not req.text.strip():
+            raise HTTPException(status_code=400, detail="Either 'text' or 'voice_audio_path' is required.")
+        tc = svc.input_layer.from_text(req.text)
+        await svc.start_goal(tc.confirmed_goal, cdp_url=req.cdp_url)
+        return {
+            "ok": True,
+            "status": svc.controller.status,
+            "transcript": tc.confirmed_goal,
+            "reaction_ms": round((time.perf_counter() - t_start) * 1000.0, 2),
+        }
+
+    @app.post("/transcript/confirm")
+    async def confirm_transcript(req: TranscriptConfirmRequest, _tok: str = Depends(verify_token)):
+        svc.pending_transcript = None
+        await svc.start_goal(req.confirmed_goal.strip(), cdp_url=req.cdp_url)
+        return {"ok": True, "status": svc.controller.status, "goal": req.confirmed_goal.strip()}
+
+    @app.post("/control")
+    async def control_execution(req: ControlRequest, _tok: str = Depends(verify_token)):
+        cmd = req.command.lower().strip()
+        if cmd == "pause":
+            svc.controller.pause()
+        elif cmd == "resume":
+            svc.controller.resume()
+        elif cmd == "stop":
+            svc.controller.stop()
+        elif cmd == "interrupt":
+            svc.controller.interrupt(req.new_goal)
+        else:
+            raise HTTPException(status_code=400, detail=f"Unsupported control command: {req.command}")
+        await svc.broadcast({"type": "status", "status": svc.controller.status})
+        return {"ok": True, "status": svc.controller.status}
+
+    @app.post("/confirm")
+    async def confirm_action(req: SafetyConfirmRequest, _tok: str = Depends(verify_token)):
+        entry = svc.pending_confirmations.get(req.request_id)
+        if not entry:
+            raise HTTPException(status_code=404, detail=f"Unknown confirmation request_id: {req.request_id}")
+        fut, _info = entry
+        if not fut.done():
+            fut.set_result(bool(req.approved))
+        return {"ok": True, "request_id": req.request_id, "approved": req.approved}
+
+    @app.get("/tabs")
+    async def list_tabs(cdp_url: str | None = Query(default=None), _tok: str = Depends(verify_token)):
+        from browser_engine.cdp_attach import list_open_tabs
+
+        tabs = await list_open_tabs(cdp_url or svc.cdp_url, adapter=svc.adapter)
+        return {"ok": True, "tabs": tabs}
+
+    @app.websocket("/ws")
+    async def overlay_ws(ws: WebSocket, token: str | None = Query(default=None)):
+        if not token or not secrets.compare_digest(token, svc.token):
+            await ws.close(code=1008)
+            return
+        await ws.accept()
+        svc.clients.append(ws)
+        try:
+            await ws.send_json({"type": "status", "status": svc.controller.status})
+            while True:
+                await ws.receive_text()
+        except WebSocketDisconnect:
+            pass
+        finally:
+            if ws in svc.clients:
+                svc.clients.remove(ws)
+
+    return app
+
+
+app = create_app()
