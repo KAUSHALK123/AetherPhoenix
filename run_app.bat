@@ -211,6 +211,9 @@ set "AETHER_CDP_URL=http://127.0.0.1:9222"
 set "PLANNER_MODE=llm"
 set "PYTHONPATH=%ROOT_DIR%;%ROOT_DIR%backend"
 
+:: 0. Close any previous Electron pill & throwaway CDP browser so only one clean instance runs
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.Name -in @('electron.exe','chrome.exe','msedge.exe','python.exe') -and ($_.CommandLine -match 'overlay|api\.server:app|aether-cdp-profile') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
+
 :: 1. Launch throwaway CDP browser profile on port 9222
 echo [1/3] Launching throwaway CDP browser profile on http://127.0.0.1:9222 ...
 set "BROWSER_BIN="
