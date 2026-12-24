@@ -222,7 +222,11 @@ if "!BROWSER_BIN!"=="" (
     start "AetherPhoenix Throwaway Browser (CDP)" "!BROWSER_BIN!" --remote-debugging-port=9222 --user-data-dir="%TEMP%\aether-cdp-profile" --no-first-run --no-default-browser-check about:blank
 )
 
-:: 2. Start localhost token-protected Overlay API
+:: 2. Free any stale process on port 8765, then start localhost token-protected Overlay API
+for /f "tokens=5" %%p in ('netstat -ano ^| findstr ":8765 " ^| findstr "LISTENING"') do (
+    echo Stopping stale Overlay API process PID %%p on port 8765...
+    taskkill /PID %%p /F >nul 2>&1
+)
 echo [2/3] Starting Token-Protected Overlay API on http://127.0.0.1:8765 ...
 cd /d "%ROOT_DIR%"
 start "AetherPhoenix Overlay API" /min "%OV_PY%" -m uvicorn api.server:app --host 127.0.0.1 --port 8765
