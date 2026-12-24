@@ -506,7 +506,19 @@ class LLMSupervisedRunner:
             if action == "press":
                 return await adapter.press(str(inputs.get("key") or "Enter"), target=target)
             if action == "scroll":
-                return await adapter.scroll(direction=str(inputs.get("direction") or "down"))
+                raw_dir = str(inputs.get("direction") or "down").lower()
+                goal_l = (task.description or task.task_name or "").lower()
+                amt = int(inputs.get("amount") or (240 if "a bit" in goal_l else 550))
+                if "bottom" in goal_l or raw_dir == "bottom":
+                    raw_dir = "bottom"
+                elif "top" in goal_l or raw_dir == "top":
+                    raw_dir = "top"
+                return await adapter.scroll(
+                    direction=raw_dir,
+                    amount=amt,
+                    target=target if target and target not in ("down", "up", "bottom", "top") else None,
+                    until_text=inputs.get("until_text") or inputs.get("text"),
+                )
             if action == "wait_for":
                 return await adapter.wait_for(
                     selector=inputs.get("selector"),
@@ -569,8 +581,13 @@ class LLMSupervisedRunner:
                         wait_ms=max(320, self.cursor_wait_ms) if self.cursor_wait_ms >= 50 else self.cursor_wait_ms,
                     )
                 elif action == "scroll":
-                    await animate_scroll_indicator(
-                        adapter.page, direction=str(inputs.get("direction") or "down")
+                    await move_agent_cursor(
+                        adapter.page,
+                        640,
+                        360,
+                        label=f"scroll {str(inputs.get('direction') or 'down')}",
+                        trigger_ripple=False,
+                        wait_ms=80,
                     )
             except Exception:
                 pass

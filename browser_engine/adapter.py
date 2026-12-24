@@ -283,30 +283,95 @@ class BrowserAdapter:
         )
 
     async def scroll(
-        self, direction: str = "down", amount: int = 500, target: Any = None
+        self,
+        direction: str = "down",
+        amount: int = 500,
+        target: Any = None,
+        until_text: Optional[str] = None,
     ) -> BrowserStepResult:
+        """
+        Scrolls either `window` or the deepest visible scrollable inner container using real mouse wheel events,
+        supporting 'down', 'up', 'top', 'bottom', and 'until_text', followed by a fresh snapshot (Bug 4).
+        """
+        import asyncio
+
         page = await self._ensure_started()
-        dx, dy = 0, 0
-        if direction == "down":
-            dy = amount
-        elif direction == "up":
-            dy = -amount
-        elif direction == "right":
-            dx = amount
-        elif direction == "left":
-            dx = -amount
         if target is not None:
-            return await self._resolve_and_act(
+            res = await self._resolve_and_act(
                 "scroll", target, lambda loc: loc.scroll_into_view_if_needed()
             )
-        await page.mouse.wheel(dx, dy)
+            await self.snapshot()
+            return res
+
+        dir_l = (direction or "down").lower().strip()
+        # Locate deepest visible scrollable container (inner feed div or documentElement)
+        container = await page.evaluate(
+            """() => {
+                let best = null;
+                let bestArea = 0;
+                for (const el of document.querySelectorAll('div, main, section, ul, ytd-app, tp-yt-app-drawer')) {
+                    const st = window.getComputedStyle(el);
+                    if (!['auto', 'scroll', 'overlay'].includes(st.overflowY)) continue;
+                    if (el.scrollHeight <= el.clientHeight + 20) continue;
+                    const r = el.getBoundingClientRect();
+                    if (r.width < 120 || r.height < 120) continue;
+                    const area = r.width * r.height;
+                    if (area > bestArea) {
+                        bestArea = area;
+                        best = { cx: Math.round(r.x + r.width / 2), cy: Math.round(r.y + r.height / 2), sh: el.scrollHeight, ch: el.clientHeight, st: el.scrollTop };
+                    }
+                }
+                if (best) return best;
+                const de = document.scrollingElement || document.documentElement;
+                return { cx: Math.round(window.innerWidth / 2), cy: Math.round(window.innerHeight / 2), sh: de.scrollHeight, ch: de.clientHeight, st: de.scrollTop };
+            }"""
+        )
+        cx, cy = int(container.get("cx", 400)), int(container.get("cy", 300))
+        await page.mouse.move(cx, cy)
+
+        async def _wheel_chunk(dx_v: int, dy_v: int, steps: int = 4) -> None:
+            for _ in range(steps):
+                await page.mouse.wheel(round(dx_v / steps), round(dy_v / steps))
+                await asyncio.sleep(0.05)
+
+        if dir_l == "top":
+            await _wheel_chunk(0, -max(4000, int(container.get("sh", 4000))))
+            await page.evaluate("() => window.scrollTo({ top: 0, behavior: 'smooth' })")
+        elif dir_l == "bottom":
+            await _wheel_chunk(0, max(4000, int(container.get("sh", 4000))))
+            await page.evaluate("() => { const de = document.scrollingElement || document.documentElement; window.scrollTo({ top: de.scrollHeight, behavior: 'smooth' }); }")
+        elif until_text:
+            for _ in range(10):
+                vis = False
+                try:
+                    vis = await page.get_by_text(until_text).first.is_visible()
+                except Exception:
+                    vis = False
+                if vis:
+                    break
+                before = await page.evaluate(
+                    "() => (document.scrollingElement || document.documentElement).scrollTop + (document.querySelector('[data-aether-scrolled]')?.scrollTop || 0)"
+                )
+                await _wheel_chunk(0, amount if dir_l != "up" else -amount, steps=3)
+                after = await page.evaluate(
+                    "() => (document.scrollingElement || document.documentElement).scrollTop"
+                )
+                # Stop cleanly if page reached its scroll limit without further movement
+                if after == before and dir_l == "bottom":
+                    break
+        else:
+            dx = amount if dir_l == "right" else (-amount if dir_l == "left" else 0)
+            dy = -amount if dir_l == "up" else (0 if dir_l in ("left", "right") else amount)
+            await _wheel_chunk(dx, dy, steps=4)
+
+        await self.snapshot()
         return BrowserStepResult(
             success=True,
             action="scroll",
             url=page.url,
             title=await page.title(),
-            data={"dx": dx, "dy": dy},
-            strategy_used="mouse.wheel",
+            data={"direction": dir_l, "amount": amount, "until_text": until_text},
+            strategy_used="mouse.wheel+resnapshot",
         )
 
     async def wait_for(

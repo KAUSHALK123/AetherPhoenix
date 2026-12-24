@@ -12,6 +12,7 @@ All existing files remain preserved behind config flags (`PLANNER_MODE="legacy"`
    - Behind `settings.BROWSER_ENGINE_V2_ENABLED`, routes `BrowserAdapter` / `browser_adapter` / `browser_automation` to `browser_engine.worker_bridge.BrowserEngineWorkerAdapter`.
 3. `browser_engine/adapter.py`:
    - Added optional `delay_ms` char-by-char visible typing support to `BrowserAdapter.type()` (default `0`, unchanged for legacy).
+   - Extended `BrowserAdapter.scroll()` with scrollable-container wheel dispatch, `top`/`bottom`/`until_text` handling, and automatic `snapshot()` refresh.
 3. `backend/app/agents/planner/agent.py`:
    - Preserves the full multi-turn `combined_message` (instead of the 80-char truncated `primary_goal.title`) when invoking `decompose_goal`, and wraps `Field: Value` follow-up replies with the prior goal so multi-turn form filling keeps its target URL.
    - Behind `settings.PLANNER_MODE == "llm"`, delegates `process_request` to `llm_planner.LLMPlanner`; `"legacy"` executes the exact rule-based pipeline unchanged.
