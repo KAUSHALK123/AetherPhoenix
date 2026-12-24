@@ -112,4 +112,7 @@ temp/
 forms/user_profile.json
 *.user_profile.json
 
+# Persistent AetherPhoenix user memory & session summaries
+.aetherphoenix_memory/
+
 

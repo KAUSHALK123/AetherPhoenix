@@ -28,7 +28,7 @@ All existing files remain preserved behind config flags (`PLANNER_MODE="legacy"`
    - Added Fix 1 setup, `.env` variables (`PLANNER_MODE`, `LLM_PROVIDER`, `VOICE_STT_PROVIDER`), demo run commands, and one-command rollback to `PLANNER_MODE=legacy`.
    - Documented how to enable `browser_engine/` (`BROWSER_ENGINE_V2_ENABLED=true`, optional `BROWSER_LLM_PLANNER_ENABLED=true` / `BROWSER_LLM_FALLBACK_ENABLED=true`) and how to switch back in one command (`BROWSER_ENGINE_V2_ENABLED=false`).
 10. `.gitignore`:
-   - Ignored `forms/user_profile.json` and `*.user_profile.json` so reusable user profile data is never committed.
+   - Ignored `forms/user_profile.json`, `*.user_profile.json`, and `.aetherphoenix_memory/` so reusable user profile data and persistent user memory are never committed.
 11. `run_app.bat`:
    - Kept Options `[1..4]` unchanged and added Option `[5] Skydive Overlay Pill` to launch a throwaway CDP Chrome/Edge profile (`:9222`), the token-protected `api.server:app` (`:8765`), and the Electron floating pill (`Ctrl+Shift+Space` summon, `Ctrl+Shift+Esc` stop).
 
@@ -55,5 +55,7 @@ All existing files remain preserved behind config flags (`PLANNER_MODE="legacy"`
 - `docs/fix3.md`
 - `tests/benchmark/` (`run_metrics_and_15_tasks.py`, `test_benchmark_and_metrics.py`)
 - `docs/benchmark_results.json`
+- `docs/context-memory-notes.md`
+- `tests/context_memory/` (`repro_step1.py`, `test_step1_repro.py`)
 - `docs/STANDARDS_CHECKLIST.md`, `docs/PROGRESS.md`, `docs/metrics.md`
 - `CHANGES.md`
