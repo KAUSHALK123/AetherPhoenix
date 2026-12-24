@@ -1,0 +1,555 @@
+import json
+import re
+import time
+from typing import Any, Callable
+from uuid import UUID, uuid4
+
+from pydantic import BaseModel, Field
+
+from shared.contracts.planner import PlanMetadata, PlannerOutput, PlannerResponse
+from shared.contracts.task import Task, TaskCategory, TaskPriority, TaskType
+
+from browser_engine.adapter import BrowserAdapter
+from browser_engine.models import PostCondition
+from browser_engine.recovery import dismiss_overlays, execute_with_recovery
+from browser_engine.verifier import verify_postconditions
+from llm_planner.providers import LLMProvider
+from llm_planner.safety import SafetyDecision, require_user_confirmation
+from llm_planner.tool_catalog import ToolDescriptor, build_tool_catalog
+from vision.som import PerceptionSnapshot, perceive_page
+
+
+class PlanSchemaValidationError(ValueError):
+    """Raised when LLM planner output repeatedly fails JSON/contract validation."""
+
+
+def _extract_json_object(raw_text: str) -> dict[str, Any]:
+    txt = (raw_text or "").strip()
+    if "```" in txt:
+        m = re.search(r"```(?:json)?\s*(.*?)```", txt, re.S)
+        if m:
+            txt = m.group(1).strip()
+    obj = json.loads(txt)
+    if not isinstance(obj, dict):
+        raise ValueError("Planner output must be a top-level JSON object.")
+    return obj
+
+
+def _coerce_uuid(raw_id: Any, id_map: dict[str, UUID]) -> UUID:
+    s = str(raw_id or "").strip()
+    if s in id_map:
+        return id_map[s]
+    try:
+        u = UUID(s)
+        id_map[s] = u
+        return u
+    except Exception:
+        u = uuid4()
+        if s:
+            id_map[s] = u
+        return u
+
+
+def _validate_and_build_planner_output(
+    raw_obj: dict[str, Any],
+    workflow_id: UUID,
+    session_id: str,
+    model_name: str,
+    allowed_tools: set[str],
+    execution_mode: str = "ASSISTED",
+) -> PlannerOutput:
+    """
+    Validates raw LLM JSON against required PlannerOutput JSON Schema fields,
+    normalizes alias task IDs to UUIDs, checks tool registry membership,
+    and runs strict `PlannerOutput.model_validate` (acyclic DAG + LEAF/PHASE rules).
+    """
+    schema = PlannerOutput.model_json_schema()
+    required_top = set(schema.get("required", []))
+    # workflow_spec and tasks must be present explicitly
+    missing = [k for k in required_top if k not in raw_obj and k != "metadata"]
+    if missing:
+        raise ValueError(f"Missing required PlannerOutput schema fields: {missing}")
+
+    if not isinstance(raw_obj.get("tasks"), list) or len(raw_obj["tasks"]) == 0:
+        raise ValueError("'tasks' must be a non-empty list of Task objects.")
+
+    id_map: dict[str, UUID] = {}
+    raw_tasks = raw_obj["tasks"]
+    # First pass to register IDs cleanly
+    for idx, rt in enumerate(raw_tasks):
+        if not isinstance(rt, dict):
+            raise ValueError(f"Task at index {idx} must be a JSON object.")
+        raw_tid = rt.get("task_id") or rt.get("id") or f"task_{idx+1}"
+        _coerce_uuid(raw_tid, id_map)
+
+    normalized_tasks: list[dict[str, Any]] = []
+    dep_graph: dict[str, list[str]] = {}
+    for idx, rt in enumerate(raw_tasks):
+        raw_tid = rt.get("task_id") or rt.get("id") or f"task_{idx+1}"
+        tid = _coerce_uuid(raw_tid, id_map)
+        deps = [_coerce_uuid(d, id_map) for d in (rt.get("dependencies") or [])]
+        ttype = str(rt.get("task_type") or "LEAF").upper()
+        req_tool = str(rt.get("required_tool") or "")
+        if ttype == "LEAF":
+            if not req_tool:
+                raise ValueError(f"LEAF task '{rt.get('task_name', idx)}' missing required_tool.")
+            if allowed_tools and req_tool not in allowed_tools:
+                raise ValueError(
+                    f"Unknown tool '{req_tool}' in task '{rt.get('task_name', idx)}'. "
+                    f"Allowed tools: {sorted(allowed_tools)}"
+                )
+
+        cat = str(rt.get("category") or "BROWSER").upper()
+        if cat not in {c.value for c in TaskCategory}:
+            raise ValueError(f"Invalid TaskCategory '{cat}'.")
+        prio = str(rt.get("priority") or "MEDIUM").upper()
+        if prio not in {p.value for p in TaskPriority}:
+            prio = "MEDIUM"
+
+        dep_graph[str(tid)] = [str(d) for d in deps]
+        normalized_tasks.append(
+            {
+                "task_id": str(tid),
+                "parent_task_id": str(_coerce_uuid(rt["parent_task_id"], id_map))
+                if rt.get("parent_task_id")
+                else None,
+                "workflow_id": str(workflow_id),
+                "task_name": str(rt.get("task_name") or f"Step {idx+1}"),
+                "description": str(rt.get("description") or rt.get("task_name") or f"Step {idx+1}"),
+                "task_type": ttype,
+                "assigned_agent": str(rt.get("assigned_agent") or "WorkerAgent"),
+                "required_tool": req_tool,
+                "category": cat,
+                "priority": prio,
+                "dependencies": [str(d) for d in deps],
+                "risk_level": str(rt.get("risk_level") or "MEDIUM").upper(),
+                "permissions": list(rt.get("permissions") or []),
+                "expected_output": str(rt.get("expected_output") or "Step verified cleanly"),
+                "success_criteria": list(rt.get("success_criteria") or ["Postcondition verified"]),
+                "failure_criteria": list(rt.get("failure_criteria") or ["Postcondition failed"]),
+                "inputs": dict(rt.get("inputs") or {}),
+            }
+        )
+
+    # Also allow explicit dependency_graph entries if LLM gave string aliases
+    if isinstance(raw_obj.get("dependency_graph"), dict):
+        for k, v in raw_obj["dependency_graph"].items():
+            ku = str(_coerce_uuid(k, id_map))
+            dep_graph[ku] = [str(_coerce_uuid(x, id_map)) for x in (v or [])]
+
+    candidate = {
+        "metadata": {
+            "version": "1.0",
+            "planner_model": model_name,
+            "execution_mode": execution_mode,
+            "session_id": session_id,
+        },
+        "workflow_spec": str(raw_obj["workflow_spec"]),
+        "tasks": normalized_tasks,
+        "dependency_graph": dep_graph,
+        "estimated_time_seconds": int(raw_obj.get("estimated_time_seconds") or len(normalized_tasks) * 15),
+        "risks": list(raw_obj.get("risks") or []),
+        "required_permissions": list(raw_obj.get("required_permissions") or ["BROWSER_ACCESS"]),
+        "expected_outputs": list(raw_obj.get("expected_outputs") or []),
+        "confidence_score": float(raw_obj.get("confidence_score") or 0.9),
+        "execution_summary": str(raw_obj.get("execution_summary") or raw_obj["workflow_spec"]),
+        "parallel_groups": [],
+    }
+    return PlannerOutput.model_validate(candidate)
+
+
+class LLMPlanner:
+    """
+    Fix 1 LLM-driven Planner producing validated AetherPhoenix `PlannerOutput`
+    contracts (or clarification questions) from user goals, tool registry schemas,
+    and live A11y + Set-of-Marks browser context.
+    """
+
+    def __init__(
+        self,
+        provider: LLMProvider,
+        tool_catalog: list[ToolDescriptor] | None = None,
+        max_schema_retries: int = 3,
+    ) -> None:
+        self.provider = provider
+        self.tool_catalog = tool_catalog if tool_catalog is not None else build_tool_catalog()
+        self.max_schema_retries = max_schema_retries
+
+    def _build_system_prompt(self) -> str:
+        tools_json = json.dumps([t.model_dump() for t in self.tool_catalog], indent=2)
+        return (
+            "You are AetherPhoenix LLMPlanner. Convert the user's goal into EITHER:\n"
+            "1) A clarifying question if essential parameters (such as target URL or missing details) are ambiguous:\n"
+            '   {"status":"clarifying","question":"...","options":["opt1","opt2"]}\n'
+            "2) OR a valid execution plan matching AetherPhoenix PlannerOutput JSON schema:\n"
+            "   {\n"
+            '     "workflow_spec": "<summary>",\n'
+            '     "tasks": [\n'
+            "       {\n"
+            '         "task_id": "step_1",\n'
+            '         "task_name": "<short title>",\n'
+            '         "description": "<details>",\n'
+            '         "task_type": "LEAF",\n'
+            '         "required_tool": "<tool name from registry>",\n'
+            '         "category": "BROWSER|WEB_RESEARCH|DESKTOP|FILE_SYSTEM|TERMINAL|OTHER",\n'
+            '         "priority": "MEDIUM|HIGH",\n'
+            '         "dependencies": [],\n'
+            '         "risk_level": "LOW|MEDIUM|HIGH",\n'
+            '         "expected_output": "<concrete expected output>",\n'
+            '         "inputs": {"action":"...", "url":"...", "target":"...", "value":"...", "post_condition":{...}}\n'
+            "       }\n"
+            "     ],\n"
+            '     "expected_outputs": ["..."],\n'
+            '     "confidence_score": 0.9\n'
+            "   }\n"
+            "Available Tool Registry (strictly choose required_tool from this list):\n"
+            f"{tools_json}\n"
+            "Respond ONLY with valid JSON. No markdown prose outside JSON."
+        )
+
+    def _build_context_block(
+        self,
+        context: dict[str, Any] | None = None,
+        perception: PerceptionSnapshot | None = None,
+        observation: str = "",
+    ) -> str:
+        parts: list[str] = []
+        if context:
+            parts.append(f"Context: {json.dumps(context, default=str)}")
+        if perception:
+            marks_txt = "\n".join(
+                f"[{m.mark_id}] ref={m.ref} role={m.role} name={m.name!r}"
+                for m in perception.marks[:40]
+            )
+            parts.append(
+                f"Live Browser URL: {perception.url}\n"
+                f"Live Browser Title: {perception.title}\n"
+                f"Needs Vision Fallback: {perception.needs_vision_fallback}\n"
+                f"Interactive Elements (A11y refs & SoM marks):\n{marks_txt}\n"
+                f"Accessibility Tree:\n{perception.a11y_tree[:2500]}"
+            )
+            if perception.vision_analysis:
+                parts.append(f"Vision Analysis:\n{perception.vision_analysis}")
+        if observation:
+            parts.append(f"Observed Last Step Result / Error:\n{observation}")
+        return "\n\n".join(parts)
+
+    def plan(
+        self,
+        goal: str,
+        session_id: str | None = None,
+        workflow_id: UUID | None = None,
+        context: dict[str, Any] | None = None,
+        perception: PerceptionSnapshot | None = None,
+        observation: str = "",
+    ) -> tuple[PlannerResponse, PlannerOutput | None]:
+        sid = session_id or str(uuid4())
+        try:
+            wf_id = workflow_id or UUID(sid)
+        except Exception:
+            wf_id = uuid4()
+
+        allowed_tools = {t.name for t in self.tool_catalog}
+        system_prompt = self._build_system_prompt()
+        ctx_block = self._build_context_block(context=context, perception=perception, observation=observation)
+        user_prompt = f"User Goal: {goal}\n\n{ctx_block}".strip()
+        image_path = perception.som_screenshot_path if perception else None
+
+        last_err = ""
+        for attempt in range(1, self.max_schema_retries + 1):
+            attempt_prompt = user_prompt
+            if last_err:
+                attempt_prompt += (
+                    f"\n\n[PREVIOUS OUTPUT INVALID - RETRY {attempt}/{self.max_schema_retries}]\n"
+                    f"Validation Error: {last_err}\nFix the JSON to satisfy the schema exactly."
+                )
+            raw = self.provider.complete(system_prompt, attempt_prompt, image_path=image_path)
+            try:
+                obj = _extract_json_object(raw)
+                if str(obj.get("status", "")).lower() == "clarifying" or (
+                    "question" in obj and "tasks" not in obj
+                ):
+                    q = str(obj.get("question") or "Could you clarify your goal?")
+                    opts = [str(o) for o in (obj.get("options") or [])]
+                    return (
+                        PlannerResponse(
+                            session_id=sid,
+                            status="clarifying",
+                            reply=q,
+                            action="await_user_input",
+                            options=opts or None,
+                        ),
+                        None,
+                    )
+
+                plan = _validate_and_build_planner_output(
+                    raw_obj=obj,
+                    workflow_id=wf_id,
+                    session_id=sid,
+                    model_name=getattr(self.provider, "model", "llm"),
+                    allowed_tools=allowed_tools,
+                )
+                return (
+                    PlannerResponse(
+                        session_id=sid,
+                        status="ready",
+                        reply=plan.model_dump_json(),
+                        action="execute_plan",
+                    ),
+                    plan,
+                )
+            except Exception as exc:
+                last_err = str(exc)
+
+        raise PlanSchemaValidationError(
+            f"LLMPlanner failed schema validation after {self.max_schema_retries} attempts: {last_err}"
+        )
+
+    def replan_after_step(
+        self,
+        goal: str,
+        completed_tasks: list[str],
+        observed_result: str,
+        perception: PerceptionSnapshot | None = None,
+        session_id: str | None = None,
+    ) -> tuple[PlannerResponse, PlannerOutput | None]:
+        obs = (
+            f"Already completed steps: {completed_tasks}\n"
+            f"Observation / Failure on current step: {observed_result}\n"
+            "Produce ONLY the remaining tasks needed to finish the goal."
+        )
+        return self.plan(
+            goal=goal,
+            session_id=session_id,
+            perception=perception,
+            observation=obs,
+        )
+
+
+class ClosedLoopRunResult(BaseModel):
+    """Structured result from Supervisor-verified Fix 1 closed-loop execution."""
+
+    ok: bool
+    status: str  # COMPLETED | CLARIFYING | CONFIRMATION_REQUIRED | FAILED
+    plan: PlannerOutput | None = None
+    clarification: PlannerResponse | None = None
+    completed_steps: list[dict[str, Any]] = Field(default_factory=list)
+    safety_blocked_task: str | None = None
+    replan_count: int = 0
+    extracted_text: str = ""
+    url: str = ""
+    error: str | None = None
+    duration_s: float = 0.0
+
+
+class LLMSupervisedRunner:
+    """
+    Executes goals under Fix 1 architecture:
+      Input -> LLMPlanner (with live SoM + A11y perception) -> Worker (Playwright / tools)
+      -> Safety gate (irreversible actions) -> Supervisor (concrete post-conditions)
+      -> Healing (retry -> re-snapshot -> alt locator -> LLM replan).
+    """
+
+    def __init__(
+        self,
+        planner: LLMPlanner,
+        adapter: BrowserAdapter | None = None,
+        confirm_fn: Callable[[Task, SafetyDecision], bool] | None = None,
+        max_replans: int = 2,
+    ) -> None:
+        self.planner = planner
+        self.adapter = adapter
+        self.confirm_fn = confirm_fn
+        self.max_replans = max_replans
+
+    def _resolve_target(self, snap: PerceptionSnapshot | None, inputs: dict[str, Any]) -> Any:
+        mark_id = inputs.get("mark_id")
+        if snap and mark_id is not None:
+            for m in snap.marks:
+                if m.mark_id == int(mark_id):
+                    if m.ref in snap.refs:
+                        return m.ref
+                    if m.css_fallback:
+                        return m.css_fallback
+        target = inputs.get("target") or inputs.get("selector")
+        if snap and isinstance(target, str):
+            if target in snap.refs:
+                return target
+            tl = target.lower()
+            for m in snap.marks:
+                if m.name and (tl == m.name.lower() or tl in m.name.lower()):
+                    return m.ref if m.ref in snap.refs else (m.css_fallback or target)
+        return target
+
+    async def _run_leaf_browser_task(
+        self,
+        adapter: BrowserAdapter,
+        task: Task,
+        perception: PerceptionSnapshot | None,
+    ) -> tuple[bool, str, str]:
+        inputs = dict(task.inputs or {})
+        action = str(inputs.get("action") or "open").lower()
+        target = self._resolve_target(perception, inputs)
+
+        async def _op():
+            if action in ("open", "navigate", "open_url"):
+                return await adapter.open(str(inputs["url"]))
+            if action == "click":
+                return await adapter.click(target)
+            if action in ("type", "fill"):
+                return await adapter.type(target, str(inputs.get("value") or inputs.get("text") or ""))
+            if action == "select":
+                return await adapter.select(target, label=inputs.get("value"), value=inputs.get("value"))
+            if action == "press":
+                return await adapter.press(str(inputs.get("key") or "Enter"), target=target)
+            if action == "scroll":
+                return await adapter.scroll(direction=str(inputs.get("direction") or "down"))
+            if action == "wait_for":
+                return await adapter.wait_for(
+                    selector=inputs.get("selector"),
+                    text=inputs.get("text"),
+                    url_contains=inputs.get("url_contains"),
+                )
+            if action == "switch_tab":
+                return await adapter.switch_tab(
+                    index=inputs.get("index"),
+                    url_contains=inputs.get("url_contains"),
+                )
+            if action == "download":
+                return await adapter.download(target)
+            if action == "extract_text":
+                return await adapter.extract_text()
+            snap = await adapter.snapshot()
+            from browser_engine.models import BrowserStepResult
+
+            return BrowserStepResult(success=True, action="snapshot", url=snap.url, title=snap.title)
+
+        res = await execute_with_recovery(adapter, _op, target=target, goal=task.description, max_retries=2)
+        if not res.success:
+            return False, res.error or f"Step '{task.task_name}' failed", ""
+
+        # Supervisor post-condition verification (deterministic, never trust LLM claim alone)
+        pc_raw = inputs.get("post_condition") or {}
+        if isinstance(pc_raw, dict) and any(pc_raw.values()):
+            pc = PostCondition(**{k: v for k, v in pc_raw.items() if k in PostCondition.model_fields})
+            ok_pc, issues = await verify_postconditions(adapter, pc)
+            if not ok_pc:
+                return False, f"Supervisor post-condition failed: {'; '.join(issues)}", ""
+
+        ext = ""
+        if action == "extract_text":
+            ext = str((res.data or {}).get("text") or "")
+        return True, "", ext
+
+    async def run(self, goal: str, som_dir: str | None = None) -> ClosedLoopRunResult:
+        t0 = time.perf_counter()
+        owns_adapter = self.adapter is None
+        adapter = self.adapter or BrowserAdapter(headless=True)
+        completed_steps: list[dict[str, Any]] = []
+        extracted_chunks: list[str] = []
+        replan_count = 0
+
+        try:
+            resp, plan = self.planner.plan(goal=goal)
+            if resp.status == "clarifying" or plan is None:
+                return ClosedLoopRunResult(
+                    ok=False,
+                    status="CLARIFYING",
+                    clarification=resp,
+                    duration_s=time.perf_counter() - t0,
+                )
+
+            current_tasks = [t for t in plan.tasks if t.task_type == TaskType.LEAF]
+            last_plan = plan
+            idx = 0
+
+            while idx < len(current_tasks):
+                task = current_tasks[idx]
+                allowed, s_dec = require_user_confirmation(task, self.confirm_fn)
+                if not allowed:
+                    return ClosedLoopRunResult(
+                        ok=False,
+                        status="CONFIRMATION_REQUIRED",
+                        plan=last_plan,
+                        completed_steps=completed_steps,
+                        safety_blocked_task=task.task_name,
+                        replan_count=replan_count,
+                        url=adapter.page.url if adapter.page else "",
+                        error=s_dec.reason,
+                        duration_s=time.perf_counter() - t0,
+                    )
+
+                perception: PerceptionSnapshot | None = None
+                if adapter.page and not adapter.page.is_closed():
+                    await dismiss_overlays(adapter.page)
+                    perception = await perceive_page(
+                        adapter.page, output_dir=som_dir, llm_provider=self.planner.provider, goal=goal
+                    )
+
+                ok_step, err_msg, ext = await self._run_leaf_browser_task(adapter, task, perception)
+                if ok_step:
+                    if ext:
+                        extracted_chunks.append(ext)
+                    cur_url = adapter.page.url if adapter.page and not adapter.page.is_closed() else ""
+                    completed_steps.append(
+                        {"task": task.task_name, "tool": task.required_tool, "url": cur_url, "ok": True}
+                    )
+                    idx += 1
+                    continue
+
+                # Healing stage 4: replan cleanly using updated live perception + failure reason
+                if replan_count >= self.max_replans:
+                    return ClosedLoopRunResult(
+                        ok=False,
+                        status="FAILED",
+                        plan=last_plan,
+                        completed_steps=completed_steps,
+                        replan_count=replan_count,
+                        url=adapter.page.url if adapter.page else "",
+                        error=err_msg,
+                        duration_s=time.perf_counter() - t0,
+                    )
+
+                replan_count += 1
+                if adapter.page and not adapter.page.is_closed():
+                    perception = await perceive_page(
+                        adapter.page, output_dir=som_dir, llm_provider=self.planner.provider, goal=goal
+                    )
+                done_names = [s["task"] for s in completed_steps]
+                re_resp, new_plan = self.planner.replan_after_step(
+                    goal=goal,
+                    completed_tasks=done_names,
+                    observed_result=err_msg,
+                    perception=perception,
+                )
+                if re_resp.status == "clarifying" or new_plan is None:
+                    return ClosedLoopRunResult(
+                        ok=False,
+                        status="CLARIFYING",
+                        clarification=re_resp,
+                        completed_steps=completed_steps,
+                        replan_count=replan_count,
+                        duration_s=time.perf_counter() - t0,
+                    )
+                last_plan = new_plan
+                current_tasks = [t for t in new_plan.tasks if t.task_type == TaskType.LEAF]
+                idx = 0
+
+            final_url = adapter.page.url if adapter.page and not adapter.page.is_closed() else ""
+            if not extracted_chunks and adapter.page and not adapter.page.is_closed():
+                res_txt = await adapter.extract_text()
+                if res_txt.success and res_txt.data.get("text"):
+                    extracted_chunks.append(str(res_txt.data["text"]))
+            return ClosedLoopRunResult(
+                ok=True,
+                status="COMPLETED",
+                plan=last_plan,
+                completed_steps=completed_steps,
+                replan_count=replan_count,
+                extracted_text="\n".join(extracted_chunks)[:2000],
+                url=final_url,
+                duration_s=time.perf_counter() - t0,
+            )
+        finally:
+            if owns_adapter:
+                await adapter.close()
