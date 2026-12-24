@@ -119,6 +119,44 @@ class OpenRouterProvider(OpenAICompatibleProvider):
         )
 
 
+class GroqProvider(OpenAICompatibleProvider):
+    """Groq OpenAI-compatible fast inference provider (routes text + optional vision model cleanly)."""
+
+    def __init__(self, api_key: str | None = None, model: str | None = None) -> None:
+        _load_dotenv_if_present()
+        key = api_key or os.getenv("GROQ_API_KEY", "")
+        if not key:
+            raise RuntimeError("GROQ_API_KEY is required for GroqProvider.")
+        super().__init__(
+            name="groq",
+            base_url=os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1"),
+            api_key=key,
+            model=model or os.getenv("LLM_MODEL") or "openai/gpt-oss-120b",
+            extra_headers={"User-Agent": "AetherPhoenix/1.0"},
+        )
+        self.vision_model = os.getenv("GROQ_VISION_MODEL", "").strip()
+
+    def complete(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        image_path: str | None = None,
+        temperature: float = 0.0,
+    ) -> str:
+        if self.vision_model and image_path and Path(image_path).exists():
+            orig = self.model
+            self.model = self.vision_model
+            try:
+                return super().complete(system_prompt, user_prompt, image_path=image_path, temperature=temperature)
+            except Exception:
+                # Fall back to text-only completion if vision endpoint/model rejects image payload
+                self.model = orig
+                return super().complete(system_prompt, user_prompt, image_path=None, temperature=temperature)
+            finally:
+                self.model = orig
+        return super().complete(system_prompt, user_prompt, image_path=None, temperature=temperature)
+
+
 class OpenAIProvider(OpenAICompatibleProvider):
     def __init__(self, api_key: str | None = None, model: str | None = None) -> None:
         _load_dotenv_if_present()
@@ -261,6 +299,8 @@ def build_llm_provider(provider_name: str | None = None, model: str | None = Non
         return MockLLMProvider(model=model or "mock-llm-v1")
     if chosen == "openrouter":
         return OpenRouterProvider(model=model)
+    if chosen == "groq":
+        return GroqProvider(model=model)
     if chosen == "openai":
         return OpenAIProvider(model=model)
     if chosen == "anthropic":
@@ -271,6 +311,8 @@ def build_llm_provider(provider_name: str | None = None, model: str | None = Non
     # auto detection order based on configured environment keys
     if os.getenv("OPENROUTER_API_KEY"):
         return OpenRouterProvider(model=model)
+    if os.getenv("GROQ_API_KEY"):
+        return GroqProvider(model=model)
     if os.getenv("OPENAI_API_KEY"):
         return OpenAIProvider(model=model)
     if os.getenv("ANTHROPIC_API_KEY"):

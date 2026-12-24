@@ -17,6 +17,7 @@ from llm_planner.planner import (
 )
 from llm_planner.providers import (
     AnthropicProvider,
+    GroqProvider,
     LLMProvider,
     MockLLMProvider,
     OllamaProvider,
@@ -35,6 +36,7 @@ __all__ = [
     "DEFAULT_TOOL_CATALOG",
     "ExecutionController",
     "GoalInputLayer",
+    "GroqProvider",
     "LLMPlanner",
     "LLMProvider",
     "LLMSupervisedRunner",

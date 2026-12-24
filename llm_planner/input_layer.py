@@ -87,11 +87,29 @@ class WhisperAPISTTProvider:
         self,
         api_key: str | None = None,
         base_url: str | None = None,
-        model: str = "whisper-1",
+        model: str | None = None,
     ) -> None:
-        self.api_key = api_key or os.getenv("OPENAI_API_KEY", "")
-        self.base_url = (base_url or os.getenv("OPENAI_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
-        self.model = model
+        from llm_planner.providers import _load_dotenv_if_present
+
+        _load_dotenv_if_present()
+        openai_key = os.getenv("OPENAI_API_KEY", "")
+        groq_key = os.getenv("GROQ_API_KEY", "")
+        if api_key:
+            self.api_key = api_key
+            self.base_url = (base_url or os.getenv("OPENAI_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
+            self.model = model or "whisper-1"
+        elif openai_key:
+            self.api_key = openai_key
+            self.base_url = (base_url or os.getenv("OPENAI_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
+            self.model = model or "whisper-1"
+        elif groq_key:
+            self.api_key = groq_key
+            self.base_url = (base_url or os.getenv("GROQ_BASE_URL") or "https://api.groq.com/openai/v1").rstrip("/")
+            self.model = model or os.getenv("GROQ_WHISPER_MODEL") or "whisper-large-v3-turbo"
+        else:
+            self.api_key = ""
+            self.base_url = (base_url or os.getenv("OPENAI_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
+            self.model = model or "whisper-1"
 
     def transcribe(self, audio_path: str) -> str:
         if not self.api_key:
@@ -119,6 +137,7 @@ class WhisperAPISTTProvider:
             headers={
                 "Authorization": f"Bearer {self.api_key}",
                 "Content-Type": f"multipart/form-data; boundary={boundary}",
+                "User-Agent": "AetherPhoenix/1.0",
             },
             method="POST",
         )
@@ -138,8 +157,11 @@ def build_default_stt_provider(mode: str | None = None) -> SpeechToTextProvider:
         return WhisperAPISTTProvider()
     if selected == "local":
         return WhisperLocalSTTProvider()
-    # auto: prefer OpenAI Whisper API if key present, else local whisper, else clean error on use
-    if os.getenv("OPENAI_API_KEY"):
+    # auto: prefer OpenAI or Groq Whisper API if key present, else local whisper, else clean error on use
+    from llm_planner.providers import _load_dotenv_if_present
+
+    _load_dotenv_if_present()
+    if os.getenv("OPENAI_API_KEY") or os.getenv("GROQ_API_KEY"):
         return WhisperAPISTTProvider()
     return WhisperLocalSTTProvider()
 
