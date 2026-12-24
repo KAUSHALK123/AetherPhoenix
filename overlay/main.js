@@ -109,8 +109,33 @@ app.whenReady().then(() => {
 
   if (process.argv.includes('--smoke')) {
     runSmokeCheck();
+  } else if (process.argv.includes('--bench-summon')) {
+    runBenchSummon();
   }
 });
+
+async function runBenchSummon() {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  win.webContents.once('did-finish-load', async () => {
+    try {
+      await wait(250);
+      const samples = [];
+      for (let i = 0; i < 20; i++) {
+        win.hide();
+        isVisible = false;
+        const t0 = performance.now();
+        toggleSummon();
+        samples.push(performance.now() - t0);
+        await wait(20);
+      }
+      console.log('BENCH_SUMMON:' + JSON.stringify({ samples }));
+      app.exit(0);
+    } catch (err) {
+      console.error('BENCH_ERROR:', err);
+      app.exit(2);
+    }
+  });
+}
 
 async function runSmokeCheck() {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -139,6 +139,7 @@ async def render_live_som_boxes(
             if (!layer) {
                 layer = document.createElement('div');
                 layer.id = '__phoenix_som_layer__';
+                layer.setAttribute('aria-hidden', 'true');
                 document.body.appendChild(layer);
             }
             layer.innerHTML = '';
@@ -183,6 +184,7 @@ async def move_agent_cursor(
             if (!cur) {
                 cur = document.createElement('div');
                 cur.id = '__phoenix_agent_cursor__';
+                cur.setAttribute('aria-hidden', 'true');
                 cur.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none">
                   <path d="M4 2L20 11L13 13.5L10 21L4 2Z" fill="#0ea5e9" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
                 </svg>`;
@@ -192,6 +194,7 @@ async def move_agent_cursor(
             if (!pill) {
                 pill = document.createElement('div');
                 pill.id = '__phoenix_action_badge__';
+                pill.setAttribute('aria-hidden', 'true');
                 document.body.appendChild(pill);
             }
             cur.style.left = Math.round(x) + 'px';

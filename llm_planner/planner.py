@@ -537,7 +537,7 @@ class LLMSupervisedRunner:
         await self.controller.emit({"type": "status", "status": "thinking", "goal": goal})
 
         try:
-            resp, plan = self.planner.plan(goal=goal)
+            resp, plan = await asyncio.to_thread(self.planner.plan, goal=goal)
             if resp.status == "clarifying" or plan is None:
                 self.controller.status = "idle"
                 return ClosedLoopRunResult(
@@ -570,7 +570,8 @@ class LLMSupervisedRunner:
                         cur_perc = None
                         if adapter.page and not adapter.page.is_closed():
                             cur_perc = await perceive_page(adapter.page, output_dir=som_dir, llm_provider=None, goal=new_goal)
-                        re_resp, new_plan = self.planner.replan_after_step(
+                        re_resp, new_plan = await asyncio.to_thread(
+                            self.planner.replan_after_step,
                             goal=new_goal,
                             completed_tasks=[s["task"] for s in completed_steps],
                             observed_result=f"User interrupted and redirected to: {new_goal}",
@@ -718,7 +719,8 @@ class LLMSupervisedRunner:
                         adapter.page, output_dir=som_dir, llm_provider=self.planner.provider, goal=goal
                     )
                 done_names = [s["task"] for s in completed_steps]
-                re_resp, new_plan = self.planner.replan_after_step(
+                re_resp, new_plan = await asyncio.to_thread(
+                    self.planner.replan_after_step,
                     goal=goal,
                     completed_tasks=done_names,
                     observed_result=err_msg,

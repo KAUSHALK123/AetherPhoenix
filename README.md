@@ -364,3 +364,38 @@ $env:PLANNER_MODE="legacy"
 ```
 
 See [docs/architecture-notes.md](docs/architecture-notes.md) and [docs/fix1.md](docs/fix1.md) for architecture details and benchmark results.
+
+---
+
+## 🪟 Fix 2 & Fix 3 — Always-On-Top Overlay (`overlay/`), Token API (`api/`), CDP Attach & Smart Forms (`forms/`)
+
+### 1. Launch Throwaway CDP Chrome Profile (Windows)
+```powershell
+& "C:\Program Files\Google\Chrome\Application\chrome.exe" `
+  --remote-debugging-port=9222 `
+  --user-data-dir="$env:TEMP\aether-cdp-profile" `
+  --no-first-run `
+  --no-default-browser-check
+```
+
+### 2. Start Localhost Token-Protected API & Electron Overlay Pill
+```powershell
+# Terminal 1 — FastAPI localhost overlay API (optional AETHER_ALLOWED_DOMAINS="example.com,127.0.0.1")
+$env:AETHER_OVERLAY_TOKEN = "local-dev-secret"
+$env:AETHER_CDP_URL = "http://127.0.0.1:9222"
+python -m uvicorn api.server:app --host 127.0.0.1 --port 8765
+
+# Terminal 2 — Electron Dynamic-Island pill (Ctrl+Shift+Space summon/hide, Ctrl+Shift+Esc emergency stop)
+cd overlay
+npm install --no-audit --no-fund
+Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
+$env:AETHER_OVERLAY_API = "http://127.0.0.1:8765"
+$env:AETHER_OVERLAY_TOKEN = "local-dev-secret"
+npx electron .
+```
+
+### 3. Run All Fix 1–3 Suites, Performance Budgets (`n=20`) & 15-Task Benchmark
+```powershell
+python -m pytest tests/llm_planner tests/vision tests/overlay tests/forms tests/browser_engine tests/benchmark -v
+```
+See [docs/fix2.md](docs/fix2.md), [docs/fix3.md](docs/fix3.md), [docs/STANDARDS_CHECKLIST.md](docs/STANDARDS_CHECKLIST.md), and [docs/metrics.md](docs/metrics.md).

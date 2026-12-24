@@ -1,0 +1,90 @@
+{
+  "metrics": {
+    "I-1": {
+      "n": 20,
+      "p50": 2.38,
+      "p95": 3.05,
+      "min": 2.03,
+      "max": 3.8,
+      "budget": "< 300 ms",
+      "pass": true
+    },
+    "I-2": {
+      "n": 20,
+      "p50": 9.3,
+      "p95": 10.29,
+      "min": 8.14,
+      "max": 10.67,
+      "budget": "p50 < 2000 ms (local mock STT/LLM; cloud adds RTT)",
+      "pass": true
+    },
+    "I-3": {
+      "n": 20,
+      "p50": 216.76,
+      "p95": 241.58,
+      "min": 200.68,
+      "max": 298.43,
+      "budget": "p50 < 1500 ms",
+      "pass": true
+    },
+    "I-4": {
+      "n": 20,
+      "p50": 15.46,
+      "p95": 16.1,
+      "min": 0.06,
+      "max": 17.17,
+      "budget": "< 500 ms",
+      "pass": true
+    },
+    "I-5": {
+      "n": 20,
+      "p50": 19.89,
+      "p95": 27.26,
+      "min": 12.86,
+      "max": 32.03,
+      "budget": "< 200 ms",
+      "pass": true
+    }
+  },
+  "benchmark_15_tasks": {
+    "total_tasks": 15,
+    "legacy_pass": 0,
+    "legacy_rate": 0.0,
+    "llm_pass": 15,
+    "llm_rate": 100.0,
+    "legacy_per_task": {
+      "01_search_open_result": false,
+      "02_form_fill_confirm": false,
+      "03_canvas_unlabeled": false,
+      "04_cookie_overlay": false,
+      "05_multi_tab_download": false,
+      "06_smart_form_tab_readback": false,
+      "07_smart_form_iframe": false,
+      "08_smart_form_shadow_dom": false,
+      "09_smart_form_custom_dropdown": false,
+      "10_smart_form_multistep": false,
+      "11_smart_form_validation_error": false,
+      "12_smart_form_sensitive_gate": false,
+      "13_dialog_confirm": false,
+      "14_pagination_extract": false,
+      "15_healing_replan": false
+    },
+    "llm_per_task": {
+      "01_search_open_result": true,
+      "02_form_fill_confirm": true,
+      "03_canvas_unlabeled": true,
+      "04_cookie_overlay": true,
+      "05_multi_tab_download": true,
+      "14_pagination_extract": true,
+      "15_healing_replan": true,
+      "13_dialog_confirm": true,
+      "06_smart_form_tab_readback": true,
+      "07_smart_form_iframe": true,
+      "08_smart_form_shadow_dom": true,
+      "09_smart_form_custom_dropdown": true,
+      "12_smart_form_sensitive_gate": true,
+      "11_smart_form_validation_error": true,
+      "10_smart_form_multistep": true
+    }
+  }
+}

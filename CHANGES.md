@@ -51,5 +51,7 @@ All existing files remain preserved behind config flags (`PLANNER_MODE="legacy"`
 - `forms/` (`__init__.py`, `models.py`, `discovery.py`, `mapper.py`, `filler.py`)
 - `tests/forms/test_fix3_smart_forms.py`
 - `docs/fix3.md`
+- `tests/benchmark/` (`run_metrics_and_15_tasks.py`, `test_benchmark_and_metrics.py`)
+- `docs/benchmark_results.json`
 - `docs/STANDARDS_CHECKLIST.md`, `docs/PROGRESS.md`, `docs/metrics.md`
 - `CHANGES.md`
