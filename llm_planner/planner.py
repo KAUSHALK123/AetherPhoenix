@@ -644,10 +644,15 @@ class LLMSupervisedRunner:
                     return self._mark_to_target(snap, m, target)
             # Pass 2: substring / snake_case token match (e.g. 'search_input' -> Search combobox/searchbox)
             norm_tl = tl.replace("_", " ").strip()
+            is_click_search = str(inputs.get("action") or "").lower() == "click" and "search" in norm_tl
             for m in snap.marks:
                 mn = (m.name or "").lower()
+                if is_click_search and any(bad in mn for bad in ("clear", "close", "dismiss")):
+                    continue
                 if mn and (norm_tl in mn or ("search" in norm_tl and ("search" in mn or m.role in ("searchbox", "combobox")))):
                     return self._mark_to_target(snap, m, target)
+            if is_click_search:
+                return 'button#search-icon-legacy, button[aria-label="Search"]'
             if "search" in norm_tl:
                 for m in snap.marks:
                     if m.role in ("combobox", "searchbox", "textbox"):
