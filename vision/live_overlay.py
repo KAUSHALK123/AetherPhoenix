@@ -274,6 +274,64 @@ async def clear_live_overlays(page: Page) -> None:
     )
 
 
+async def render_green_candidate_highlights(
+    page: Page,
+    candidates: list[dict[str, Any]],
+    chosen_index: int | None = None,
+) -> None:
+    """Draw numbered GREEN candidate boxes on the live page when asking the user to choose."""
+    if page.is_closed():
+        return
+    await ensure_overlay_injected(page)
+    payload = [
+        {
+            "index": i + 1,
+            "label": str(c.get("label") or c.get("name") or c.get("text") or f"Option {i + 1}")[:48],
+            "bbox": c.get("bbox") or {},
+            "chosen": (chosen_index == i + 1),
+        }
+        for i, c in enumerate(candidates)
+        if c.get("bbox")
+    ]
+    await page.evaluate(
+        """(items) => {
+            const layer = document.getElementById('__phoenix_som_layer__');
+            if (!layer) return;
+            layer.innerHTML = '';
+            for (const it of items) {
+                const b = it.bbox;
+                if (!b || !b.width || !b.height) continue;
+                const box = document.createElement('div');
+                box.className = '__phoenix_green_candidate';
+                box.style.position = 'fixed';
+                box.style.left = b.x + 'px';
+                box.style.top = b.y + 'px';
+                box.style.width = b.width + 'px';
+                box.style.height = b.height + 'px';
+                box.style.border = it.chosen ? '3px solid #16a34a' : '2px solid #22c55e';
+                box.style.background = it.chosen ? 'rgba(34, 197, 94, 0.28)' : 'rgba(34, 197, 94, 0.10)';
+                box.style.borderRadius = '6px';
+                box.style.boxSizing = 'border-box';
+                box.style.pointerEvents = 'none';
+                const badge = document.createElement('span');
+                badge.textContent = '#' + it.index + ' ' + it.label;
+                badge.style.position = 'absolute';
+                badge.style.top = '-20px';
+                badge.style.left = '0px';
+                badge.style.background = it.chosen ? '#15803d' : '#22c55e';
+                badge.style.color = '#ffffff';
+                badge.style.font = 'bold 11px sans-serif';
+                badge.style.padding = '1px 6px';
+                badge.style.borderRadius = '4px';
+                badge.style.whiteSpace = 'nowrap';
+                box.appendChild(badge);
+                layer.appendChild(box);
+            }
+        }""",
+        payload,
+    )
+
+
 def find_mark_bbox(marks: list[SoMMark], ref: str | None = None, name_hint: str | None = None) -> tuple[int | None, BoundingBox | None]:
     """Looks up the SoM mark_id and bounding box for a resolved ref or target label."""
     if ref:
