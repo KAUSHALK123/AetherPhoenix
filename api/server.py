@@ -93,6 +93,33 @@ class OverlayAPIService:
         self.last_result: dict[str, Any] | None = None
         self.cdp_url: str | None = os.getenv("AETHER_CDP_URL") or None
         self.adapter: BrowserAdapter | None = None
+        self.active_is_form: bool = False
+
+    @staticmethod
+    def classify_intent(goal: str, active_url: str = "", active_is_form: bool = False) -> str:
+        """Classifies user goal into form_fill | browse | research | other (Item 3)."""
+        low = (goal or "").lower()
+        if any(
+            k in low
+            for k in (
+                "fill the form",
+                "fill in the form",
+                "fill in the missing fields",
+                "missing fields",
+                "submit the form",
+                "enter my name",
+                "from the dropdown",
+                "in the dropdown",
+            )
+        ):
+            return "form_fill"
+        if active_is_form and any(k in low for k in ("fill", "choose", "select", "submit", "leave", "empty")):
+            return "form_fill"
+        if any(k in low for k in ("summarize", "compare", "research", "tell me the")):
+            return "research"
+        if any(k in low for k in ("open", "search", "click", "scroll", "go back", "tab")):
+            return "browse"
+        return "other"
 
     async def _on_controller_event(self, payload: dict[str, Any]) -> None:
         await self.broadcast(payload)
@@ -165,6 +192,64 @@ class OverlayAPIService:
         async def _run():
             try:
                 adapter = await self._ensure_adapter(cdp_url=cdp_url)
+                cur_u = adapter.page.url if (adapter.page and not adapter.page.is_closed()) else ""
+                intent = self.classify_intent(goal, active_url=cur_u, active_is_form=self.active_is_form)
+                if intent == "form_fill":
+                    from forms import run_smart_form_workflow
+
+                    self.active_is_form = True
+
+                    async def _c_tab(candidates):
+                        top = candidates[0]
+                        return await self.request_overlay_confirmation(
+                            f"Confirm Target Form Tab [{top.tab_index}]",
+                            f"Select [{top.tab_index}] ({top.title})?",
+                            "MEDIUM",
+                        )
+
+                    async def _c_sens(row):
+                        return await self.request_overlay_confirmation(
+                            f"Confirm Sensitive Field: {row.label}",
+                            f"Allow filling '{row.label}' ({row.field_type})?",
+                            "CRITICAL",
+                        )
+
+                    async def _c_sub(report):
+                        await self.broadcast(
+                            {
+                                "type": "form_info",
+                                "message": report.discovery_message,
+                                "preview_table": report.preview_table,
+                                "missing_fields": report.missing_fields,
+                            }
+                        )
+                        return await self.request_overlay_confirmation(
+                            "Final Form Submit Review",
+                            f"{report.discovery_message}. Missing: {report.missing_fields or 'none'}. Submit now?",
+                            "HIGH",
+                        )
+
+                    disc, _fplan, rep = await run_smart_form_workflow(
+                        adapter=adapter,
+                        prompt_text=goal,
+                        confirm_tab_fn=_c_tab,
+                        confirm_sensitive_fn=_c_sens,
+                        confirm_submit_fn=_c_sub,
+                    )
+                    self.last_result = {
+                        "ok": True,
+                        "status": "COMPLETED" if rep.submitted else "CONFIRMATION_REQUIRED",
+                        "intent": "form_fill",
+                        "missing_fields": rep.missing_fields,
+                        "filled_count": rep.filled_count,
+                        "verified_count": rep.verified_count,
+                        "discovery": disc.model_dump(mode="json"),
+                        "url": adapter.page.url if adapter.page else "",
+                    }
+                    self.controller.status = "done"
+                    await self.broadcast({"type": "completed", "result": self.last_result})
+                    return
+
                 planner = self._build_planner()
 
                 async def _async_confirm(task: Task, dec: SafetyDecision) -> bool:
