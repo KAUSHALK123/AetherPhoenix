@@ -122,7 +122,7 @@ class OverlayAPIService:
             return "form_fill"
         if active_is_form and any(k in low for k in ("fill", "choose", "select", "submit", "leave", "empty")):
             return "form_fill"
-        if any(k in low for k in ("summarize", "compare", "research", "tell me the")):
+        if any(k in low for k in ("research", "find out about", "compare sources", "what is the latest", "summarize", "tell me the")):
             return "research"
         if any(k in low for k in ("open", "search", "click", "scroll", "go back", "tab")):
             return "browse"
