@@ -56,7 +56,7 @@ def extract_and_validate_slots(
         h = hint.lower().strip()
         for f in fields:
             lbl = str(f.get("label") or f.get("name") or f.get("id") or "").lower()
-            if h in lbl or lbl in h:
+            if h == lbl or re.search(rf"\b{re.escape(h)}\b", lbl) or re.search(rf"\b{re.escape(lbl)}\b", h):
                 return f
         return None
 
