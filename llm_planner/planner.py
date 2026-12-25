@@ -1335,6 +1335,10 @@ class LLMSupervisedRunner:
                             url=cur_url,
                             tab_index=cur_t_idx,
                         )
+                        if entry.action == "click" and cur_url and cur_url != "about:blank":
+                            self.context_manager.record_opened_item(
+                                title=_t, url=cur_url, ref=entry.target, tab_id=cur_t_idx
+                            )
                     completed_steps.append(
                         {"task": task.task_name, "tool": task.required_tool, "url": cur_url, "ok": True}
                     )

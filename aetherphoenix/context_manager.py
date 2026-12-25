@@ -60,6 +60,26 @@ class ContextManager:
         self.last_url: str = ""
         self.current_results_list: list[dict[str, Any]] = []
         self.last_results_list: list[dict[str, Any]] = []
+        self.opened_items: list[dict[str, Any]] = []
+
+    def record_opened_item(
+        self, title: str, url: str, ref: str = "", tab_id: int = 0, played: bool = True
+    ) -> None:
+        if not url or url == "about:blank":
+            return
+        self.opened_items = [x for x in self.opened_items if x.get("url") != url]
+        self.opened_items.append(
+            {
+                "title": (title or "")[:100],
+                "url": url,
+                "ref": ref,
+                "tab_id": tab_id,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "played": played,
+            }
+        )
+        if len(self.opened_items) > 15:
+            self.opened_items = self.opened_items[-15:]
 
     def update_result_items(self, items: list[dict[str, Any]] | None) -> None:
         if items:
@@ -199,6 +219,12 @@ class ContextManager:
                         refs["topic_item_match"] = hits[0]
                     elif len(hits) > 1:
                         refs["ambiguous_item_matches"] = hits[:4]
+        if "ordinal_match" not in refs and self.opened_items:
+            if re.search(r"\b(opened before|previous video|previous one)\b", low):
+                refs["opened_match"] = self.opened_items[-2] if len(self.opened_items) >= 2 else self.opened_items[-1]
+            elif re.search(r"\b(last one i opened|last opened|that video)\b", low):
+                refs["opened_match"] = self.opened_items[-1]
+
         return refs
 
     def _compact_turns(self) -> None:
