@@ -650,6 +650,27 @@ class LLMSupervisedRunner:
                 target = self._resolve_target(perception, {"target": desc_hint})
 
         async def _op():
+            if action == "new_tab" or (
+                action in ("open", "navigate", "open_url")
+                and str(inputs.get("url") or inputs.get("target") or "").strip().lower()
+                in ("", "new_tab", "new tab", "tab")
+            ):
+                from browser_engine.models import BrowserStepResult
+
+                if adapter._context is not None:
+                    new_p = await adapter._context.new_page()
+                    adapter._pages = [p for p in adapter._context.pages if not p.is_closed()]
+                    adapter._active_page = new_p
+                    target_u = str(inputs.get("url") or "").strip()
+                    if target_u.startswith("http"):
+                        await new_p.goto(target_u, wait_until="domcontentloaded", timeout=adapter.default_timeout_ms)
+                    return BrowserStepResult(
+                        success=True,
+                        action="new_tab",
+                        url=new_p.url,
+                        title=await new_p.title(),
+                        strategy_used="context.new_page",
+                    )
             if action in ("open", "navigate", "open_url"):
                 return await adapter.open(str(inputs.get("url") or inputs.get("target") or ""))
             if action in ("go_back", "back"):
