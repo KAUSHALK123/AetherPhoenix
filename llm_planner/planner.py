@@ -951,6 +951,51 @@ class LLMSupervisedRunner:
                 cur_url, cur_title, cur_idx, open_tabs = await self._collect_tab_state(adapter)
                 domain = (urlparse(cur_url).hostname or "").lower() if cur_url else ""
 
+                # Item 2: Deterministic guard 1 — never call LLM on chrome-error:// or blank page for non-navigation goals
+                is_nav_goal = bool(
+                    re.search(r"^\s*(?:open|go to|visit|navigate)\b|https?://", goal or "", re.I)
+                )
+                if cur_url.startswith("chrome-error://") and not is_nav_goal:
+                    err_txt = f"page failed to load: {cur_url}"
+                    self.controller.status = "failed"
+                    await self.controller.emit({"type": "status", "status": "failed", "error": err_txt, "goal": goal})
+                    return ClosedLoopRunResult(
+                        ok=False,
+                        status="FAILED",
+                        url=cur_url,
+                        error=err_txt,
+                        duration_s=time.perf_counter() - t0,
+                    )
+
+                # Item 2: Deterministic guard 2 — bare pronoun/ordinal without candidates -> clarify directly
+                low_g = (goal or "").lower().strip()
+                has_pronoun_or_ord = bool(
+                    re.match(r"^(?:click|open|play|select)\s+(?:that|it|this|the\s+(?:second|2nd|third|3rd|fourth|4th|fifth|5th|last))\b", low_g)
+                )
+                if has_pronoun_or_ord and self.context_manager is not None:
+                    refs_chk = self.context_manager.resolve_references(goal)
+                    if not any(
+                        refs_chk.get(k)
+                        for k in ("ordinal_match", "topic_item_match", "it_ref", "opened_match")
+                    ) and not (self.context_manager.current_results_list or self.context_manager.last_results_list):
+                        from shared.contracts.planner import PlannerResponse as _PR
+
+                        q = "Which item on the page did you mean?"
+                        self.controller.status = "idle"
+                        return ClosedLoopRunResult(
+                            ok=False,
+                            status="CLARIFYING",
+                            clarification=_PR(
+                                session_id=str(uuid4()),
+                                status="clarifying",
+                                reply=q,
+                                action="await_user_input",
+                                options=None,
+                            ),
+                            url=cur_url,
+                            duration_s=time.perf_counter() - t0,
+                        )
+
                 if self.memory_store is not None:
                     override = is_scope_override_phrase(goal)
                     if override:
