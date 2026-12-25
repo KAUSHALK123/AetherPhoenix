@@ -45,3 +45,12 @@ Executed via live `OverlayAPIService` (`/goal`, `/control`, `/confirm`, `/ws`) -
 | 9 | open YouTube and search for ML (after restart) | PASS | 4.50s | yes (`#open open YouTube`, ripple=0) | Restarted `ContextManager` + `PersistentMemoryStore` and executed cleanly |
 | 9 | forget that preference | PASS | 0.02s | no | Updated memory cleanly |
 | 9 | Open Wikipedia (after deleting `.aetherphoenix_memory/`) | PASS | 3.79s | yes (`#open Open Wikipedia`, ripple=0) | Recovered cleanly with missing memory folder |
+
+## Fix 1–4 Live Verification (3 Runs Each, Ollama `qwen2.5:3b`)
+| Scenario | Pass / 3 | Notes |
+|---|---:|---|
+| 1. `"open new tab"` (start page ≠ `about:blank`) | **0 / 3** | `3b` planner still produced `about:blank`/failed on `new_tab` |
+| 2. `"open google"` (no tab open) | **3 / 3** | Opened `google.com` cleanly |
+| 3. `"open google"` (tab already open) | **3 / 3** | Switched tab without opening duplicate |
+| 4. `"open youtube"` → `"search machine learning"` | **0 / 3** | `3b` timed out / failed on YouTube search |
+| 5. Unreachable site (`https://abcxyz123.fake`) | **3 / 3** | Healing retried then reported clear error |
