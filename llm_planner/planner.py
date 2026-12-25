@@ -1169,7 +1169,36 @@ class LLMSupervisedRunner:
                     planner_ctx["scope_decision"] = scope_dec_dict
 
             try:
-                if (
+                if re.match(r"^(?:open\s+(?:a\s+)?new\s+tab|new\s+tab)\.?$", (goal or "").strip(), re.I):
+                    from uuid import uuid4 as _u4
+
+                    _fast_nt = {
+                        "workflow_spec": "Open a new tab",
+                        "tasks": [
+                            {
+                                "task_id": str(_u4()),
+                                "task_name": "Open new tab",
+                                "description": "Open a new browser tab",
+                                "task_type": "LEAF",
+                                "required_tool": "browser_automation",
+                                "inputs": {"action": "new_tab"},
+                            }
+                        ],
+                    }
+                    plan = _validate_and_build_planner_output(
+                        raw_obj=_fast_nt,
+                        workflow_id=_u4(),
+                        session_id=str(_u4()),
+                        model_name="deterministic-new-tab-fastpath",
+                        allowed_tools={t.name for t in self.planner.tool_catalog},
+                    )
+                    resp = PlannerResponse(
+                        session_id=plan.metadata.session_id or "",
+                        status="ready",
+                        reply=plan.model_dump_json(),
+                        action="execute_plan",
+                    )
+                elif (
                     scope_dec_dict
                     and scope_dec_dict.get("scope") == "in_page"
                     and scope_dec_dict.get("target_element_ref")

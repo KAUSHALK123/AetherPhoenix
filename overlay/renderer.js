@@ -128,7 +128,13 @@ document.getElementById('micBtn').onclick = async () => {
           try {
             const resp = await apiPost('/goal/voice', { audio_b64: b64, ext: 'webm' });
             const data = await resp.json();
-            transcriptEdit.value = data.transcript || '';
+            const txt = data.transcript || '';
+            transcriptEdit.value = txt;
+            goalInput.value = txt;
+            const div = document.createElement('div');
+            div.className = 'log-item';
+            div.textContent = `[Voice] "${txt}"`;
+            logList.appendChild(div);
             transcriptEdit.focus();
           } catch (err) {
             transcriptEdit.value = '';
