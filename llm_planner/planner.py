@@ -1171,6 +1171,46 @@ class LLMSupervisedRunner:
                     )
                     if pre_perception is not None and pre_perception.result_items:
                         self.context_manager.update_result_items(pre_perception.result_items)
+                    if self.visible_overlay and pre_perception is not None and pre_perception.marks and adapter.page and not adapter.page.is_closed():
+                        try:
+                            await render_live_som_boxes(adapter.page, pre_perception.marks)
+                        except Exception:
+                            pass
+                    # Deterministic ordinal/result-item click (prevents LLM hallucination on "click the second video")
+                    if pre_perception is not None and pre_perception.result_items and re.search(
+                        r"\b(?:click|open|play|select)\b.*\b(?:first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|last)\b",
+                        goal or "",
+                        re.I,
+                    ):
+                        ord_refs = self.context_manager.resolve_references(goal)
+                        ord_m = ord_refs.get("ordinal_match")
+                        if ord_m and (ord_m.get("ref") or ord_m.get("url")):
+                            chosen_ref = ord_m.get("ref")
+                            if self.visible_overlay and adapter.page and not adapter.page.is_closed():
+                                try:
+                                    await render_live_som_boxes(adapter.page, pre_perception.marks, chosen_ref=chosen_ref)
+                                except Exception:
+                                    pass
+                            target_val = chosen_ref or ord_m.get("url")
+                            act_name = "click" if chosen_ref else "navigate"
+                            res_ord = await adapter.execute(
+                                {"action": act_name, "target": target_val, "url": ord_m.get("url")}
+                            )
+                            if res_ord.ok:
+                                self.context_manager.record_opened_item(
+                                    title=ord_m.get("title", ""),
+                                    url=adapter.page.url if adapter.page and not adapter.page.is_closed() else (ord_m.get("url") or ""),
+                                    ref=chosen_ref or "",
+                                    tab_index=cur_idx,
+                                )
+                                self.controller.status = "done"
+                                return ClosedLoopRunResult(
+                                    ok=True,
+                                    status="COMPLETED",
+                                    url=adapter.page.url if adapter.page and not adapter.page.is_closed() else "",
+                                    extracted_text=f"Opened: {ord_m.get('title') or target_val}",
+                                    duration_s=time.perf_counter() - t0,
+                                )
                     self.context_manager.add_user_turn(goal, source=input_source)
                     ctx_block = self.context_manager.format_prompt_block(
                         goal=goal,
