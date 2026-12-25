@@ -257,6 +257,10 @@ class LLMPlanner:
             '"task_type":"LEAF","required_tool":"browser_automation","category":"BROWSER",'
             '"priority":"MEDIUM","dependencies":[],"risk_level":"LOW|MEDIUM|HIGH",'
             '"inputs":{"action":"...","url":"...","target":"e4","value":"..."}}]}\n'
+            "Examples:\n"
+            '1) "Open YouTube" -> {"workflow_spec":"Open YouTube","tasks":[{"task_id":"s1","task_name":"Open YouTube","required_tool":"browser_automation","category":"BROWSER","inputs":{"action":"open","url":"https://www.youtube.com"}}]}\n'
+            '2) "Search monitors" (searchbox e4) -> {"workflow_spec":"Search monitors","tasks":[{"task_id":"s1","task_name":"Type monitors","required_tool":"browser_automation","category":"BROWSER","inputs":{"action":"type","target":"e4","value":"monitors"}},{"task_id":"s2","task_name":"Submit","required_tool":"browser_automation","category":"BROWSER","inputs":{"action":"press","key":"Enter"}}]}\n'
+            '3) "Scroll down" -> {"workflow_spec":"Scroll down","tasks":[{"task_id":"s1","task_name":"Scroll down","required_tool":"browser_automation","category":"BROWSER","inputs":{"action":"scroll","direction":"down"}}]}\n'
             f"Tools: {tools_json}\n"
             "Respond ONLY with valid JSON. No markdown prose outside JSON."
         )
