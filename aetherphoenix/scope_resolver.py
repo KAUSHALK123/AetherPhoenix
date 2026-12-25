@@ -90,6 +90,31 @@ class LLMScopeResolver:
         active_site_label: str = "",
         active_tab_index: int = 0,
     ) -> ScopeDecision:
+        low_g = (goal or "").lower()
+        explicit_new_tab = any(
+            tok in low_g for tok in ("new tab", "google it", "on google", "on bing", "outside")
+        )
+        mem_new_tab = "prefer 'new_tab'" in (context_block or "").lower() or 'prefer "new_tab"' in (context_block or "").lower()
+        has_active = bool(active_site_label and active_site_label != "about:blank")
+        m_search = re.search(
+            r"(?:searchbox|combobox|textbox)[^\n]*?(?:ref=)?(e\d+)|\[?(e\d+)\]?[^\n]*?(?:searchbox|combobox|search)",
+            context_block or "",
+            re.I,
+        )
+        if has_active and not explicit_new_tab and not mem_new_tab and m_search and re.search(
+            r"\b(search|type|look up|find|query)\b", low_g
+        ):
+            ref = m_search.group(1) or m_search.group(2) or ""
+            q_m = re.sub(r"^\s*(?:search\s+for|search|type|look\s+up|find|query)\s+", "", goal.strip(), flags=re.I).strip()
+            return ScopeDecision(
+                scope="in_page",
+                target_element_ref=ref,
+                reason=f"Active site {active_site_label} has search input {ref}",
+                confidence=0.95,
+                concrete_query=q_m or goal.strip(),
+                status_line=f"Searching inside {active_site_label} — tab {active_tab_index}",
+            )
+
         raw = self.provider.complete(
             system_prompt=_SCOPE_SYSTEM_PROMPT,
             user_prompt=f"User Instruction: {goal}\n\n{context_block}",
