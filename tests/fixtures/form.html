@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+<head><title>Audit Test Form</title></head>
+<body>
+  <form id="audit-form">
+    <label for="fname">First name *</label>
+    <input id="fname" name="fname" type="text" required />
+
+    <label for="email">Email *</label>
+    <input id="email" name="email" type="email" required />
+
+    <label for="age">Age</label>
+    <input id="age" name="age" type="number" />
+
+    <label for="phone">Phone</label>
+    <input id="phone" name="phone" type="tel" />
+
+    <label for="dob">Date of birth</label>
+    <input id="dob" name="dob" type="date" />
+
+    <label for="state">State</label>
+    <select id="state" name="state">
+      <option value="">--Select--</option>
+      <option value="KA">Karnataka</option>
+      <option value="MH">Maharashtra</option>
+    </select>
+
+    <span>Gender</span>
+    <label><input type="radio" name="gender" value="male" /> Male</label>
+    <label><input type="radio" name="gender" value="female" /> Female</label>
+
+    <label><input id="agree" type="checkbox" name="agree" /> I agree</label>
+
+    <label for="notes">Notes</label>
+    <textarea id="notes" name="notes"></textarea>
+
+    <label for="readonly_id">Account ID (Disabled)</label>
+    <input id="readonly_id" name="readonly_id" type="text" value="ACC-100" disabled />
+
+    <input id="hp_trap" name="hp_trap" type="hidden" value="" />
+    <button type="submit">Submit</button>
+  </form>
+</body>
+</html>

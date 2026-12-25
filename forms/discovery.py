@@ -75,7 +75,8 @@ _DISCOVER_JS = r"""
         if (['hidden', 'submit', 'button', 'reset', 'image'].includes(type)) continue;
 
         const style = window.getComputedStyle(el);
-        if (style.display === 'none' || style.visibility === 'hidden') continue;
+        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') continue;
+        if (el.disabled || el.readOnly || el.getAttribute('aria-disabled') === 'true') continue;
 
         // Deduplicate radio group into one logical choice field while tagging elements
         if (type === 'radio') {
@@ -193,6 +194,11 @@ def rank_and_identify_tab(tabs: list[dict[str, Any]], goal: str = "") -> list[Ta
         )
     candidates.sort(key=lambda c: (-c.score, c.tab_index))
     return candidates
+
+
+def clean_label_text(label: str) -> str:
+    """Strips required '*' markers and collapses whitespace from a form field label."""
+    return re.sub(r"\s+", " ", re.sub(r"\s*\*+\s*", " ", label or "")).strip()
 
 
 async def discover_forms(

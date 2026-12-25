@@ -37,8 +37,8 @@ All existing files remain preserved behind config flags (`PLANNER_MODE="legacy"`
 
 12. `api/server.py`, `overlay/index.html`, `overlay/renderer.js`:
    - Wired persistent `ContextManager`, `PersistentMemoryStore`, and `LLMScopeResolver`, plus `/clarify`, `/memory/control`, the 1-line `scopeBanner` (`Change it`), tappable `clarifyCard` options, and `Mem: ON/OFF` / `Forget` / `Clear Mem` controls; cleared `last_result` cleanly on `start_goal`.
-14. `llm_planner/providers.py`, `llm_planner/planner.py`, `api/server.py`, `aetherphoenix/context_manager.py`, `browser_engine/auth_guard.py`:
-   - Added per-role model config (`get_model_roles()`), Ollama `format` JSON schema constraint + hallucinated-ref retry/clarify guard, pre-LLM `chrome-error://` & unresolved-pronoun guards, `/goal` `form_fill` intent router, `opened_items` history, and `/sorry/` CAPTCHA pause + `"continue"` resume.
+15. `forms/discovery.py`:
+   - Added `clean_label_text()` (`*` & whitespace cleanup) and skipped `disabled`, `readonly`, `aria-disabled`, and `opacity:0` honeypot fields.
 
 ## Added Files / Folders
 - `browser_engine/` (`__init__.py`, `models.py`, `snapshot.py`, `adapter.py`, `auth_guard.py`, `planner.py`, `recovery.py`, `verifier.py`, `llm_fallback.py`, `worker_bridge.py`)
