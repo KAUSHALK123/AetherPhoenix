@@ -1159,12 +1159,57 @@ class LLMSupervisedRunner:
                     planner_ctx["scope_decision"] = scope_dec_dict
 
             try:
-                resp, plan = await asyncio.to_thread(
-                    self.planner.predict_next_actions,
-                    goal=goal,
-                    context=planner_ctx,
-                    perception=pre_perception,
-                )
+                if (
+                    scope_dec_dict
+                    and scope_dec_dict.get("scope") == "in_page"
+                    and scope_dec_dict.get("target_element_ref")
+                    and scope_dec_dict.get("concrete_query")
+                ):
+                    from uuid import uuid4 as _u4
+
+                    _ref = str(scope_dec_dict["target_element_ref"])
+                    _q = str(scope_dec_dict["concrete_query"])
+                    _fast_raw = {
+                        "workflow_spec": f"Search '{_q}' in current page",
+                        "tasks": [
+                            {
+                                "task_id": str(_u4()),
+                                "task_name": f"Type '{_q}'",
+                                "description": f"Type '{_q}' into {_ref}",
+                                "task_type": "LEAF",
+                                "required_tool": "browser_automation",
+                                "inputs": {"action": "type", "target": _ref, "value": _q},
+                            },
+                            {
+                                "task_id": str(_u4()),
+                                "task_name": "Submit search",
+                                "description": "Press Enter to search",
+                                "task_type": "LEAF",
+                                "required_tool": "browser_automation",
+                                "inputs": {"action": "press", "key": "Enter"},
+                            },
+                        ],
+                    }
+                    plan = _validate_and_build_planner_output(
+                        raw_obj=_fast_raw,
+                        workflow_id=_u4(),
+                        session_id=str(_u4()),
+                        model_name="deterministic-in-page-fastpath",
+                        allowed_tools={t.name for t in self.planner.tool_catalog},
+                    )
+                    resp = PlannerResponse(
+                        session_id=plan.metadata.session_id or "",
+                        status="ready",
+                        reply=plan.model_dump_json(),
+                        action="execute_plan",
+                    )
+                else:
+                    resp, plan = await asyncio.to_thread(
+                        self.planner.predict_next_actions,
+                        goal=goal,
+                        context=planner_ctx,
+                        perception=pre_perception,
+                    )
             except Exception as llm_exc:
                 err_txt = f"Planner failed: {llm_exc}"
                 self.controller.status = "failed"

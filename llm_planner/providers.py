@@ -299,8 +299,9 @@ class OllamaProvider(OpenAICompatibleProvider):
             body = {
                 "model": chosen_model,
                 "stream": False,
+                "keep_alive": "30m",
                 "format": response_schema,
-                "options": {"temperature": temperature},
+                "options": {"temperature": temperature, "num_ctx": 2048, "num_predict": 384},
                 "messages": [{"role": "system", "content": system_prompt}, msg],
             }
             req = urllib.request.Request(
