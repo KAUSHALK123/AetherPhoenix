@@ -25,10 +25,12 @@ function createOverlay() {
     y: 18,
     frame: false,
     transparent: true,
+    backgroundColor: '#00000000',
+    titleBarStyle: 'hidden',
     alwaysOnTop: true,
     resizable: false,
     skipTaskbar: true,
-    hasShadow: true,
+    hasShadow: false,
     focusable: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

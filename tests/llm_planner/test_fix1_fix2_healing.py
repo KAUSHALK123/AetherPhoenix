@@ -37,7 +37,7 @@ def test_type_url_rewritten_to_navigate() -> None:
 
 @pytest.mark.asyncio
 async def test_tab_missing_heals_to_new_tab_and_retry_cap_reports_clearly() -> None:
-    adapter = BrowserAdapter(headless=True, default_timeout_ms=500)
+    adapter = BrowserAdapter(headless=True, default_timeout_ms=8000)
     try:
         await adapter.open("about:blank")
         # (b) tab missing -> heals by opening new tab

@@ -48,6 +48,8 @@ def launch_throwaway_cdp_browser(
         f"--user-data-dir={profile_dir}",
         "--no-first-run",
         "--no-default-browser-check",
+        "--disable-session-crashed-bubble",
+        "--hide-crash-restore-bubble",
     ]
     if headless:
         args.append("--headless=new")
