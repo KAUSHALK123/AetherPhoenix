@@ -104,8 +104,20 @@ class OverlayAPIService:
 
     @staticmethod
     def classify_intent(goal: str, active_url: str = "", active_is_form: bool = False) -> str:
-        """Classifies user goal into form_fill | browse | research | other (Item 3)."""
+        """Classifies user goal into form_inspect | form_fill | browse | research | other (Item 3)."""
         low = (goal or "").lower()
+        if any(
+            k in low
+            for k in (
+                "what details does this form",
+                "what are the fields",
+                "what else is in this form",
+                "what other details are in this form",
+                "list the fields",
+                "show form fields",
+            )
+        ):
+            return "form_inspect"
         if any(
             k in low
             for k in (
