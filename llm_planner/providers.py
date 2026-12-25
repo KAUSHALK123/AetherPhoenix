@@ -266,7 +266,26 @@ class OllamaProvider(OpenAICompatibleProvider):
             base_url=host,
             api_key=os.getenv("OLLAMA_API_KEY", "ollama"),
             model=model or os.getenv("OLLAMA_MODEL") or os.getenv("LLM_MODEL") or "qwen2.5:7b",
+            timeout_s=120,
         )
+
+    def complete(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        image_path: str | None = None,
+        temperature: float = 0.0,
+        use_fast: bool = False,
+    ) -> str:
+        if image_path and Path(image_path).exists():
+            try:
+                return super().complete(
+                    system_prompt, user_prompt, image_path=image_path, temperature=temperature, use_fast=use_fast
+                )
+            except urllib.error.HTTPError as exc:
+                if exc.code != 400:
+                    raise
+        return super().complete(system_prompt, user_prompt, image_path=None, temperature=temperature, use_fast=use_fast)
 
 
 class AnthropicProvider:

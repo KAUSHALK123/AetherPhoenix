@@ -70,6 +70,10 @@ class LLMScopeResolver:
             low,
         ):
             return False
+        if not has_active_page and re.match(
+            r"^(open|go to|visit|navigate)\s+[a-z0-9._-]+", low
+        ):
+            return False
         if re.search(
             r"\b(type|search|look up|query|enter|change it|it|that|new tab|tab|second|third|last|back and)\b",
             low,
@@ -96,9 +100,20 @@ class LLMScopeResolver:
                 m = re.search(r"```(?:json)?\s*(.*?)```", txt, re.S)
                 if m:
                     txt = m.group(1).strip()
-            obj = json.loads(txt)
+            try:
+                obj = json.loads(txt)
+            except Exception:
+                m_b = re.search(r"\{.*\}", txt, re.S)
+                if not m_b:
+                    raise
+                obj = json.loads(m_b.group(0))
             if not isinstance(obj, dict):
                 raise ValueError("Scope output must be JSON object")
+            for k_str in ("target_element_ref", "reason", "concrete_query", "search_url", "status_line", "clarification_question"):
+                if k_str in obj and obj[k_str] is None:
+                    obj[k_str] = ""
+            if obj.get("options") is None:
+                obj["options"] = []
             if "status" in obj and str(obj.get("status", "")).lower() == "clarifying" and "scope" not in obj:
                 return ScopeDecision(
                     scope="ask_user",
@@ -137,6 +152,16 @@ def is_scope_override_phrase(text: str) -> str | None:
     low = (text or "").lower()
     if any(p in low for p in ("no, search in a new tab", "no search in a new tab", "prefer searches in new tab", "prefer new tab", "always search in a new tab")):
         return "new_tab"
-    if any(p in low for p in ("no, search inside", "no, in page", "prefer in-page", "prefer searching inside")):
+    if any(
+        p in low
+        for p in (
+            "no, search inside",
+            "no, in page",
+            "prefer in-page",
+            "prefer searching inside",
+            "inside the site",
+            "inside current site",
+        )
+    ):
         return "in_page"
     return None

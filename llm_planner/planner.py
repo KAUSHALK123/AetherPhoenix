@@ -45,7 +45,15 @@ def _extract_json_object(raw_text: str) -> dict[str, Any]:
         m = re.search(r"```(?:json)?\s*(.*?)```", txt, re.S)
         if m:
             txt = m.group(1).strip()
-    obj = json.loads(txt)
+    try:
+        obj = json.loads(txt)
+    except Exception:
+        m_brace = re.search(r"\{.*\}", txt, re.S)
+        if not m_brace:
+            raise
+        obj = json.loads(m_brace.group(0))
+    if isinstance(obj, list) and obj and all(isinstance(x, dict) for x in obj):
+        return {"workflow_spec": "Execute planned steps", "tasks": obj}
     if not isinstance(obj, dict):
         raise ValueError("Planner output must be a top-level JSON object.")
     return obj
@@ -81,6 +89,8 @@ def _validate_and_build_planner_output(
     """
     schema = PlannerOutput.model_json_schema()
     required_top = set(schema.get("required", []))
+    if "workflow_spec" not in raw_obj and isinstance(raw_obj.get("tasks"), list) and len(raw_obj["tasks"]) > 0:
+        raw_obj = {**raw_obj, "workflow_spec": str(raw_obj.get("execution_summary") or "Execute planned steps")}
     # workflow_spec and tasks must be present explicitly
     missing = [k for k in required_top if k not in raw_obj and k != "metadata"]
     if missing:
@@ -115,7 +125,7 @@ def _validate_and_build_planner_output(
                     f"Allowed tools: {sorted(allowed_tools)}"
                 )
 
-        cat = str(rt.get("category") or "BROWSER").upper()
+        cat = str(rt.get("category") or "BROWSER").upper().split("|")[0].strip()
         if cat not in {c.value for c in TaskCategory}:
             raise ValueError(f"Invalid TaskCategory '{cat}'.")
         prio = str(rt.get("priority") or "MEDIUM").upper()
@@ -220,9 +230,9 @@ class LLMPlanner:
             '1) {"status":"clarifying","question":"...","options":["opt1","opt2"]}\n'
             "2) OR JSON plan:\n"
             '{"workflow_spec":"...","tasks":[{"task_id":"s1","task_name":"...","description":"...",'
-            '"task_type":"LEAF","required_tool":"browser_automation","category":"BROWSER|WEB_RESEARCH",'
+            '"task_type":"LEAF","required_tool":"browser_automation","category":"BROWSER",'
             '"priority":"MEDIUM","dependencies":[],"risk_level":"LOW|MEDIUM|HIGH",'
-            '"inputs":{"action":"...","url":"...","target":"exact ref eN or CSS","value":"..."}}]}\n'
+            '"inputs":{"action":"...","url":"...","target":"e4","value":"..."}}]}\n'
             f"Tools: {tools_json}\n"
             "Respond ONLY with valid JSON. No markdown prose outside JSON."
         )
@@ -511,9 +521,14 @@ class LLMSupervisedRunner:
                 if m.mark_id == int(mark_id):
                     return self._mark_to_target(snap, m, target)
         if snap and isinstance(target, str):
-            if target in snap.refs:
-                return target
-            tl = target.lower()
+            t_clean = target.strip()
+            m_ref = re.match(r"^(?:exact\s+ref\s+|ref\s*=\s*|\[)?(e\d+|v\d+)\]?$", t_clean, re.I)
+            if m_ref:
+                t_clean = m_ref.group(1).lower()
+                target = t_clean
+            if t_clean in snap.refs:
+                return t_clean
+            tl = t_clean.lower()
             # Ordinal resolution directly from ordered result_items (Bug 3)
             if snap.result_items:
                 for word, idx1 in (("first", 1), ("1st", 1), ("second", 2), ("2nd", 2), ("third", 3), ("3rd", 3), ("fourth", 4), ("4th", 4), ("fifth", 5), ("5th", 5), ("last", len(snap.result_items))):
@@ -619,10 +634,19 @@ class LLMSupervisedRunner:
                     raw_dir = "bottom"
                 elif "top" in goal_l or raw_dir == "top":
                     raw_dir = "top"
+                scroll_tgt = (
+                    target
+                    if (
+                        target
+                        and target not in ("down", "up", "bottom", "top", "page", "window")
+                        and not re.match(r"^[ev]\d+$", str(target).strip(), re.I)
+                    )
+                    else None
+                )
                 return await adapter.scroll(
                     direction=raw_dir,
                     amount=amt,
-                    target=target if target and target not in ("down", "up", "bottom", "top") else None,
+                    target=scroll_tgt,
                     until_text=inputs.get("until_text") or inputs.get("text"),
                 )
             if action == "wait_for":
@@ -807,6 +831,30 @@ class LLMSupervisedRunner:
         await self.controller.emit({"type": "status", "status": "thinking", "goal": goal})
 
         try:
+            if self.memory_store is not None and re.search(
+                r"\b(i\s+prefer|prefer\s+searching|always\s+search)\b", goal or "", re.I
+            ):
+                from aetherphoenix.scope_resolver import is_scope_override_phrase
+
+                pref_scope = is_scope_override_phrase(goal) or (
+                    "new_tab" if "new tab" in (goal or "").lower() else "in_page"
+                )
+                site_m = re.search(r"\bon\s+([A-Za-z0-9.-]+)", goal or "", re.I)
+                pref_site = (site_m.group(1).lower() if site_m else "general").strip(".")
+                if "youtube" in pref_site:
+                    pref_site = "www.youtube.com"
+                self.memory_store.record_scope_preference(pref_site, pref_scope, reason=goal)
+                await self.controller.emit(
+                    {"type": "scope_decision", "status_line": f"Saved preference: {pref_scope} on {pref_site}", "scope": pref_scope}
+                )
+                self.controller.status = "done"
+                return ClosedLoopRunResult(
+                    ok=True,
+                    status="COMPLETED",
+                    extracted_text=f"Saved preference '{pref_scope}' for {pref_site}.",
+                    duration_s=time.perf_counter() - t0,
+                )
+
             # Step 4 user control: "forget this ..." voice/text instruction removes matching memory
             if self.memory_store is not None and re.search(r"\bforget\s+(this|that|about)\b", goal or "", re.I):
                 removed = self.memory_store.forget_matching(goal)
@@ -1176,7 +1224,11 @@ class LLMSupervisedRunner:
                             cur_title = await adapter.page.title()
                         except Exception:
                             cur_title = ""
-                        snap_txt = adapter._last_snapshot.tree_text if adapter._last_snapshot else ""
+                        snap_txt = (
+                            adapter._last_snapshot.tree_text
+                            if (adapter._last_snapshot and adapter._last_snapshot.url == cur_url)
+                            else ""
+                        )
                         auth_msg = detect_auth_required(cur_url, cur_title, snap_txt)
                         if auth_msg:
                             await self.controller.emit(

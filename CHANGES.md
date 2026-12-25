@@ -37,8 +37,8 @@ All existing files remain preserved behind config flags (`PLANNER_MODE="legacy"`
 
 12. `api/server.py`, `overlay/index.html`, `overlay/renderer.js`:
    - Wired persistent `ContextManager`, `PersistentMemoryStore`, and `LLMScopeResolver`, plus `/clarify`, `/memory/control`, the 1-line `scopeBanner` (`Change it`), tappable `clarifyCard` options, and `Mem: ON/OFF` / `Forget` / `Clear Mem` controls; cleared `last_result` cleanly on `start_goal`.
-13. `vision/live_overlay.py`, `vision/som.py`, `aetherphoenix/scope_resolver.py`, `browser_engine/snapshot.py`, `llm_planner/tool_catalog.py`, `llm_planner/providers.py`:
-   - Replaced `innerHTML` with `replaceChildren()` + `createElementNS` for TrustedHTML CSP compliance on live YouTube/Google; added `yt-lockup-view-model` result extraction, `close_tab`/`go_back` native actions, `404`/`429` model rotation, and compact planner prompt + null-target fallback.
+13. `vision/live_overlay.py`, `vision/som.py`, `aetherphoenix/scope_resolver.py`, `browser_engine/snapshot.py`, `browser_engine/auth_guard.py`, `llm_planner/tool_catalog.py`, `llm_planner/providers.py`:
+   - Replaced `innerHTML` with `replaceChildren()` + `createElementNS` for TrustedHTML CSP compliance on live YouTube/Google; added `yt-lockup-view-model` result extraction, `close_tab`/`go_back` native actions, `404`/`429` model rotation, Ollama `400` text fallback (`timeout_s=120`), `ScopeResolver` JSON/null coercion, `missing_ref` fast-fail, login-context guard in `auth_guard.py`, and compact planner prompt + `workflow_spec`/ref normalization.
 
 ## Added Files / Folders
 - `browser_engine/` (`__init__.py`, `models.py`, `snapshot.py`, `adapter.py`, `auth_guard.py`, `planner.py`, `recovery.py`, `verifier.py`, `llm_fallback.py`, `worker_bridge.py`)

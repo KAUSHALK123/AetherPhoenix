@@ -46,7 +46,12 @@ def detect_auth_required(
             "Automation paused — please complete verification manually via Live Browser and resume."
         )
 
-    if _PASSWORD_ARIA_RE.search(tree_text):
+    is_login_context = bool(
+        _AUTH_URL_RE.search(url)
+        or _LOGIN_BTN_RE.search(tree_text)
+        or re.search(r"\b(?:log ?in|sign ?in|authenticate|two-factor|2fa)\b", title or "", re.I)
+    )
+    if _PASSWORD_ARIA_RE.search(tree_text) and (is_login_context or len(tree_text.splitlines()) <= 14):
         return (
             f"Sign-in / password prompt detected at {url}. "
             "Automation paused — please sign in via Live Browser ('Take over task') and resume."
