@@ -785,6 +785,26 @@ class LLMSupervisedRunner:
                     index=inputs.get("index"),
                     url_contains=url_pat,
                 )
+                if not sw_res.success and sw_res.error_code == "TAB_NOT_FOUND" and url_pat and adapter._context is not None:
+                    # Heal: open a new tab and navigate to the resolved site URL instead of failing
+                    await self.controller.emit({"type": "scope_decision", "status_line": f"Retrying: opening new tab for {url_pat}"})
+                    site_u = url_pat if url_pat.startswith("http") else (f"https://www.{url_pat}" if "." in url_pat else f"https://www.{url_pat}.com")
+                    alive = [p for p in adapter._context.pages if not p.is_closed()]
+                    blank_p = next((p for p in alive if (p.url or "") in ("", "about:blank")), None)
+                    new_p = blank_p or await adapter._context.new_page()
+                    adapter._pages = [p for p in adapter._context.pages if not p.is_closed()]
+                    adapter._active_page = new_p
+                    await new_p.bring_to_front()
+                    await new_p.goto(site_u, wait_until="domcontentloaded", timeout=adapter.default_timeout_ms)
+                    from browser_engine.models import BrowserStepResult
+
+                    return BrowserStepResult(
+                        success=True,
+                        action="new_tab",
+                        url=new_p.url,
+                        title=await new_p.title(),
+                        strategy_used="heal_tab_not_found_new_tab",
+                    )
                 if sw_res.success and adapter.page and not adapter.page.is_closed():
                     try:
                         await adapter.page.wait_for_load_state("domcontentloaded", timeout=2000)
@@ -1436,6 +1456,7 @@ class LLMSupervisedRunner:
 
                 replan_count += 1
                 self.controller.status = "thinking"
+                await self.controller.emit({"type": "scope_decision", "status_line": f"Retrying: replanning ({replan_count}/{self.max_replans})"})
                 if adapter.page and not adapter.page.is_closed():
                     perception = await self._observe_cached(adapter, som_dir, goal, force_refresh=True)
                 done_names = [s["task"] for s in completed_steps]
