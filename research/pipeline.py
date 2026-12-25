@@ -53,6 +53,7 @@ async def run_research_pipeline(
     per_page_timeout_ms: int = 20000,
     total_budget_s: float = 90.0,
     workspace_dir: str | Path = "workspace/research",
+    save_reports: bool = False,
 ) -> dict[str, Any]:
     t0 = time.perf_counter()
     urls = await _collect_ddg_links(adapter, question, limit=max_sources + 2)
@@ -94,18 +95,21 @@ async def run_research_pipeline(
         adapter._active_page = orig_page
 
     grounded: GroundedResult = synthesize_grounded(question, evidence_list, llm_provider)
-    out_dir = Path(workspace_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    md_path = out_dir / f"{_slugify(question)}.md"
-    src_lines = "\n".join(f"- [{s['id']}] [{s['title']}]({s['url']})" for s in grounded.sources)
-    md_path.write_text(
-        f"# {question}\n\n"
-        f"- **Generated:** {datetime.now(timezone.utc).isoformat()}\n"
-        f"- **Verified:** {grounded.verified_count}/{grounded.total_claims} claims\n\n"
-        f"## Answer\n{grounded.answer}\n\n"
-        f"## Sources\n{src_lines or 'None'}\n",
-        encoding="utf-8",
-    )
+    report_path: str | None = None
+    if save_reports:
+        out_dir = Path(workspace_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        md_path = out_dir / f"{_slugify(question)}.md"
+        src_lines = "\n".join(f"- [{s['id']}] [{s['title']}]({s['url']})" for s in grounded.sources)
+        md_path.write_text(
+            f"# {question}\n\n"
+            f"- **Generated:** {datetime.now(timezone.utc).isoformat()}\n"
+            f"- **Verified:** {grounded.verified_count}/{grounded.total_claims} claims\n\n"
+            f"## Answer\n{grounded.answer}\n\n"
+            f"## Sources\n{src_lines or 'None'}\n",
+            encoding="utf-8",
+        )
+        report_path = str(md_path)
     return {
         "ok": True,
         "status": "COMPLETED",
@@ -115,6 +119,7 @@ async def run_research_pipeline(
         "rejected_count": grounded.rejected_count,
         "sources": grounded.sources,
         "skipped_sources": skipped,
-        "report_path": str(md_path),
+        "report_path": report_path,
+        "ephemeral": not save_reports,
         "duration_s": round(time.perf_counter() - t0, 2),
     }
