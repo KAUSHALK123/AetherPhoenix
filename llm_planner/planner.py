@@ -132,6 +132,20 @@ def _validate_and_build_planner_output(
         if prio not in {p.value for p in TaskPriority}:
             prio = "MEDIUM"
 
+        inp = dict(rt.get("inputs") or {})
+        act_l = str(inp.get("action") or "").lower()
+        val_s = str(inp.get("value") or inp.get("text") or "").strip()
+        tgt_s = str(inp.get("target") or "").strip()
+        if act_l == "type" and (
+            val_s.startswith(("http://", "https://")) or tgt_s.lower().startswith("navigate to")
+        ):
+            inp["action"] = "navigate"
+            if val_s.startswith(("http://", "https://")):
+                inp["url"] = val_s
+            elif tgt_s.lower().startswith("navigate to"):
+                dom_g = tgt_s[11:].strip()
+                inp["url"] = dom_g if dom_g.startswith("http") else f"https://{dom_g}"
+
         dep_graph[str(tid)] = [str(d) for d in deps]
         normalized_tasks.append(
             {
@@ -153,7 +167,7 @@ def _validate_and_build_planner_output(
                 "expected_output": str(rt.get("expected_output") or "Step verified cleanly"),
                 "success_criteria": list(rt.get("success_criteria") or ["Postcondition verified"]),
                 "failure_criteria": list(rt.get("failure_criteria") or ["Postcondition failed"]),
-                "inputs": dict(rt.get("inputs") or {}),
+                "inputs": inp,
             }
         )
 
@@ -650,6 +664,10 @@ class LLMSupervisedRunner:
                 target = self._resolve_target(perception, {"target": desc_hint})
 
         async def _op():
+            import os
+
+            want_blank = "blank tab" in (task.description or task.task_name or "").lower()
+            default_start = "about:blank" if want_blank else os.getenv("AETHER_NEW_TAB_URL", "https://www.google.com")
             if action == "new_tab" or (
                 action in ("open", "navigate", "open_url")
                 and str(inputs.get("url") or inputs.get("target") or "").strip().lower()
@@ -658,11 +676,15 @@ class LLMSupervisedRunner:
                 from browser_engine.models import BrowserStepResult
 
                 if adapter._context is not None:
-                    new_p = await adapter._context.new_page()
+                    alive = [p for p in adapter._context.pages if not p.is_closed()]
+                    blank_p = next((p for p in alive if (p.url or "") in ("", "about:blank")), None)
+                    new_p = blank_p or await adapter._context.new_page()
                     adapter._pages = [p for p in adapter._context.pages if not p.is_closed()]
                     adapter._active_page = new_p
-                    target_u = str(inputs.get("url") or "").strip()
-                    if target_u.startswith("http"):
+                    await new_p.bring_to_front()
+                    raw_u = str(inputs.get("url") or "").strip()
+                    target_u = raw_u if raw_u.startswith("http") else default_start
+                    if target_u != "about:blank":
                         await new_p.goto(target_u, wait_until="domcontentloaded", timeout=adapter.default_timeout_ms)
                     return BrowserStepResult(
                         success=True,

@@ -31,6 +31,7 @@ DEFAULT_TOOL_CATALOG: list[ToolDescriptor] = [
                     "type": "string",
                     "enum": [
                         "open",
+                        "navigate",
                         "new_tab",
                         "snapshot",
                         "click",
