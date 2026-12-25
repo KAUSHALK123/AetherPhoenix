@@ -967,7 +967,13 @@ class LLMSupervisedRunner:
             open_tabs = [{"index": 0, "title": cur_title, "url": cur_url}]
         return cur_url, cur_title, cur_idx, open_tabs
 
-    async def run(self, goal: str, som_dir: str | None = None, input_source: str = "text") -> ClosedLoopRunResult:
+    async def run(
+        self,
+        goal: str,
+        som_dir: str | None = None,
+        input_source: str = "text",
+        _is_subgoal: bool = False,
+    ) -> ClosedLoopRunResult:
         t0 = time.perf_counter()
         owns_adapter = self.adapter is None
         adapter = self.adapter or BrowserAdapter(headless=True)
@@ -983,6 +989,72 @@ class LLMSupervisedRunner:
         await self.controller.emit({"type": "status", "status": "thinking", "goal": goal})
 
         try:
+            if not _is_subgoal:
+                from llm_planner.subgoals import decompose_goal, verify_subgoal_postcondition
+
+                subgoals = decompose_goal(goal)
+                if len(subgoals) > 1:
+                    await self.controller.emit(
+                        {"type": "subgoals", "items": [sg.model_dump() for sg in subgoals]}
+                    )
+                    last_res: ClosedLoopRunResult | None = None
+                    for sg in subgoals:
+                        sg.status = "running"
+                        await self.controller.emit(
+                            {"type": "subgoals", "items": [s.model_dump() for s in subgoals]}
+                        )
+                        _, _, _, prev_tabs = await self._collect_tab_state(adapter)
+                        prev_tab_count = len(prev_tabs) if prev_tabs else 1
+                        ok_sg = False
+                        fail_reason = ""
+                        for _attempt in range(3):
+                            last_res = await self.run(
+                                sg.text, som_dir=som_dir, input_source=input_source, _is_subgoal=True
+                            )
+                            if last_res.status in ("CLARIFYING", "CONFIRMATION_REQUIRED", "STOPPED", "BLOCKED_DOMAIN"):
+                                return last_res
+                            cur_url, cur_title, _, cur_tabs = await self._collect_tab_state(adapter)
+                            cur_tab_count = len(cur_tabs) if cur_tabs else 1
+                            if last_res.ok:
+                                v_ok, v_reason = verify_subgoal_postcondition(
+                                    sg,
+                                    url=cur_url,
+                                    title=cur_title,
+                                    tab_count=cur_tab_count,
+                                    prev_tab_count=prev_tab_count,
+                                )
+                                if v_ok:
+                                    ok_sg = True
+                                    break
+                                fail_reason = v_reason
+                            else:
+                                fail_reason = last_res.error or f"Sub-goal '{sg.text}' failed"
+                        if not ok_sg:
+                            sg.status = "failed"
+                            sg.error = fail_reason
+                            await self.controller.emit(
+                                {"type": "subgoals", "items": [s.model_dump() for s in subgoals]}
+                            )
+                            self.controller.status = "failed"
+                            return ClosedLoopRunResult(
+                                ok=False,
+                                status="FAILED",
+                                url=adapter.page.url if adapter.page and not adapter.page.is_closed() else "",
+                                error=f"Sub-goal '{sg.text}' failed: {fail_reason}",
+                                duration_s=time.perf_counter() - t0,
+                            )
+                        sg.status = "done"
+                        await self.controller.emit(
+                            {"type": "subgoals", "items": [s.model_dump() for s in subgoals]}
+                        )
+                    self.controller.status = "done"
+                    return last_res or ClosedLoopRunResult(
+                        ok=True,
+                        status="COMPLETED",
+                        url=adapter.page.url if adapter.page and not adapter.page.is_closed() else "",
+                        duration_s=time.perf_counter() - t0,
+                    )
+
             if self.memory_store is not None and re.search(
                 r"\b(i\s+prefer|prefer\s+searching|always\s+search)\b", goal or "", re.I
             ):
