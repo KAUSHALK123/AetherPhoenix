@@ -40,10 +40,9 @@ def detect_auth_required(
     """
     combined = f"{url}\n{title}\n{tree_text}"
 
-    if _CAPTCHA_RE.search(combined):
+    if _CAPTCHA_RE.search(combined) or "/sorry/" in (url or "").lower():
         return (
-            f"CAPTCHA / human verification detected at {url}. "
-            "Automation paused — please complete verification manually via Live Browser and resume."
+            "Human verification needed. Solve it in the browser, then say 'continue'."
         )
 
     is_login_context = bool(

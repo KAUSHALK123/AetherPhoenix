@@ -94,6 +94,7 @@ class OverlayAPIService:
         self.cdp_url: str | None = os.getenv("AETHER_CDP_URL") or None
         self.adapter: BrowserAdapter | None = None
         self.active_is_form: bool = False
+        self.paused_goal: str | None = None
 
     @staticmethod
     def classify_intent(goal: str, active_url: str = "", active_is_form: bool = False) -> str:
@@ -183,6 +184,10 @@ class OverlayAPIService:
             self.controller.interrupt(goal)
             return
 
+        if (goal or "").strip().lower() == "continue" and self.paused_goal:
+            goal = self.paused_goal
+            self.paused_goal = None
+
         self.controller.reset()
         self.last_result = None
         self.controller.status = "thinking"
@@ -270,6 +275,8 @@ class OverlayAPIService:
                 )
                 res = await runner.run(goal)
                 self.last_result = res.model_dump(mode="json")
+                if res.status == "AUTH_REQUIRED":
+                    self.paused_goal = goal
                 if res.status == "CLARIFYING" and res.clarification is not None:
                     await self.broadcast(
                         {
