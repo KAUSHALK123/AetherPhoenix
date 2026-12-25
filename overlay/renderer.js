@@ -98,17 +98,54 @@ goalInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') submitTextGoal();
 });
 
-document.getElementById('micBtn').onclick = () => {
+let mediaRecorder = null;
+let audioChunks = [];
+
+document.getElementById('micBtn').onclick = async () => {
   isRecording = !isRecording;
+  const micBtn = document.getElementById('micBtn');
   if (isRecording) {
     setStatus('listening');
-    document.getElementById('micBtn').textContent = 'Stop Mic';
+    micBtn.textContent = '⏹';
     setExpanded(true);
     transcriptCard.style.display = 'block';
-    transcriptEdit.focus();
+    transcriptEdit.value = 'Listening...';
+    audioChunks = [];
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
+      mediaRecorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(audioChunks, { type: 'audio/webm' });
+        const reader = new FileReader();
+        reader.onloadend = async () => {
+          const b64 = String(reader.result || '').split(',')[1] || '';
+          if (!b64) return;
+          transcriptEdit.value = 'Transcribing...';
+          try {
+            const resp = await apiPost('/goal/voice', { audio_b64: b64, ext: 'webm' });
+            const data = await resp.json();
+            transcriptEdit.value = data.transcript || '';
+            transcriptEdit.focus();
+          } catch (err) {
+            transcriptEdit.value = '';
+          }
+        };
+        reader.readAsDataURL(blob);
+      };
+      mediaRecorder.start();
+    } catch (err) {
+      transcriptEdit.value = '';
+      transcriptEdit.focus();
+    }
   } else {
-    document.getElementById('micBtn').textContent = 'Mic';
-    setStatus('idle');
+    micBtn.textContent = '🎤';
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop();
+    } else {
+      setStatus('idle');
+    }
   }
 };
 

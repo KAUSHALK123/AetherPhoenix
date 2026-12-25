@@ -40,6 +40,11 @@ class GoalRequest(BaseModel):
     cdp_url: str | None = None
 
 
+class VoiceBlobRequest(BaseModel):
+    audio_b64: str
+    ext: str = "webm"
+
+
 class TranscriptConfirmRequest(BaseModel):
     confirmed_goal: str
     cdp_url: str | None = None
@@ -362,6 +367,26 @@ def create_app(service: OverlayAPIService | None = None) -> FastAPI:
             "transcript": tc.confirmed_goal,
             "reaction_ms": round((time.perf_counter() - t_start) * 1000.0, 2),
         }
+
+    @app.post("/goal/voice")
+    async def submit_voice_blob(req: VoiceBlobRequest, _tok: str = Depends(verify_token)):
+        import base64
+
+        raw = base64.b64decode(req.audio_b64)
+        with tempfile.NamedTemporaryFile(suffix=f".{req.ext.strip('.')}", delete=False) as tf:
+            tf.write(raw)
+            tmp_path = tf.name
+        try:
+            tc = svc.input_layer.from_voice(tmp_path)
+            svc.pending_transcript = tc.raw_transcript
+            svc.controller.transcript = tc.raw_transcript
+            await svc.broadcast({"type": "transcript", "transcript": tc.raw_transcript, "confirmed": False})
+            return {"ok": True, "transcript": tc.raw_transcript}
+        finally:
+            try:
+                Path(tmp_path).unlink(missing_ok=True)
+            except Exception:
+                pass
 
     @app.post("/transcript/confirm")
     async def confirm_transcript(req: TranscriptConfirmRequest, _tok: str = Depends(verify_token)):
