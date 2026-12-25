@@ -33,14 +33,35 @@ function clearConfirmCountdown() {
   }
 }
 
+const energyShell = document.getElementById('energyShell');
+const pill = document.getElementById('pill');
+let doneSettleTimer = null;
+
 function setStatus(st) {
   statusLabel.textContent = st;
   statusDot.className = `dot ${st}`;
+  if (doneSettleTimer) {
+    clearTimeout(doneSettleTimer);
+    doneSettleTimer = null;
+  }
+  if (energyShell) {
+    energyShell.dataset.state = st;
+    if (st === 'done') {
+      doneSettleTimer = setTimeout(() => {
+        if (energyShell.dataset.state === 'done') {
+          energyShell.dataset.state = 'idle';
+          statusLabel.textContent = 'idle';
+          statusDot.className = 'dot idle';
+        }
+      }, 1100);
+    }
+  }
 }
 
 function setExpanded(flag) {
   isExpanded = Boolean(flag);
   drawer.classList.toggle('open', isExpanded);
+  if (pill) pill.classList.toggle('expanded', isExpanded);
   expandBtn.textContent = isExpanded ? '▴' : '▾';
   if (window.overlayAPI) window.overlayAPI.setExpanded(isExpanded);
 }

@@ -17,7 +17,7 @@ const API_TOKEN = process.env.AETHER_OVERLAY_TOKEN || '';
 function createOverlay() {
   const { width: sw } = screen.getPrimaryDisplay().workAreaSize;
   const w = 560;
-  const h = 72;
+  const h = 76;
   win = new BrowserWindow({
     width: w,
     height: h,

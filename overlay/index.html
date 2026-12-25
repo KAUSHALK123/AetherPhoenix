@@ -2,98 +2,261 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>AetherPhoenix Overlay</title>
+<title>AetherPhoenix</title>
+<link rel="icon" type="image/png" href="../frontend/public/logo.png" />
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { background: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #f8fafc; overflow: hidden; }
-  .pill {
-    width: 552px; margin: 4px auto;
-    background: rgba(15, 23, 42, 0.94);
-    border: 1px solid rgba(56, 189, 248, 0.45);
-    border-radius: 20px;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-    padding: 10px 14px;
-    -webkit-app-region: drag;
+  html, body {
+    background: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #f8fafc;
+    overflow: hidden;
   }
+
+  .energy-shell {
+    position: relative;
+    width: 550px;
+    margin: 4px auto;
+    padding: 4px;
+    border-radius: 999px;
+  }
+
+  .energy-ring-svg {
+    position: absolute;
+    inset: -2px;
+    width: calc(100% + 4px);
+    height: calc(100% + 4px);
+    pointer-events: none;
+    z-index: 0;
+    overflow: visible;
+  }
+
+  .energy-ellipse-bg {
+    fill: none;
+    stroke: rgba(99, 102, 241, 0.25);
+    stroke-width: 1.4;
+  }
+
+  .energy-ellipse-flow {
+    fill: none;
+    stroke: url(#energyGrad);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 220 980;
+    stroke-dashoffset: 0;
+    filter: url(#energyGlow);
+    opacity: 0.72;
+    transition: opacity 0.35s ease, stroke 0.35s ease;
+  }
+
+  .energy-spark {
+    fill: #a78bfa;
+    opacity: 0.65;
+    transition: opacity 0.35s ease;
+  }
+
+  /* State: IDLE — stationary, subtle breathing glow */
+  .energy-shell[data-state="idle"] .energy-ellipse-flow {
+    animation: idleBreathe 4.5s ease-in-out infinite;
+  }
+
+  /* State: THINKING / LISTENING / ACTING — smooth continuous elliptical flow */
+  .energy-shell[data-state="thinking"] .energy-ellipse-flow,
+  .energy-shell[data-state="listening"] .energy-ellipse-flow,
+  .energy-shell[data-state="acting"] .energy-ellipse-flow {
+    opacity: 1;
+    stroke-dasharray: 320 880;
+    animation: energyOrbit 3.2s linear infinite;
+  }
+  .energy-shell[data-state="thinking"] .energy-spark,
+  .energy-shell[data-state="acting"] .energy-spark {
+    opacity: 1;
+  }
+
+  /* State: DONE — brief completion pulse */
+  .energy-shell[data-state="done"] .energy-ellipse-flow {
+    stroke-dasharray: 1200 0;
+    opacity: 0.95;
+    animation: donePulse 0.8s ease-out forwards;
+  }
+
+  /* State: FAILED / STOPPED — subtle red accent */
+  .energy-shell[data-state="failed"] .energy-ellipse-flow,
+  .energy-shell[data-state="stopped"] .energy-ellipse-flow {
+    stroke: #fb7185;
+    stroke-dasharray: 1200 0;
+    opacity: 0.9;
+    animation: errorPulse 1.6s ease-in-out infinite;
+  }
+
+  @keyframes idleBreathe {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 0.85; }
+  }
+  @keyframes energyOrbit {
+    0% { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: -1200; }
+  }
+  @keyframes donePulse {
+    0% { opacity: 1; stroke-width: 3; }
+    100% { opacity: 0.65; stroke-width: 1.6; }
+  }
+  @keyframes errorPulse {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 0.95; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .energy-ellipse-flow { animation: none !important; }
+  }
+
+  .pill {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    background: rgba(10, 14, 28, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(129, 140, 248, 0.28);
+    border-radius: 999px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    padding: 8px 12px;
+    -webkit-app-region: drag;
+    transition: border-radius 0.2s ease;
+  }
+  .pill.expanded { border-radius: 22px; }
+
   .row { display: flex; align-items: center; gap: 8px; }
   .no-drag { -webkit-app-region: no-drag; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: #64748b; flex-shrink: 0; }
+
+  .avatar-wrap {
+    width: 32px; height: 32px; border-radius: 50%;
+    padding: 2px;
+    background: linear-gradient(135deg, #38bdf8, #a855f7);
+    box-shadow: 0 0 12px rgba(99, 102, 241, 0.55);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .avatar-logo {
+    width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
+    background: #0b1020;
+  }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.7); flex-shrink: 0; }
   .dot.listening { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
   .dot.thinking { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
   .dot.acting { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
-  .dot.done { background: #22c55e; }
-  .dot.failed, .dot.stopped { background: #fb7185; }
-  .badge { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; min-width: 68px; }
+  .dot.done { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+  .dot.failed, .dot.stopped { background: #fb7185; box-shadow: 0 0 8px #fb7185; }
+
+  .badge { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #cbd5e1; min-width: 52px; }
+
   input[type="text"] {
-    flex: 1; background: rgba(30, 41, 59, 0.9); color: #f8fafc;
-    border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 12px;
-    padding: 7px 10px; font-size: 13px; outline: none;
+    flex: 1;
+    background: rgba(20, 27, 48, 0.85);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    outline: none;
   }
-  input[type="text"]:focus { border-color: #38bdf8; }
+  input[type="text"]:focus { border-color: #60a5fa; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18); }
+
   button {
-    border: none; border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 600;
-    cursor: pointer; color: #f8fafc; background: #1e293b;
+    border: none; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600;
+    cursor: pointer; color: #f8fafc; background: rgba(30, 41, 59, 0.9);
+    transition: transform 0.12s ease, background 0.15s ease;
   }
-  button:hover { background: #334155; }
-  button.primary { background: #0284c7; }
-  button.danger { background: #dc2626; }
+  button:hover { background: rgba(51, 65, 85, 0.95); }
+  button:active { transform: scale(0.96); }
+  button.primary { background: linear-gradient(135deg, #0ea5e9, #6366f1); box-shadow: 0 2px 10px rgba(14, 165, 233, 0.35); }
+  button.danger { background: linear-gradient(135deg, #ef4444, #be123c); }
   button.success { background: #16a34a; }
-  .drawer { margin-top: 10px; border-top: 1px solid rgba(148, 163, 184, 0.2); padding-top: 8px; display: none; font-size: 12px; max-height: 340px; overflow-y: auto; }
+  button.icon-btn { width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+
+  .drawer { margin-top: 10px; border-top: 1px solid rgba(148, 163, 184, 0.18); padding-top: 8px; display: none; font-size: 12px; max-height: 330px; overflow-y: auto; }
   .drawer.open { display: block; }
-  .card { background: rgba(30, 41, 59, 0.78); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 10px; padding: 8px; margin-bottom: 8px; }
+  .card { background: rgba(20, 27, 48, 0.82); border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 12px; padding: 8px; margin-bottom: 8px; }
   .card.warn { border-color: #f59e0b; }
   .log-item { padding: 3px 0; border-bottom: 1px dashed rgba(148, 163, 184, 0.15); font-family: ui-monospace, monospace; font-size: 11px; }
-  .controls { display: flex; gap: 6px; margin-bottom: 8px; }
+  .controls { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
-<div class="pill" id="pill">
-  <div class="row">
-    <div class="dot" id="statusDot"></div>
-    <span class="badge" id="statusLabel">idle</span>
-    <input id="goalInput" class="no-drag" type="text" placeholder="Ask AetherPhoenix or hold Mic (Ctrl+Shift+Space)..." />
-    <button id="micBtn" class="no-drag" title="Push to talk / Voice toggle">Mic</button>
-    <button id="sendBtn" class="no-drag primary">Go</button>
-    <button id="stopBtn" class="no-drag danger" title="Emergency Stop (Ctrl+Shift+Esc)">Stop</button>
-    <button id="expandBtn" class="no-drag" title="Expand/Collapse">▾</button>
-  </div>
+<div class="energy-shell" id="energyShell" data-state="idle">
+  <svg class="energy-ring-svg" viewBox="0 0 588 64" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="energyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#38bdf8" />
+        <stop offset="50%" stop-color="#a855f7" />
+        <stop offset="100%" stop-color="#38bdf8" />
+      </linearGradient>
+      <filter id="energyGlow" x="-15%" y="-15%" width="130%" height="130%">
+        <feGaussianBlur stdDeviation="2.5" result="blur" />
+        <feMerge>
+          <feMergeNode in="blur" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+    <rect class="energy-ellipse-bg" x="2" y="2" width="584" height="60" rx="30" ry="30" />
+    <rect class="energy-ellipse-flow" x="2" y="2" width="584" height="60" rx="30" ry="30" />
+    <circle class="energy-spark" cx="18" cy="14" r="2" />
+    <circle class="energy-spark" cx="570" cy="48" r="2" />
+  </svg>
 
-  <div class="drawer no-drag" id="drawer">
-    <div class="controls">
-      <button id="pauseBtn">Pause</button>
-      <button id="resumeBtn">Resume</button>
-      <button id="memToggleBtn" title="Toggle Persistent Memory">Mem: ON</button>
-      <button id="forgetBtn" title="Forget last memory item">Forget</button>
-      <button id="clearMemBtn" title="Clear all stored memories">Clear Mem</button>
-      <span id="latencyHint" style="color:#94a3b8; font-size:11px; margin-left:auto;"></span>
-    </div>
-    <div id="scopeBanner" class="card" style="display:none; border-color:#38bdf8;">
-      <div class="row">
-        <span id="scopeText" style="color:#7dd3fc; font-weight:600; flex:1;"></span>
-        <button id="changeQueryBtn">Change it</button>
+  <div class="pill" id="pill">
+    <div class="row">
+      <div class="avatar-wrap">
+        <img src="../frontend/public/logo.png" class="avatar-logo" alt="AetherPhoenix" />
       </div>
+      <div class="dot" id="statusDot"></div>
+      <span class="badge" id="statusLabel">idle</span>
+      <input id="goalInput" class="no-drag" type="text" placeholder="Ask AetherPhoenix or hold Mic (Ctrl+S)" />
+      <button id="micBtn" class="no-drag icon-btn" title="Push to talk / Voice toggle">🎤</button>
+      <button id="sendBtn" class="no-drag primary">▶ Go</button>
+      <button id="stopBtn" class="no-drag danger" title="Emergency Stop (Ctrl+Shift+Esc)">■ Stop</button>
+      <button id="expandBtn" class="no-drag icon-btn" title="Expand/Collapse">▾</button>
     </div>
-    <div id="clarifyCard" class="card warn" style="display:none;">
-      <div id="clarifyQuestion" style="font-weight:700;color:#fbbf24;margin-bottom:6px;"></div>
-      <div id="clarifyOptions" class="row" style="flex-wrap:wrap;"></div>
-    </div>
-    <div id="transcriptCard" class="card" style="display:none;">
-      <div style="margin-bottom:4px;color:#38bdf8;font-weight:600;">Transcript (confirm/edit):</div>
-      <div class="row">
-        <input id="transcriptEdit" type="text" />
-        <button id="confirmTranscriptBtn" class="success">Confirm</button>
+
+    <div class="drawer no-drag" id="drawer">
+      <div class="controls">
+        <button id="pauseBtn">Pause</button>
+        <button id="resumeBtn">Resume</button>
+        <button id="memToggleBtn" title="Toggle Persistent Memory">Mem: ON</button>
+        <button id="forgetBtn" title="Forget last memory item">Forget</button>
+        <button id="clearMemBtn" title="Clear all stored memories">Clear Mem</button>
+        <span id="latencyHint" style="color:#94a3b8; font-size:11px; margin-left:auto;"></span>
       </div>
-    </div>
-    <div id="confirmCard" class="card warn" style="display:none;">
-      <div id="confirmTitle" style="font-weight:700;color:#fbbf24;margin-bottom:4px;"></div>
-      <div id="confirmDetail" style="margin-bottom:6px;"></div>
-      <div class="row">
-        <button id="approveBtn" class="success">Approve</button>
-        <button id="rejectBtn" class="danger">Reject</button>
+      <div id="scopeBanner" class="card" style="display:none; border-color:#38bdf8;">
+        <div class="row">
+          <span id="scopeText" style="color:#7dd3fc; font-weight:600; flex:1;"></span>
+          <button id="changeQueryBtn">Change it</button>
+        </div>
       </div>
+      <div id="clarifyCard" class="card warn" style="display:none;">
+        <div id="clarifyQuestion" style="font-weight:700;color:#fbbf24;margin-bottom:6px;"></div>
+        <div id="clarifyOptions" class="row" style="flex-wrap:wrap;"></div>
+      </div>
+      <div id="transcriptCard" class="card" style="display:none;">
+        <div style="margin-bottom:4px;color:#38bdf8;font-weight:600;">Transcript (confirm/edit):</div>
+        <div class="row">
+          <input id="transcriptEdit" type="text" />
+          <button id="confirmTranscriptBtn" class="success">Confirm</button>
+        </div>
+      </div>
+      <div id="confirmCard" class="card warn" style="display:none;">
+        <div id="confirmTitle" style="font-weight:700;color:#fbbf24;margin-bottom:4px;"></div>
+        <div id="confirmDetail" style="margin-bottom:6px;"></div>
+        <div class="row">
+          <button id="approveBtn" class="success">Approve</button>
+          <button id="rejectBtn" class="danger">Reject</button>
+        </div>
+      </div>
+      <div id="planBox" class="card" style="display:none;"></div>
+      <div id="logList"></div>
     </div>
-    <div id="planBox" class="card" style="display:none;"></div>
-    <div id="logList"></div>
   </div>
 </div>
 <script src="renderer.js"></script>
