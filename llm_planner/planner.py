@@ -1248,7 +1248,20 @@ class LLMSupervisedRunner:
                     duration_s=time.perf_counter() - t0,
                 )
 
-            current_tasks = [t for t in plan.tasks if t.task_type == TaskType.LEAF]
+            raw_tasks = [t for t in plan.tasks if t.task_type == TaskType.LEAF]
+            current_tasks = []
+            prev_sig = None
+            for t in raw_tasks:
+                inp = t.inputs or {}
+                sig = (
+                    str(inp.get("action") or "").lower(),
+                    str(inp.get("target") or "").lower(),
+                    str(inp.get("value") or inp.get("text") or inp.get("url") or inp.get("direction") or "").lower(),
+                )
+                if sig == prev_sig and sig[0] in ("scroll", "type", "fill", "press", "open", "navigate", "go_back"):
+                    continue
+                prev_sig = sig
+                current_tasks.append(t)
             self.controller.plan_summary = [
                 {"step": i + 1, "task": t.task_name, "tool": t.required_tool}
                 for i, t in enumerate(current_tasks)
