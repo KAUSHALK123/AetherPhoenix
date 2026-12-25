@@ -76,6 +76,8 @@ class OpenAICompatibleProvider:
         image_path: str | None = None,
         temperature: float = 0.0,
         use_fast: bool = False,
+        response_schema: dict[str, Any] | None = None,
+        model_override: str | None = None,
     ) -> str:
         if image_path and Path(image_path).exists():
             b64 = _encode_image_b64(image_path)
@@ -86,14 +88,19 @@ class OpenAICompatibleProvider:
         else:
             user_content = user_prompt
 
-        payload = {
-            "model": self.model,
+        payload: dict[str, Any] = {
+            "model": model_override or self.model,
             "temperature": temperature,
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_content},
             ],
         }
+        if response_schema is not None and self.name != "ollama":
+            payload["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": "structured_output", "schema": response_schema},
+            }
         headers = {"Content-Type": "application/json", **self.extra_headers}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
@@ -276,16 +283,79 @@ class OllamaProvider(OpenAICompatibleProvider):
         image_path: str | None = None,
         temperature: float = 0.0,
         use_fast: bool = False,
+        response_schema: dict[str, Any] | None = None,
+        model_override: str | None = None,
     ) -> str:
+        t0 = time.perf_counter()
+        chosen_model = model_override or (
+            (os.getenv("OLLAMA_FAST_MODEL", "").strip() or self.model) if use_fast else self.model
+        )
+        if response_schema is not None:
+            # Ollama native /api/chat supports JSON schema directly via `format`
+            api_base = self.base_url[:-3] if self.base_url.endswith("/v1") else self.base_url
+            msg: dict[str, Any] = {"role": "user", "content": user_prompt}
+            if image_path and Path(image_path).exists():
+                msg["images"] = [_encode_image_b64(image_path)]
+            body = {
+                "model": chosen_model,
+                "stream": False,
+                "format": response_schema,
+                "options": {"temperature": temperature},
+                "messages": [{"role": "system", "content": system_prompt}, msg],
+            }
+            req = urllib.request.Request(
+                f"{api_base}/api/chat",
+                data=json.dumps(body).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                out = str((data.get("message") or {}).get("content") or "")
+                print(f"[LLM_CALL] provider=ollama model={chosen_model} latency_ms={round((time.perf_counter()-t0)*1000,1)}")
+                return out
+            except urllib.error.HTTPError as exc:
+                if exc.code != 400 or not image_path:
+                    raise
+                body["messages"][1].pop("images", None)
+                req2 = urllib.request.Request(
+                    f"{api_base}/api/chat",
+                    data=json.dumps(body).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req2, timeout=self.timeout_s) as resp2:
+                    data2 = json.loads(resp2.read().decode("utf-8"))
+                out2 = str((data2.get("message") or {}).get("content") or "")
+                print(f"[LLM_CALL] provider=ollama model={chosen_model} latency_ms={round((time.perf_counter()-t0)*1000,1)}")
+                return out2
+
         if image_path and Path(image_path).exists():
             try:
-                return super().complete(
-                    system_prompt, user_prompt, image_path=image_path, temperature=temperature, use_fast=use_fast
+                res = super().complete(
+                    system_prompt,
+                    user_prompt,
+                    image_path=image_path,
+                    temperature=temperature,
+                    use_fast=use_fast,
+                    model_override=chosen_model,
                 )
+                print(f"[LLM_CALL] provider=ollama model={chosen_model} latency_ms={round((time.perf_counter()-t0)*1000,1)}")
+                return res
             except urllib.error.HTTPError as exc:
                 if exc.code != 400:
                     raise
-        return super().complete(system_prompt, user_prompt, image_path=None, temperature=temperature, use_fast=use_fast)
+        res = super().complete(
+            system_prompt,
+            user_prompt,
+            image_path=None,
+            temperature=temperature,
+            use_fast=use_fast,
+            model_override=chosen_model,
+        )
+        print(f"[LLM_CALL] provider=ollama model={chosen_model} latency_ms={round((time.perf_counter()-t0)*1000,1)}")
+        return res
 
 
 class AnthropicProvider:
@@ -443,5 +513,28 @@ def build_vision_provider() -> LLMProvider | None:
     if v_prov == "anthropic" and os.getenv("ANTHROPIC_API_KEY"):
         return AnthropicProvider(model=v_model)
     if v_prov == "ollama" and os.getenv("OLLAMA_HOST"):
-        return OllamaProvider(model=v_model or "llama3.2-vision")
+        m = v_model or os.getenv("OLLAMA_VISION_MODEL", "").strip()
+        return OllamaProvider(model=m) if m else None
     return None
+
+
+def get_model_roles() -> dict[str, str]:
+    """Returns configured model names per role (planner, resolver, fast_next_action, vision)."""
+    _load_dotenv_if_present()
+    installed: list[str] = []
+    try:
+        host = (os.getenv("OLLAMA_HOST") or "http://127.0.0.1:11434").rstrip("/")
+        with urllib.request.urlopen(f"{host}/api/tags", timeout=1.5) as r:
+            installed = [str(m.get("name", "")) for m in (json.loads(r.read()).get("models") or [])]
+    except Exception:
+        pass
+    big = next((m for m in installed if any(s in m.lower() for s in (":7b", ":14b", ":32b", ":72b"))), "")
+    small = next((m for m in installed if any(s in m.lower() for s in (":3b", ":1.5b", ":1b"))), "")
+    vis = next((m for m in installed if any(s in m.lower() for s in ("vl", "vision", "llava", "minicpm-v"))), "")
+    default_main = os.getenv("OLLAMA_MODEL") or os.getenv("LLM_MODEL") or big or small or "qwen2.5:7b"
+    return {
+        "planner": os.getenv("OLLAMA_PLANNER_MODEL") or big or default_main,
+        "resolver": os.getenv("OLLAMA_RESOLVER_MODEL") or big or default_main,
+        "fast_next_action": os.getenv("OLLAMA_FAST_MODEL") or small or default_main,
+        "vision": os.getenv("VISION_LLM_MODEL") or os.getenv("OLLAMA_VISION_MODEL") or vis or "",
+    }

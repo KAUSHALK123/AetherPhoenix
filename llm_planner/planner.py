@@ -190,12 +190,22 @@ def _call_provider_complete(
     user_prompt: str,
     image_path: str | None = None,
     use_fast: bool = False,
+    response_schema: dict[str, Any] | None = None,
 ) -> str:
-    """Invokes `provider.complete`, forwarding `use_fast` only when supported by the provider."""
+    """Invokes `provider.complete`, forwarding `use_fast` and `response_schema` when supported."""
     try:
-        return provider.complete(system_prompt, user_prompt, image_path=image_path, use_fast=use_fast)
+        return provider.complete(
+            system_prompt,
+            user_prompt,
+            image_path=image_path,
+            use_fast=use_fast,
+            response_schema=response_schema,
+        )
     except TypeError:
-        return provider.complete(system_prompt, user_prompt, image_path=image_path)
+        try:
+            return provider.complete(system_prompt, user_prompt, image_path=image_path, use_fast=use_fast)
+        except TypeError:
+            return provider.complete(system_prompt, user_prompt, image_path=image_path)
 
 
 class LLMPlanner:
@@ -305,6 +315,45 @@ class LLMPlanner:
             else None
         )
 
+        allowed_refs = list(perception.refs.keys()) if (perception and perception.refs) else []
+        target_schema: dict[str, Any] = (
+            {"type": "string", "enum": allowed_refs + ["none"]} if allowed_refs else {"type": "string"}
+        )
+        plan_schema: dict[str, Any] = {
+            "type": "object",
+            "properties": {
+                "status": {"type": "string"},
+                "question": {"type": "string"},
+                "options": {"type": "array", "items": {"type": "string"}},
+                "workflow_spec": {"type": "string"},
+                "tasks": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "task_id": {"type": "string"},
+                            "task_name": {"type": "string"},
+                            "description": {"type": "string"},
+                            "task_type": {"type": "string"},
+                            "required_tool": {"type": "string"},
+                            "category": {"type": "string"},
+                            "inputs": {
+                                "type": "object",
+                                "properties": {
+                                    "action": {"type": "string"},
+                                    "url": {"type": "string"},
+                                    "target": target_schema,
+                                    "value": {"type": "string"},
+                                },
+                                "required": ["action"],
+                            },
+                        },
+                        "required": ["task_name", "required_tool", "inputs"],
+                    },
+                },
+            },
+        }
+
         last_err = ""
         for attempt in range(1, self.max_schema_retries + 1):
             attempt_prompt = user_prompt
@@ -314,7 +363,12 @@ class LLMPlanner:
                     f"Validation Error: {last_err}\nFix the JSON to satisfy the schema exactly."
                 )
             raw = _call_provider_complete(
-                self.provider, system_prompt, attempt_prompt, image_path=image_path, use_fast=use_fast
+                self.provider,
+                system_prompt,
+                attempt_prompt,
+                image_path=image_path,
+                use_fast=use_fast,
+                response_schema=plan_schema,
             )
             try:
                 obj = _extract_json_object(raw)
@@ -333,6 +387,15 @@ class LLMPlanner:
                         ),
                         None,
                     )
+
+                # Item 1: validate that any [ev]N ref actually exists in perception.refs
+                if perception is not None:
+                    for rt in obj.get("tasks") or []:
+                        tgt = str(((rt.get("inputs") or {}).get("target")) or "").strip()
+                        if re.match(r"^[ev]\d+$", tgt, re.I) and tgt not in perception.refs:
+                            raise ValueError(
+                                f"Hallucinated ref '{tgt}' not in current snapshot refs {allowed_refs[:15]}"
+                            )
 
                 plan = _validate_and_build_planner_output(
                     raw_obj=obj,
@@ -353,6 +416,18 @@ class LLMPlanner:
                 )
             except Exception as exc:
                 last_err = str(exc)
+
+        if "Hallucinated ref" in last_err:
+            return (
+                PlannerResponse(
+                    session_id=sid,
+                    status="clarifying",
+                    reply="I could not match that element on the current page. Which item did you mean?",
+                    action="await_user_input",
+                    options=None,
+                ),
+                None,
+            )
 
         raise PlanSchemaValidationError(
             f"LLMPlanner failed schema validation after {self.max_schema_retries} attempts: {last_err}"
