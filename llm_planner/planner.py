@@ -865,7 +865,7 @@ class LLMSupervisedRunner:
         if not res.success:
             return False, res.error or f"Step '{task.task_name}' failed", ""
 
-        if res.success and action == "open" and adapter.page and not adapter.page.is_closed():
+        if res.success and action == "open" and res.action != "new_tab" and adapter.page and not adapter.page.is_closed():
             if not adapter.page.url or adapter.page.url == "about:blank":
                 return False, "Supervisor post-condition failed: page remained at about:blank after open", ""
 
