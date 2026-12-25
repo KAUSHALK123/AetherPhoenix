@@ -54,3 +54,17 @@ Executed via live `OverlayAPIService` (`/goal`, `/control`, `/confirm`, `/ws`) -
 | 3. `"open google"` (tab already open) | **3 / 3** | Switched tab without opening duplicate |
 | 4. `"open youtube"` → `"search machine learning"` | **0 / 3** | `3b` timed out / failed on YouTube search |
 | 5. Unreachable site (`https://abcxyz123.fake`) | **3 / 3** | Healing retried then reported clear error |
+
+## 10-Level End-to-End Evaluation (Ollama `qwen2.5:3b`, Real Chromium)
+| Level | Pass | Status | Latency | Final URL | Cause / Notes |
+|---:|---|---|---:|---|---|
+| 1 | FAIL | `TIMEOUT` | 75.21s | `https://www.amazon.com/` | Timed out after 75s on Amazon search/product step |
+| 2 | PASS | `COMPLETED` | 10.16s | `https://en.wikipedia.org/wiki/Category:Geography_of_India` | Wikipedia India Geography loaded |
+| 3 | FAIL | `TIMEOUT` | 75.18s | `https://www.youtube.com/results?search_query=Python+tutorial` | `3b` inference took 26–37s/call on YouTube results |
+| 4 | PASS | `COMPLETED` | 2.38s | `https://www.google.com/maps` | Google Maps opened |
+| 5 | FAIL | `TIMEOUT` | 75.20s | `https://www.amazon.com/` | Timed out after 75s on Amazon filter/sort |
+| 6 | PASS | `COMPLETED` | 27.99s | `https://en.wikipedia.org/wiki/Microsoft` | Apple Inc. & Microsoft Wikipedia run completed |
+| 7 | PASS | `COMPLETED` | 27.47s | `https://www.nasa.gov/press-release/james-webb-space-telescope-opens-ne` | JWST multi-source run completed |
+| 8 | FAIL | `FAILED` | 21.44s | `https://www.selenium.dev/selenium/web/web-form.html` | `Locator.select_option: Element is not a <select> element` |
+| 9 | FAIL | `FAILED` | 50.20s | `https://www.amazon.in/gp/feature.html?ie=UTF8&docId=1005453401` | `missing_ref` timeout (`9000ms`) |
+| 10 | PASS | `COMPLETED` | 15.86s | `https://www.flipkart.com/electronics` | Completed without purchasing |

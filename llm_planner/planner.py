@@ -616,6 +616,11 @@ class LLMSupervisedRunner:
                 t_clean = m_ref.group(1).lower()
                 target = t_clean
             if t_clean in snap.refs:
+                er = snap.refs[t_clean]
+                if str(inputs.get("action") or "").lower() in ("type", "fill") and er.role in ("link", "button", "heading"):
+                    for m in snap.marks:
+                        if m.role in ("searchbox", "combobox", "textbox"):
+                            return self._mark_to_target(snap, m, target)
                 return t_clean
             tl = t_clean.lower()
             # Ordinal resolution directly from ordered result_items (Bug 3)
