@@ -23,6 +23,8 @@ function createOverlay() {
     height: h,
     x: Math.round((sw - w) / 2),
     y: 18,
+    title: 'AetherPhoenix',
+    icon: path.join(__dirname, '..', 'frontend', 'public', 'logo.png'),
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',

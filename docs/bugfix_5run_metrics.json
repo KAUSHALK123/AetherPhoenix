@@ -3,10 +3,10 @@
   "steps_per_run": 6,
   "total_scenario_steps": 30,
   "pass_rate": "5/5 (100%)",
-  "decision_step_p50_ms": 580.97,
-  "decision_step_p95_ms": 1044.69,
-  "approval_p50_ms": 17.63,
-  "approval_p95_ms": 22.78,
+  "decision_step_p50_ms": 574.2,
+  "decision_step_p95_ms": 1090.06,
+  "approval_p50_ms": 13.25,
+  "approval_p95_ms": 18.24,
   "safe_prompts": 0,
   "risky_prompts": 5
 }

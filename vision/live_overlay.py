@@ -180,7 +180,7 @@ async def move_agent_cursor(
     wait_ms: int = 180,
 ) -> dict[str, Any]:
     """
-    Smoothly moves the visible on-screen Skydive-style SVG agent cursor to `(x, y)`
+    Smoothly moves the visible on-screen AetherPhoenix-style SVG agent cursor to `(x, y)`
     and optionally plays an expanding click ripple (D-1).
     """
     await ensure_overlay_injected(page)
