@@ -180,7 +180,13 @@
   .card { background: rgba(20, 27, 48, 0.82); border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 12px; padding: 8px; margin-bottom: 8px; }
   .card.warn { border-color: #f59e0b; }
   .log-item { padding: 3px 0; border-bottom: 1px dashed rgba(148, 163, 184, 0.15); font-family: ui-monospace, monospace; font-size: 11px; }
-  .controls { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .controls { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; align-items: center; }
+  .switch { position: relative; display: inline-block; width: 34px; height: 18px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; inset: 0; background: #475569; border-radius: 999px; transition: 0.2s; }
+  .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 2px; bottom: 2px; background: #fff; border-radius: 50%; transition: 0.2s; }
+  .switch input:checked + .slider { background: #22c55e; }
+  .switch input:checked + .slider:before { transform: translateX(16px); }
 </style>
 </head>
 <body>
@@ -227,6 +233,7 @@
         <button id="memToggleBtn" title="Toggle Persistent Memory">Mem: ON</button>
         <button id="forgetBtn" title="Forget last memory item">Forget</button>
         <button id="clearMemBtn" title="Clear all stored memories">Clear Mem</button>
+        <label class="switch no-drag"><input type="checkbox" id="providerSwitch" checked /><span class="slider"></span></label>
         <span id="latencyHint" style="color:#94a3b8; font-size:11px; margin-left:auto;"></span>
       </div>
       <div id="scopeBanner" class="card" style="display:none; border-color:#38bdf8;">

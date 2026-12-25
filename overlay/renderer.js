@@ -178,6 +178,13 @@ changeQueryBtn.onclick = () => {
   goalInput.focus();
 };
 
+const providerSwitch = document.getElementById('providerSwitch');
+if (providerSwitch) {
+  providerSwitch.onchange = async () => {
+    await apiPost('/provider/switch', { provider: providerSwitch.checked ? 'groq' : 'ollama' });
+  };
+}
+
 memToggleBtn.onclick = async () => {
   memoryEnabledState = !memoryEnabledState;
   await apiPost('/memory/control', { command: memoryEnabledState ? 'on' : 'off' });

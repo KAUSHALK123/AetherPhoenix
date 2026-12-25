@@ -100,6 +100,7 @@ class OverlayAPIService:
         self.adapter: BrowserAdapter | None = None
         self.active_is_form: bool = False
         self.paused_goal: str | None = None
+        self.llm_provider_override: str | None = None
 
     @staticmethod
     def classify_intent(goal: str, active_url: str = "", active_is_form: bool = False) -> str:
@@ -143,7 +144,7 @@ class OverlayAPIService:
 
     def _build_planner(self) -> LLMPlanner:
         try:
-            prov = build_llm_provider()
+            prov = build_llm_provider(provider_name=self.llm_provider_override)
         except Exception:
             if not self.use_mock_if_no_key:
                 raise
@@ -441,6 +442,14 @@ def create_app(service: OverlayAPIService | None = None) -> FastAPI:
         svc.context_manager.clear_pending_clarification()
         await svc.start_goal(choice)
         return {"ok": True, "status": svc.controller.status, "chosen": choice}
+
+    @app.post("/provider/switch")
+    async def switch_provider(body: dict[str, Any], _tok: str = Depends(verify_token)):
+        prov = str(body.get("provider") or "groq").lower().strip()
+        if prov not in ("groq", "ollama"):
+            raise HTTPException(status_code=400, detail="Unsupported provider")
+        svc.llm_provider_override = prov
+        return {"ok": True, "provider": prov}
 
     @app.post("/memory/control")
     async def memory_control(req: MemoryControlRequest, _tok: str = Depends(verify_token)):
