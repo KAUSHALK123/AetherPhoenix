@@ -8,7 +8,15 @@ from playwright.async_api import Page
 
 
 def _clean(s: str) -> str:
-    return re.sub(r"\s+", " ", (s or "").replace("*", "")).strip()
+    s = re.sub(r"\brequired\b", "", (s or ""), flags=re.I)
+    return re.sub(r"\s+", " ", s.replace("*", "")).strip()
+
+
+_UNUSABLE_LABELS = {"", "text", "input", "textbox", "field", "search", "your answer"}
+
+
+def is_usable_label(label: str) -> bool:
+    return _clean(label).lower() not in _UNUSABLE_LABELS
 
 
 def summarize_questions(questions: list[dict[str, Any]]) -> str:
@@ -70,7 +78,13 @@ async def scan_all_questions(page: Page) -> dict[str, Any]:
                 const itype = (el.getAttribute('type') || '').toLowerCase();
                 if (itype === 'hidden') continue;
 
-                let label = el.getAttribute('aria-label') || '';
+                let label = '';
+                const ariaLblBy = el.getAttribute('aria-labelledby');
+                if (ariaLblBy) {
+                    const refEl = document.getElementById(ariaLblBy);
+                    if (refEl) label = refEl.innerText || '';
+                }
+                if (!label) label = el.getAttribute('aria-label') || '';
                 if (!label && el.id) {
                     const l = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
                     if (l) label = l.innerText || '';
@@ -79,7 +93,14 @@ async def scan_all_questions(page: Page) -> dict[str, Any]:
                     const pl = el.closest('label');
                     if (pl) label = pl.innerText || '';
                 }
-                if (!label) label = el.getAttribute('placeholder') || el.getAttribute('name') || el.id || itype || tag;
+                if (!label) {
+                    const container = el.closest('[role="listitem"], fieldset, [role="group"], .freebirdFormviewerComponentsQuestionBaseRoot');
+                    if (container) {
+                        const h = container.querySelector('[role="heading"], legend, h1, h2, h3, h4, h5, h6, .M7eMe');
+                        if (h) label = h.innerText || '';
+                    }
+                }
+                if (!label) label = el.getAttribute('placeholder') || el.getAttribute('name') || '';
 
                 if (tag === 'input' && itype === 'radio' && el.name) {
                     if (!radioGroups.has(el.name)) {
@@ -133,10 +154,12 @@ async def scan_all_questions(page: Page) -> dict[str, Any]:
 
     questions = []
     for i, q in enumerate(raw, start=1):
+        cleaned_title = _clean(q.get("title", ""))
         questions.append(
             {
                 "index": i,
-                "title": _clean(q.get("title", "")),
+                "title": cleaned_title,
+                "unusable_label": not is_usable_label(cleaned_title),
                 "kind": q.get("kind", "text"),
                 "options": list(q.get("options") or []),
                 "required": bool(q.get("required", False)),
