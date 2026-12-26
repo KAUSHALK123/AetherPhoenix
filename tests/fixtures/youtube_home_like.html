@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>YouTube Home Fixture</title></head>
+<body>
+  <div id="contents" style="display:flex; flex-wrap:wrap; gap:16px;">
+    <ytd-ad-slot-renderer style="width:300px; height:200px; display:block;">
+      <span class="ad-badge">Sponsored</span>
+      <a id="video-title-link" href="https://example.com/ad1">Buy Cloud Hosting Now</a>
+      <button>Visit site</button>
+    </ytd-ad-slot-renderer>
+
+    <ytd-rich-item-renderer style="width:300px; height:200px; display:block;">
+      <a id="thumbnail" href="/watch?v=vid1"></a>
+      <a id="video-title-link" href="/watch?v=vid1" title="Intro to Neural Networks">Intro to Neural Networks</a>
+      <ytd-channel-name>3Blue1Brown</ytd-channel-name>
+    </ytd-rich-item-renderer>
+
+    <ytd-rich-item-renderer style="width:300px; height:200px; display:block;">
+      <a id="thumbnail" href="/watch?v=vid2"></a>
+      <a id="video-title-link" href="/watch?v=vid2" title="OpenAI GPT-5 Deep Dive">OpenAI GPT-5 Deep Dive</a>
+      <ytd-channel-name>AI Explained</ytd-channel-name>
+    </ytd-rich-item-renderer>
+
+    <ytd-rich-item-renderer style="width:300px; height:200px; display:block;">
+      <a id="thumbnail" href="/watch?v=vid3"></a>
+      <a id="video-title-link" href="/watch?v=vid3" title="Python Full Course">Python Full Course</a>
+      <ytd-channel-name>freeCodeCamp</ytd-channel-name>
+    </ytd-rich-item-renderer>
+
+    <ytd-reel-item-renderer style="width:180px; height:300px; display:block;">
+      <a href="/shorts/s1" title="Quick AI Tip">Quick AI Tip</a>
+    </ytd-reel-item-renderer>
+  </div>
+</body>
+</html>
