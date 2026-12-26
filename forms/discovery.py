@@ -260,6 +260,33 @@ async def discover_forms(
         except Exception:
             pass
 
+    # Merge ARIA / Google Forms MCQ & custom widgets from universal_scanner
+    try:
+        from forms.universal_scanner import scan_all_questions
+
+        uni = await scan_all_questions(page)
+        existing_labels = {f.label.strip().lower() for f in all_fields if f.label.strip()}
+        for q in uni.get("questions", []):
+            if q.get("hidden") or q.get("disabled"):
+                continue
+            qt = str(q.get("title") or "").strip()
+            qk = str(q.get("kind") or "text")
+            if qk in ("single-choice", "multi-choice", "dropdown") and qt.lower() not in existing_labels:
+                all_fields.append(
+                    DiscoveredField(
+                        field_id=f"aria_q_{q['index']}",
+                        tag="div",
+                        field_type="radio" if qk == "single-choice" else ("checkbox" if qk == "multi-choice" else "select"),
+                        name=qt,
+                        label=qt,
+                        required=bool(q.get("required", False)),
+                        options=list(q.get("options") or []),
+                        selector=f'[role="radiogroup"][aria-label="{qt}"], [role="listbox"][aria-label="{qt}"]',
+                    )
+                )
+    except Exception:
+        pass
+
     title = await page.title()
     return FormDiscoveryResult(
         url=page.url,
