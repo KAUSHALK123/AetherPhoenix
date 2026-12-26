@@ -78,6 +78,10 @@ async def _fill_single_field(
     """Fills one field by type and performs mandatory read-back verification (F-4)."""
     ft = (field.field_type or "text").lower()
     tag = (field.tag or "input").lower()
+    try:
+        await loc.scroll_into_view_if_needed(timeout=3000)
+    except Exception:
+        pass
 
     if ft in ("checkbox",):
         want = bool(value) if isinstance(value, bool) else str(value).lower() in ("true", "1", "yes", "checked", "on")
