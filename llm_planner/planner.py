@@ -1173,7 +1173,16 @@ class LLMSupervisedRunner:
                         self.context_manager.update_result_items(pre_perception.result_items)
                     if self.visible_overlay and pre_perception is not None and pre_perception.marks and adapter.page and not adapter.page.is_closed():
                         try:
+                            from vision.energy_highlight import render_energy_highlights
+
                             await render_live_som_boxes(adapter.page, pre_perception.marks)
+                            energy_items = [
+                                {"ref": m.ref, "label": m.name or m.role, "bbox": m.bbox.model_dump() if hasattr(m.bbox, "model_dump") else m.bbox}
+                                for m in pre_perception.marks[:12]
+                                if getattr(m, "bbox", None)
+                            ]
+                            if energy_items:
+                                await render_energy_highlights(adapter.page, energy_items, state="candidate")
                         except Exception:
                             pass
                     # Deterministic ordinal/result-item click (prevents LLM hallucination on "click the second video")
