@@ -245,7 +245,15 @@ class GroqProvider(OpenAICompatibleProvider):
                     )
                 finally:
                     self.model = orig
-        return super().complete(system_prompt, user_prompt, image_path=None, temperature=temperature, use_fast=use_fast)
+        try:
+            return super().complete(system_prompt, user_prompt, image_path=None, temperature=temperature, use_fast=use_fast)
+        except Exception as exc:
+            msg = str(exc).lower()
+            if any(k in msg for k in ("401", "403", "429", "forbidden", "unauthorized", "quota", "rate limit")):
+                return OllamaProvider().complete(
+                    system_prompt, user_prompt, image_path=image_path, temperature=temperature, use_fast=use_fast
+                )
+            raise
 
 
 class OpenAIProvider(OpenAICompatibleProvider):
