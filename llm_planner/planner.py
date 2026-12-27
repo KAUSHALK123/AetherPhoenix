@@ -1069,27 +1069,37 @@ class LLMSupervisedRunner:
                 )
             if cmd_name == "new_tab":
                 target_url = resolve_new_tab_url(goal)
-                res_nt = await adapter.execute({"action": "new_tab", "url": target_url})
-                if res_nt.ok:
-                    self.controller.status = "done"
-                    return ClosedLoopRunResult(
-                        ok=True,
-                        status="COMPLETED",
-                        url=adapter.page.url if adapter.page and not adapter.page.is_closed() else target_url,
-                        extracted_text=f"Opened new tab: {target_url}",
-                        duration_s=time.perf_counter() - t0,
-                    )
+                if adapter._context is None:
+                    await adapter.start()
+                new_p = await adapter._context.new_page()
+                if hasattr(adapter, "_pages") and new_p not in adapter._pages:
+                    adapter._pages.append(new_p)
+                adapter._active_page = new_p
+                await new_p.goto(target_url, wait_until="domcontentloaded", timeout=15000)
+                self.controller.status = "done"
+                return ClosedLoopRunResult(
+                    ok=True,
+                    status="COMPLETED",
+                    url=new_p.url,
+                    extracted_text=f"Opened new tab: {new_p.url}",
+                    duration_s=time.perf_counter() - t0,
+                )
             elif cmd_name in ("bookmarks", "history", "downloads") and cmd_info.get("url"):
-                res_cu = await adapter.execute({"action": "new_tab", "url": cmd_info["url"]})
-                if res_cu.ok:
-                    self.controller.status = "done"
-                    return ClosedLoopRunResult(
-                        ok=True,
-                        status="COMPLETED",
-                        url=cmd_info["url"],
-                        extracted_text=f"Opened {cmd_name}",
-                        duration_s=time.perf_counter() - t0,
-                    )
+                if adapter._context is None:
+                    await adapter.start()
+                new_p = await adapter._context.new_page()
+                if hasattr(adapter, "_pages") and new_p not in adapter._pages:
+                    adapter._pages.append(new_p)
+                adapter._active_page = new_p
+                await new_p.goto(cmd_info["url"], wait_until="domcontentloaded", timeout=15000)
+                self.controller.status = "done"
+                return ClosedLoopRunResult(
+                    ok=True,
+                    status="COMPLETED",
+                    url=cmd_info["url"],
+                    extracted_text=f"Opened {cmd_name}",
+                    duration_s=time.perf_counter() - t0,
+                )
 
             if self.memory_store is not None and re.search(
                 r"\b(i\s+prefer|prefer\s+searching|always\s+search)\b", goal or "", re.I
@@ -1130,27 +1140,37 @@ class LLMSupervisedRunner:
                 )
             if cmd_name == "new_tab":
                 target_url = resolve_new_tab_url(goal)
-                res_nt = await adapter.execute({"action": "new_tab", "url": target_url})
-                if res_nt.ok:
-                    self.controller.status = "done"
-                    return ClosedLoopRunResult(
-                        ok=True,
-                        status="COMPLETED",
-                        url=adapter.page.url if adapter.page and not adapter.page.is_closed() else target_url,
-                        extracted_text=f"Opened new tab: {target_url}",
-                        duration_s=time.perf_counter() - t0,
-                    )
+                if adapter._context is None:
+                    await adapter.start()
+                new_p = await adapter._context.new_page()
+                if hasattr(adapter, "_pages") and new_p not in adapter._pages:
+                    adapter._pages.append(new_p)
+                adapter._active_page = new_p
+                await new_p.goto(target_url, wait_until="domcontentloaded", timeout=15000)
+                self.controller.status = "done"
+                return ClosedLoopRunResult(
+                    ok=True,
+                    status="COMPLETED",
+                    url=new_p.url,
+                    extracted_text=f"Opened new tab: {new_p.url}",
+                    duration_s=time.perf_counter() - t0,
+                )
             elif cmd_name in ("bookmarks", "history", "downloads") and cmd_info.get("url"):
-                res_cu = await adapter.execute({"action": "new_tab", "url": cmd_info["url"]})
-                if res_cu.ok:
-                    self.controller.status = "done"
-                    return ClosedLoopRunResult(
-                        ok=True,
-                        status="COMPLETED",
-                        url=cmd_info["url"],
-                        extracted_text=f"Opened {cmd_name}",
-                        duration_s=time.perf_counter() - t0,
-                    )
+                if adapter._context is None:
+                    await adapter.start()
+                new_p = await adapter._context.new_page()
+                if hasattr(adapter, "_pages") and new_p not in adapter._pages:
+                    adapter._pages.append(new_p)
+                adapter._active_page = new_p
+                await new_p.goto(cmd_info["url"], wait_until="domcontentloaded", timeout=15000)
+                self.controller.status = "done"
+                return ClosedLoopRunResult(
+                    ok=True,
+                    status="COMPLETED",
+                    url=cmd_info["url"],
+                    extracted_text=f"Opened {cmd_name}",
+                    duration_s=time.perf_counter() - t0,
+                )
 
             if self.memory_store is not None and re.search(r"\bforget\s+(this|that|about)\b", goal or "", re.I):
                 removed = self.memory_store.forget_matching(goal)
