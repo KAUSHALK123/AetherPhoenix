@@ -35,10 +35,10 @@ def parse_browser_command(utterance: str) -> dict[str, Any]:
     return {"command": "unsupported", "message": f"I don't support '{utterance}' yet.", "nearest": ["open new tab", "close tab", "open bookmarks", "what tabs are open"]}
 
 
-def resolve_new_tab_url(utterance: str = "", config_url: str = "https://duckduckgo.com") -> str:
+def resolve_new_tab_url(utterance: str = "", config_url: str = "https://www.google.com") -> str:
     if "blank tab" in (utterance or "").lower():
         return "about:blank"
-    return config_url or "https://duckduckgo.com"
+    return config_url or "https://www.google.com"
 
 
 def help_text() -> str:
