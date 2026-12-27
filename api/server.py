@@ -494,6 +494,8 @@ def create_app(service: OverlayAPIService | None = None) -> FastAPI:
         adapter = await svc._ensure_adapter(cdp_url=req.cdp_url)
 
         async def _confirm_tab(candidates):
+            if "this form" in (req.goal or "").lower() or "this page" in (req.goal or "").lower() or len(candidates) <= 1:
+                return True
             top = candidates[0]
             listing = "\n".join(f"[{c.tab_index}] {c.title} — {c.url}" for c in candidates)
             return await svc.request_overlay_confirmation(
