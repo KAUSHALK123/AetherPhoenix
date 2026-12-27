@@ -1277,6 +1277,41 @@ class LLMSupervisedRunner:
                                 await render_energy_highlights(adapter.page, energy_items, state="candidate")
                         except Exception:
                             pass
+                    # Deterministic title/channel/topic/ordinal click via card grouper + fuzzy resolver
+                    if pre_perception is not None and re.search(
+                        r"^\s*(?:click|open|play|select)\b",
+                        goal or "",
+                        re.I,
+                    ) and not re.search(r"\b(?:new\s+tab|bookmarks|history|downloads)\b", goal or "", re.I):
+                        try:
+                            from aetherphoenix.item_grouper import filter_countable_items, group_page_items
+                            from aetherphoenix.result_resolver import resolve_result_item
+
+                            cards = await group_page_items(adapter.page)
+                            countable, _ = filter_countable_items(cards)
+                            if countable:
+                                r_match = resolve_result_item(goal, countable)
+                                if r_match.get("status") == "matched":
+                                    chosen = r_match["item"]
+                                    href = chosen.get("href") or ""
+                                    target_url = (
+                                        f"https://www.youtube.com{href}"
+                                        if href.startswith("/") and "youtube.com" in (cur_url or "")
+                                        else href
+                                    )
+                                    if target_url:
+                                        await adapter.page.goto(target_url, wait_until="domcontentloaded", timeout=15000)
+                                        self.controller.status = "done"
+                                        return ClosedLoopRunResult(
+                                            ok=True,
+                                            status="COMPLETED",
+                                            url=adapter.page.url,
+                                            extracted_text=f"Opened: {chosen.get('title') or target_url}",
+                                            duration_s=time.perf_counter() - t0,
+                                        )
+                        except Exception:
+                            pass
+
                     # Deterministic ordinal/result-item click (prevents LLM hallucination on "click the second video")
                     if pre_perception is not None and pre_perception.result_items and re.search(
                         r"\b(?:click|open|play|select)\b.*\b(?:first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|last)\b",
