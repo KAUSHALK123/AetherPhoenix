@@ -14,7 +14,7 @@ echo   [1] Docker  (Run full stack in Docker containers) [Default]
 echo   [2] Local   (Python venv + Vite dev server)
 echo   [3] Stop Docker Containers
 echo   [4] View Docker Logs
-echo   [5] Skydive Overlay Pill (Throwaway CDP Chrome + Token API :8765 + Electron Pill)
+echo   [5] AetherPhoenix Overlay Pill (Throwaway CDP Chrome + Token API :8765 + Electron Pill)
 echo.
 
 set /p CHOICE="Enter choice [1-5] (default: 1): "
@@ -195,7 +195,7 @@ exit /b 0
 :RUN_OVERLAY
 echo.
 echo ---------------------------------------------------
-echo   Launching Skydive Floating Overlay + CDP Browser
+echo   Launching AetherPhoenix Floating Overlay + CDP Browser
 echo ---------------------------------------------------
 
 set "OV_PY=python"
@@ -215,14 +215,21 @@ set "PYTHONPATH=%ROOT_DIR%;%ROOT_DIR%backend"
 powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.Name -in @('electron.exe','chrome.exe','msedge.exe','python.exe') -and ($_.CommandLine -match 'overlay|api\.server:app|aether-cdp-profile') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 
 :: 1. Launch throwaway CDP browser profile on port 9222
-echo [1/3] Launching throwaway CDP browser profile on http://127.0.0.1:9222 ...
+echo [1/3] Ensuring Vite Frontend on http://localhost:5173 and launching CDP browser ...
+netstat -ano | findstr "LISTENING" | findstr ":5173 " >nul 2>&1
+if errorlevel 1 (
+    pushd frontend
+    start "AetherPhoenix Frontend" /min cmd /c "npm run dev -- --host 0.0.0.0 --port 5173"
+    popd
+    timeout /t 3 /nobreak >nul
+)
 set "BROWSER_BIN="
 if exist "%ProgramFiles%\Google\Chrome\Application\chrome.exe" set "BROWSER_BIN=%ProgramFiles%\Google\Chrome\Application\chrome.exe"
 if "!BROWSER_BIN!"=="" if exist "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" set "BROWSER_BIN=%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"
 if "!BROWSER_BIN!"=="" (
     echo [WARN] Chrome/Edge executable not found at default paths; Overlay API will auto-launch Playwright if needed.
 ) else (
-    start "AetherPhoenix Throwaway Browser (CDP)" "!BROWSER_BIN!" --remote-debugging-port=9222 --user-data-dir="%TEMP%\aether-cdp-profile" --no-first-run --no-default-browser-check about:blank
+    start "AetherPhoenix Throwaway Browser (CDP)" "!BROWSER_BIN!" --remote-debugging-port=9222 --user-data-dir="%TEMP%\aether-cdp-profile" --no-first-run --no-default-browser-check --disable-session-crashed-bubble --hide-crash-restore-bubble http://localhost:5173
 )
 
 :: 2. Free any stale process on port 8765, then start localhost token-protected Overlay API
@@ -253,7 +260,7 @@ start "AetherPhoenix Overlay Pill" cmd /c "node_modules\.bin\electron.cmd ."
 
 echo.
 echo ===================================================
-echo   Skydive Floating Overlay is running!
+echo   AetherPhoenix Floating Overlay is running!
 echo   - Summon / Hide:   Ctrl+Shift+Space
 echo   - Emergency Stop:  Ctrl+Shift+Esc
 echo   - Overlay API:     http://127.0.0.1:8765
