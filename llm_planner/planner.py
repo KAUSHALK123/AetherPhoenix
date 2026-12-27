@@ -1300,6 +1300,17 @@ class LLMSupervisedRunner:
                                         else href
                                     )
                                     if target_url:
+                                        if self.visible_overlay and chosen.get("bbox"):
+                                            try:
+                                                from vision.energy_highlight import render_energy_highlights
+
+                                                await render_energy_highlights(
+                                                    adapter.page,
+                                                    [{"ref": chosen.get("ref", "card_1"), "label": chosen.get("title", ""), "bbox": chosen["bbox"]}],
+                                                    state="chosen",
+                                                )
+                                            except Exception:
+                                                pass
                                         await adapter.page.goto(target_url, wait_until="domcontentloaded", timeout=15000)
                                         self.controller.status = "done"
                                         return ClosedLoopRunResult(
