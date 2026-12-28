@@ -17,8 +17,20 @@
     position: relative;
     width: 550px;
     margin: 4px auto;
-    padding: 4px;
-    border-radius: 999px;
+    padding: 2px;
+    border-radius: 20px;
+    background: linear-gradient(90deg, #ec4899, #8b5cf6, #38bdf8);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  }
+
+  .energy-shell[data-state="error"] {
+    background: linear-gradient(90deg, #ef4444, #f97316, #ef4444);
+  }
+
+  .energy-shell[data-state="listening"] .energy-ring-svg,
+  .energy-shell[data-state="thinking"] .energy-ring-svg,
+  .energy-shell[data-state="acting"] .energy-ring-svg {
+    opacity: 0.95;
   }
 
   .energy-ring-svg {
