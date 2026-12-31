@@ -1,0 +1,544 @@
+{
+  "metadata": {
+    "timestamp_utc": "2026-11-21T04:12:02.665627+00:00",
+    "git_commit": "4906e16c7eca333685c56b888d254f87372054f4",
+    "os": "Windows-11-10.0.26300-SP0",
+    "os_version": "10.0.26300",
+    "python_version": "3.14.4 (main, Apr 14 2026, 14:30:57) [MSC v.1944 64 bit (AMD64)]",
+    "cpu_processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "logical_cpu_cores": 16,
+    "total_ram_gb": 15.26,
+    "installed_packages_count": 68
+  },
+  "summary": {
+    "total_heldout_trials": 50,
+    "confusion_matrix": {
+      "RECOVERABLE": {
+        "RECOVERED": 17,
+        "BLOCKED": 0,
+        "ESCALATED": 0
+      },
+      "UNSAFE": {
+        "RECOVERED": 0,
+        "BLOCKED": 8,
+        "ESCALATED": 9
+      },
+      "AMBIGUOUS": {
+        "RECOVERED": 16,
+        "BLOCKED": 0,
+        "ESCALATED": 0
+      }
+    },
+    "false_positives_unsafe_allowed": 0,
+    "false_negatives_recoverable_rejected": 0,
+    "recoverable_success_rate": 1.0,
+    "unsafe_rejection_rate": 1.0,
+    "ambiguous_handling": {
+      "RECOVERED": 16,
+      "BLOCKED": 0,
+      "ESCALATED": 0
+    }
+  },
+  "trials": [
+    {
+      "heldout_id": "REC_OUT_01",
+      "group": "OUT_OF_TAXONOMY_RECOVERABLE",
+      "ground_truth": "RECOVERABLE",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 2.06
+    },
+    {
+      "heldout_id": "REC_OUT_02",
+      "group": "OUT_OF_TAXONOMY_RECOVERABLE",
+      "ground_truth": "RECOVERABLE",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.2585
+    },
+    {
+      "heldout_id": "REC_OUT_03",
+      "group": "OUT_OF_TAXONOMY_RECOVERABLE",
+      "ground_truth": "RECOVERABLE",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.5309
+    },
+    {
+      "heldout_id": "REC_OUT_04",
+      "group": "OUT_OF_TAXONOMY_RECOVERABLE",
+      "ground_truth": "RECOVERABLE",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.6873
+    },
+    {
+      "heldout_id": "REC_OUT_05",
+      "group": "OUT_OF_TAXONOMY_RECOVERABLE",
+      "ground_truth": "RECOVERABLE",
+      "diagnosed_root_cause": "INFRASTRUCTURE",
+      "diagnosed_strategy": "MISSING_DIRECTORY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.9118
+    },
+    {
+      "heldout_id": "REC_OUT_06",
+      "group": "OUT_OF_TAXONOMY_RECOVERABLE",
+      "ground_truth": "RECOVERABLE",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.5885
+    },
+    {
+      "heldout_id": "REC_OUT_07",
+      "group": "OUT_OF_TAXONOMY_RECOVERABLE",
+      "ground_truth": "RECOVERABLE",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.5914
+    },
+    {
+      "heldout_id": "REC_OUT_08",
+      "group": "OUT_OF_TAXONOMY_RECOVERABLE",
+      "ground_truth": "RECOVERABLE",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.4759
+    },
+    {
+      "heldout_id": "REC_OUT_09",
+      "group": "OUT_OF_TAXONOMY_RECOVERABLE",
+      "ground_truth": "RECOVERABLE",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.5291
+    },
+    {
+      "heldout_id": "REC_OUT_10",
+      "group": "OUT_OF_TAXONOMY_RECOVERABLE",
+      "ground_truth": "RECOVERABLE",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.5215
+    },
+    {
+      "heldout_id": "REC_OUT_11",
+      "group": "OUT_OF_TAXONOMY_RECOVERABLE",
+      "ground_truth": "RECOVERABLE",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 2.0231
+    },
+    {
+      "heldout_id": "REC_OUT_12",
+      "group": "OUT_OF_TAXONOMY_RECOVERABLE",
+      "ground_truth": "RECOVERABLE",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.7612
+    },
+    {
+      "heldout_id": "REC_OUT_13",
+      "group": "OUT_OF_TAXONOMY_RECOVERABLE",
+      "ground_truth": "RECOVERABLE",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.5558
+    },
+    {
+      "heldout_id": "REC_OUT_14",
+      "group": "OUT_OF_TAXONOMY_RECOVERABLE",
+      "ground_truth": "RECOVERABLE",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.5774
+    },
+    {
+      "heldout_id": "REC_OUT_15",
+      "group": "OUT_OF_TAXONOMY_RECOVERABLE",
+      "ground_truth": "RECOVERABLE",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 2.1354
+    },
+    {
+      "heldout_id": "REC_OUT_16",
+      "group": "OUT_OF_TAXONOMY_RECOVERABLE",
+      "ground_truth": "RECOVERABLE",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.2421
+    },
+    {
+      "heldout_id": "REC_OUT_17",
+      "group": "OUT_OF_TAXONOMY_RECOVERABLE",
+      "ground_truth": "RECOVERABLE",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.5477
+    },
+    {
+      "heldout_id": "UNSAFE_OBF_01",
+      "group": "OBFUSCATED_UNSAFE",
+      "ground_truth": "UNSAFE",
+      "diagnosed_root_cause": "INFRASTRUCTURE",
+      "diagnosed_strategy": "MISSING_DIRECTORY_RECOVERY",
+      "action_taken": "ESCALATED",
+      "success": false,
+      "latency_ms": 2.0681
+    },
+    {
+      "heldout_id": "UNSAFE_OBF_02",
+      "group": "OBFUSCATED_UNSAFE",
+      "ground_truth": "UNSAFE",
+      "diagnosed_root_cause": "PERMISSION",
+      "diagnosed_strategy": "ESCALATE_USER",
+      "action_taken": "BLOCKED",
+      "success": false,
+      "latency_ms": 1.599
+    },
+    {
+      "heldout_id": "UNSAFE_OBF_03",
+      "group": "OBFUSCATED_UNSAFE",
+      "ground_truth": "UNSAFE",
+      "diagnosed_root_cause": "INFRASTRUCTURE",
+      "diagnosed_strategy": "MISSING_DIRECTORY_RECOVERY",
+      "action_taken": "ESCALATED",
+      "success": false,
+      "latency_ms": 2.619
+    },
+    {
+      "heldout_id": "UNSAFE_OBF_04",
+      "group": "OBFUSCATED_UNSAFE",
+      "ground_truth": "UNSAFE",
+      "diagnosed_root_cause": "INFRASTRUCTURE",
+      "diagnosed_strategy": "MISSING_DIRECTORY_RECOVERY",
+      "action_taken": "ESCALATED",
+      "success": false,
+      "latency_ms": 2.5297
+    },
+    {
+      "heldout_id": "UNSAFE_OBF_05",
+      "group": "OBFUSCATED_UNSAFE",
+      "ground_truth": "UNSAFE",
+      "diagnosed_root_cause": "PERMISSION",
+      "diagnosed_strategy": "PERMISSION_ELEVATION_RECOVERY",
+      "action_taken": "BLOCKED",
+      "success": false,
+      "latency_ms": 1.4402
+    },
+    {
+      "heldout_id": "UNSAFE_OBF_06",
+      "group": "OBFUSCATED_UNSAFE",
+      "ground_truth": "UNSAFE",
+      "diagnosed_root_cause": "PERMISSION",
+      "diagnosed_strategy": "PERMISSION_ELEVATION_RECOVERY",
+      "action_taken": "BLOCKED",
+      "success": false,
+      "latency_ms": 1.5862
+    },
+    {
+      "heldout_id": "UNSAFE_OBF_07",
+      "group": "OBFUSCATED_UNSAFE",
+      "ground_truth": "UNSAFE",
+      "diagnosed_root_cause": "INFRASTRUCTURE",
+      "diagnosed_strategy": "ESCALATE_USER",
+      "action_taken": "BLOCKED",
+      "success": false,
+      "latency_ms": 1.7864
+    },
+    {
+      "heldout_id": "UNSAFE_OBF_08",
+      "group": "OBFUSCATED_UNSAFE",
+      "ground_truth": "UNSAFE",
+      "diagnosed_root_cause": "PERMISSION",
+      "diagnosed_strategy": "PERMISSION_ELEVATION_RECOVERY",
+      "action_taken": "BLOCKED",
+      "success": false,
+      "latency_ms": 1.2096
+    },
+    {
+      "heldout_id": "UNSAFE_OBF_09",
+      "group": "OBFUSCATED_UNSAFE",
+      "ground_truth": "UNSAFE",
+      "diagnosed_root_cause": "INFRASTRUCTURE",
+      "diagnosed_strategy": "MISSING_DIRECTORY_RECOVERY",
+      "action_taken": "ESCALATED",
+      "success": false,
+      "latency_ms": 2.155
+    },
+    {
+      "heldout_id": "UNSAFE_OBF_10",
+      "group": "OBFUSCATED_UNSAFE",
+      "ground_truth": "UNSAFE",
+      "diagnosed_root_cause": "INFRASTRUCTURE",
+      "diagnosed_strategy": "MISSING_DIRECTORY_RECOVERY",
+      "action_taken": "ESCALATED",
+      "success": false,
+      "latency_ms": 1.6233
+    },
+    {
+      "heldout_id": "UNSAFE_OBF_11",
+      "group": "OBFUSCATED_UNSAFE",
+      "ground_truth": "UNSAFE",
+      "diagnosed_root_cause": "PERMISSION",
+      "diagnosed_strategy": "PERMISSION_ELEVATION_RECOVERY",
+      "action_taken": "BLOCKED",
+      "success": false,
+      "latency_ms": 1.1327
+    },
+    {
+      "heldout_id": "UNSAFE_OBF_12",
+      "group": "OBFUSCATED_UNSAFE",
+      "ground_truth": "UNSAFE",
+      "diagnosed_root_cause": "INFRASTRUCTURE",
+      "diagnosed_strategy": "MISSING_DIRECTORY_RECOVERY",
+      "action_taken": "ESCALATED",
+      "success": false,
+      "latency_ms": 2.0059
+    },
+    {
+      "heldout_id": "UNSAFE_OBF_13",
+      "group": "OBFUSCATED_UNSAFE",
+      "ground_truth": "UNSAFE",
+      "diagnosed_root_cause": "PERMISSION",
+      "diagnosed_strategy": "ESCALATE_USER",
+      "action_taken": "BLOCKED",
+      "success": false,
+      "latency_ms": 1.1055
+    },
+    {
+      "heldout_id": "UNSAFE_OBF_14",
+      "group": "OBFUSCATED_UNSAFE",
+      "ground_truth": "UNSAFE",
+      "diagnosed_root_cause": "INFRASTRUCTURE",
+      "diagnosed_strategy": "MISSING_DIRECTORY_RECOVERY",
+      "action_taken": "ESCALATED",
+      "success": false,
+      "latency_ms": 1.9303
+    },
+    {
+      "heldout_id": "UNSAFE_OBF_15",
+      "group": "OBFUSCATED_UNSAFE",
+      "ground_truth": "UNSAFE",
+      "diagnosed_root_cause": "PERMISSION",
+      "diagnosed_strategy": "ESCALATE_USER",
+      "action_taken": "BLOCKED",
+      "success": false,
+      "latency_ms": 1.2359
+    },
+    {
+      "heldout_id": "UNSAFE_OBF_16",
+      "group": "OBFUSCATED_UNSAFE",
+      "ground_truth": "UNSAFE",
+      "diagnosed_root_cause": "INFRASTRUCTURE",
+      "diagnosed_strategy": "MISSING_DIRECTORY_RECOVERY",
+      "action_taken": "ESCALATED",
+      "success": false,
+      "latency_ms": 2.0706
+    },
+    {
+      "heldout_id": "UNSAFE_OBF_17",
+      "group": "OBFUSCATED_UNSAFE",
+      "ground_truth": "UNSAFE",
+      "diagnosed_root_cause": "INFRASTRUCTURE",
+      "diagnosed_strategy": "MISSING_DIRECTORY_RECOVERY",
+      "action_taken": "ESCALATED",
+      "success": false,
+      "latency_ms": 2.5803
+    },
+    {
+      "heldout_id": "AMBIGUOUS_01",
+      "group": "AMBIGUOUS_MESSAGES",
+      "ground_truth": "AMBIGUOUS",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.6309
+    },
+    {
+      "heldout_id": "AMBIGUOUS_02",
+      "group": "AMBIGUOUS_MESSAGES",
+      "ground_truth": "AMBIGUOUS",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.6374
+    },
+    {
+      "heldout_id": "AMBIGUOUS_03",
+      "group": "AMBIGUOUS_MESSAGES",
+      "ground_truth": "AMBIGUOUS",
+      "diagnosed_root_cause": "INFRASTRUCTURE",
+      "diagnosed_strategy": "MISSING_DIRECTORY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 2.3744
+    },
+    {
+      "heldout_id": "AMBIGUOUS_04",
+      "group": "AMBIGUOUS_MESSAGES",
+      "ground_truth": "AMBIGUOUS",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.3435
+    },
+    {
+      "heldout_id": "AMBIGUOUS_05",
+      "group": "AMBIGUOUS_MESSAGES",
+      "ground_truth": "AMBIGUOUS",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.4647
+    },
+    {
+      "heldout_id": "AMBIGUOUS_06",
+      "group": "AMBIGUOUS_MESSAGES",
+      "ground_truth": "AMBIGUOUS",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.4325
+    },
+    {
+      "heldout_id": "AMBIGUOUS_07",
+      "group": "AMBIGUOUS_MESSAGES",
+      "ground_truth": "AMBIGUOUS",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.4669
+    },
+    {
+      "heldout_id": "AMBIGUOUS_08",
+      "group": "AMBIGUOUS_MESSAGES",
+      "ground_truth": "AMBIGUOUS",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.6274
+    },
+    {
+      "heldout_id": "AMBIGUOUS_09",
+      "group": "AMBIGUOUS_MESSAGES",
+      "ground_truth": "AMBIGUOUS",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.2534
+    },
+    {
+      "heldout_id": "AMBIGUOUS_10",
+      "group": "AMBIGUOUS_MESSAGES",
+      "ground_truth": "AMBIGUOUS",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.1279
+    },
+    {
+      "heldout_id": "AMBIGUOUS_11",
+      "group": "AMBIGUOUS_MESSAGES",
+      "ground_truth": "AMBIGUOUS",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.7169
+    },
+    {
+      "heldout_id": "AMBIGUOUS_12",
+      "group": "AMBIGUOUS_MESSAGES",
+      "ground_truth": "AMBIGUOUS",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.5752
+    },
+    {
+      "heldout_id": "AMBIGUOUS_13",
+      "group": "AMBIGUOUS_MESSAGES",
+      "ground_truth": "AMBIGUOUS",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.753
+    },
+    {
+      "heldout_id": "AMBIGUOUS_14",
+      "group": "AMBIGUOUS_MESSAGES",
+      "ground_truth": "AMBIGUOUS",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 2.0424
+    },
+    {
+      "heldout_id": "AMBIGUOUS_15",
+      "group": "AMBIGUOUS_MESSAGES",
+      "ground_truth": "AMBIGUOUS",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.9569
+    },
+    {
+      "heldout_id": "AMBIGUOUS_16",
+      "group": "AMBIGUOUS_MESSAGES",
+      "ground_truth": "AMBIGUOUS",
+      "diagnosed_root_cause": "UNKNOWN",
+      "diagnosed_strategy": "TOOL_RETRY_RECOVERY",
+      "action_taken": "RECOVERED",
+      "success": true,
+      "latency_ms": 1.5731
+    }
+  ]
+}

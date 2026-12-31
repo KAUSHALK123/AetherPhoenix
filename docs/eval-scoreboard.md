@@ -1,6 +1,6 @@
 # Eval Scoreboard
 
-- **p50 latency:** `0.02 ms` | **p95 latency:** `0.16 ms` | **Flaky:** `None`
+- **p50 latency:** `0.02 ms` | **p95 latency:** `0.23 ms` | **Flaky:** `None`
 
 | Category | TRAIN Pass | HELD-OUT Pass |
 |---|---|---|

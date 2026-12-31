@@ -33,7 +33,7 @@ All existing files remain preserved behind config flags (`PLANNER_MODE="legacy"`
 10. `.gitignore`:
    - Ignored `forms/user_profile.json`, `*.user_profile.json`, and `.aetherphoenix_memory/` so reusable user profile data and persistent user memory are never committed.
 11. `run_app.bat`:
-   - Kept Options `[1..4]` unchanged and added Option `[5] Skydive Overlay Pill` to launch a throwaway CDP Chrome/Edge profile (`:9222`), the token-protected `api.server:app` (`:8765`), and the Electron floating pill (`Ctrl+Shift+Space` summon, `Ctrl+Shift+Esc` stop).
+   - Kept Options `[1..4]` unchanged and added Option `[5] AetherPhoenix Overlay Pill` to launch a throwaway CDP Chrome/Edge profile (`:9222`), the token-protected `api.server:app` (`:8765`), and the Electron floating pill (`Ctrl+Shift+Space` summon, `Ctrl+Shift+Esc` stop).
 
 12. `api/server.py`, `overlay/index.html`, `overlay/renderer.js`:
    - Wired persistent `ContextManager`, `PersistentMemoryStore`, and `LLMScopeResolver`, plus `/clarify`, `/memory/control`, the 1-line `scopeBanner` (`Change it`), tappable `clarifyCard` options, and `Mem: ON/OFF` / `Forget` / `Clear Mem` controls; cleared `last_result` cleanly on `start_goal`.

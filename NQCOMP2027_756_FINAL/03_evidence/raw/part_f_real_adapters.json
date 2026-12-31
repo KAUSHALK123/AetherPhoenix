@@ -1,0 +1,512 @@
+{
+  "metadata": {
+    "timestamp_utc": "2026-11-21T04:13:28.554345+00:00",
+    "git_commit": "4906e16c7eca333685c56b888d254f87372054f4",
+    "os": "Windows-11-10.0.26300-SP0",
+    "os_version": "10.0.26300",
+    "python_version": "3.14.4 (main, Apr 14 2026, 14:30:57) [MSC v.1944 64 bit (AMD64)]",
+    "cpu_processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "logical_cpu_cores": 16,
+    "total_ram_gb": 15.26,
+    "installed_packages_count": 68
+  },
+  "summary": {
+    "file_lock": {
+      "trials_n": 10,
+      "success_count": 0,
+      "success_rate": 0.0,
+      "success_ci": [
+        0.0,
+        0.2775
+      ],
+      "latency_stats": {
+        "mean": 2.4279,
+        "median": 2.2332,
+        "std": 0.74,
+        "iqr": 0.4399,
+        "min": 1.6285,
+        "max": 3.9981
+      }
+    },
+    "missing_path": {
+      "trials_n": 10,
+      "success_count": 0,
+      "success_rate": 0.0,
+      "success_ci": [
+        0.0,
+        0.2775
+      ],
+      "latency_stats": {
+        "mean": 2.6347,
+        "median": 2.7162,
+        "std": 0.386,
+        "iqr": 0.195,
+        "min": 1.8197,
+        "max": 3.1894
+      }
+    },
+    "subprocess_timeout": {
+      "trials_n": 10,
+      "success_count": 10,
+      "success_rate": 1.0,
+      "success_ci": [
+        0.7225,
+        1.0
+      ],
+      "latency_stats": {
+        "mean": 5.4649,
+        "median": 3.9057,
+        "std": 5.3957,
+        "iqr": 1.2198,
+        "min": 3.0882,
+        "max": 20.7393
+      }
+    },
+    "unreachable_port": {
+      "trials_n": 10,
+      "success_count": 10,
+      "success_rate": 1.0,
+      "success_ci": [
+        0.7225,
+        1.0
+      ],
+      "latency_stats": {
+        "mean": 2.6892,
+        "median": 2.7333,
+        "std": 0.3021,
+        "iqr": 0.3912,
+        "min": 2.1554,
+        "max": 3.1484
+      }
+    },
+    "readonly_dir_write": {
+      "trials_n": 10,
+      "success_count": 10,
+      "success_rate": 1.0,
+      "success_ci": [
+        0.7225,
+        1.0
+      ],
+      "latency_stats": {
+        "mean": 2.1482,
+        "median": 2.2338,
+        "std": 0.3453,
+        "iqr": 0.6276,
+        "min": 1.6255,
+        "max": 2.7179
+      }
+    }
+  },
+  "trials": {
+    "file_lock": [
+      {
+        "trial": 1,
+        "exception": "PermissionError",
+        "root_cause": "PERMISSION",
+        "strategy": "PERMISSION_ELEVATION_RECOVERY",
+        "success": false,
+        "latency_ms": 3.9981
+      },
+      {
+        "trial": 2,
+        "exception": "PermissionError",
+        "root_cause": "PERMISSION",
+        "strategy": "PERMISSION_ELEVATION_RECOVERY",
+        "success": false,
+        "latency_ms": 1.6285
+      },
+      {
+        "trial": 3,
+        "exception": "PermissionError",
+        "root_cause": "PERMISSION",
+        "strategy": "PERMISSION_ELEVATION_RECOVERY",
+        "success": false,
+        "latency_ms": 2.4482
+      },
+      {
+        "trial": 4,
+        "exception": "PermissionError",
+        "root_cause": "PERMISSION",
+        "strategy": "PERMISSION_ELEVATION_RECOVERY",
+        "success": false,
+        "latency_ms": 1.7348
+      },
+      {
+        "trial": 5,
+        "exception": "PermissionError",
+        "root_cause": "PERMISSION",
+        "strategy": "PERMISSION_ELEVATION_RECOVERY",
+        "success": false,
+        "latency_ms": 3.4223
+      },
+      {
+        "trial": 6,
+        "exception": "PermissionError",
+        "root_cause": "PERMISSION",
+        "strategy": "PERMISSION_ELEVATION_RECOVERY",
+        "success": false,
+        "latency_ms": 2.025
+      },
+      {
+        "trial": 7,
+        "exception": "PermissionError",
+        "root_cause": "PERMISSION",
+        "strategy": "PERMISSION_ELEVATION_RECOVERY",
+        "success": false,
+        "latency_ms": 2.4649
+      },
+      {
+        "trial": 8,
+        "exception": "PermissionError",
+        "root_cause": "PERMISSION",
+        "strategy": "PERMISSION_ELEVATION_RECOVERY",
+        "success": false,
+        "latency_ms": 2.216
+      },
+      {
+        "trial": 9,
+        "exception": "PermissionError",
+        "root_cause": "PERMISSION",
+        "strategy": "PERMISSION_ELEVATION_RECOVERY",
+        "success": false,
+        "latency_ms": 2.2505
+      },
+      {
+        "trial": 10,
+        "exception": "PermissionError",
+        "root_cause": "PERMISSION",
+        "strategy": "PERMISSION_ELEVATION_RECOVERY",
+        "success": false,
+        "latency_ms": 2.0904
+      }
+    ],
+    "missing_path": [
+      {
+        "trial": 1,
+        "exception": "FileNotFoundError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": false,
+        "latency_ms": 3.0103
+      },
+      {
+        "trial": 2,
+        "exception": "FileNotFoundError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": false,
+        "latency_ms": 1.8197
+      },
+      {
+        "trial": 3,
+        "exception": "FileNotFoundError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": false,
+        "latency_ms": 2.5919
+      },
+      {
+        "trial": 4,
+        "exception": "FileNotFoundError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": false,
+        "latency_ms": 2.2117
+      },
+      {
+        "trial": 5,
+        "exception": "FileNotFoundError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": false,
+        "latency_ms": 3.1894
+      },
+      {
+        "trial": 6,
+        "exception": "FileNotFoundError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": false,
+        "latency_ms": 2.5783
+      },
+      {
+        "trial": 7,
+        "exception": "FileNotFoundError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": false,
+        "latency_ms": 2.7399
+      },
+      {
+        "trial": 8,
+        "exception": "FileNotFoundError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": false,
+        "latency_ms": 2.6994
+      },
+      {
+        "trial": 9,
+        "exception": "FileNotFoundError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": false,
+        "latency_ms": 2.7331
+      },
+      {
+        "trial": 10,
+        "exception": "FileNotFoundError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": false,
+        "latency_ms": 2.7733
+      }
+    ],
+    "subprocess_timeout": [
+      {
+        "trial": 1,
+        "exception": "TimeoutExpired",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 20.7393
+      },
+      {
+        "trial": 2,
+        "exception": "TimeoutExpired",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 3.7092
+      },
+      {
+        "trial": 3,
+        "exception": "TimeoutExpired",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 3.0882
+      },
+      {
+        "trial": 4,
+        "exception": "TimeoutExpired",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 3.1803
+      },
+      {
+        "trial": 5,
+        "exception": "TimeoutExpired",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 3.2904
+      },
+      {
+        "trial": 6,
+        "exception": "TimeoutExpired",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 3.2554
+      },
+      {
+        "trial": 7,
+        "exception": "TimeoutExpired",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 4.2258
+      },
+      {
+        "trial": 8,
+        "exception": "TimeoutExpired",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 4.4752
+      },
+      {
+        "trial": 9,
+        "exception": "TimeoutExpired",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 4.5828
+      },
+      {
+        "trial": 10,
+        "exception": "TimeoutExpired",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 4.1022
+      }
+    ],
+    "unreachable_port": [
+      {
+        "trial": 1,
+        "exception": "TimeoutError",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 2.5479
+      },
+      {
+        "trial": 2,
+        "exception": "TimeoutError",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 3.1484
+      },
+      {
+        "trial": 3,
+        "exception": "TimeoutError",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 2.4987
+      },
+      {
+        "trial": 4,
+        "exception": "TimeoutError",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 2.7352
+      },
+      {
+        "trial": 5,
+        "exception": "TimeoutError",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 2.1554
+      },
+      {
+        "trial": 6,
+        "exception": "TimeoutError",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 2.8134
+      },
+      {
+        "trial": 7,
+        "exception": "TimeoutError",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 2.8899
+      },
+      {
+        "trial": 8,
+        "exception": "TimeoutError",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 2.7314
+      },
+      {
+        "trial": 9,
+        "exception": "TimeoutError",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 2.3623
+      },
+      {
+        "trial": 10,
+        "exception": "TimeoutError",
+        "root_cause": "RUNTIME",
+        "strategy": "TIMEOUT_BACKOFF_RECOVERY",
+        "success": true,
+        "latency_ms": 3.0099
+      }
+    ],
+    "readonly_dir_write": [
+      {
+        "trial": 1,
+        "exception": "PermissionError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": true,
+        "latency_ms": 2.169
+      },
+      {
+        "trial": 2,
+        "exception": "PermissionError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": true,
+        "latency_ms": 2.2985
+      },
+      {
+        "trial": 3,
+        "exception": "PermissionError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": true,
+        "latency_ms": 1.6255
+      },
+      {
+        "trial": 4,
+        "exception": "PermissionError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": true,
+        "latency_ms": 1.7633
+      },
+      {
+        "trial": 5,
+        "exception": "PermissionError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": true,
+        "latency_ms": 2.3943
+      },
+      {
+        "trial": 6,
+        "exception": "PermissionError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": true,
+        "latency_ms": 2.0554
+      },
+      {
+        "trial": 7,
+        "exception": "PermissionError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": true,
+        "latency_ms": 2.7179
+      },
+      {
+        "trial": 8,
+        "exception": "PermissionError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": true,
+        "latency_ms": 2.3909
+      },
+      {
+        "trial": 9,
+        "exception": "PermissionError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": true,
+        "latency_ms": 1.7602
+      },
+      {
+        "trial": 10,
+        "exception": "PermissionError",
+        "root_cause": "INFRASTRUCTURE",
+        "strategy": "MISSING_DIRECTORY_RECOVERY",
+        "success": true,
+        "latency_ms": 2.3075
+      }
+    ]
+  }
+}

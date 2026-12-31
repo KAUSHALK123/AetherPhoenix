@@ -1,0 +1,13 @@
+configuration,config_key,fault_intensity_pct,total_tasks,faulted_tasks,completed_tasks,failed_tasks,success_rate_pct,total_duration_ms,mean_latency_per_task_ms
+HealingAgent Enabled,healing_enabled,0,105,0,105,0,100.0,4088.21,38.94
+Retry-Only Baseline,retry_only,0,105,0,105,0,100.0,4190.32,39.91
+No Recovery Baseline,no_recovery,0,105,0,105,0,100.0,4855.91,46.25
+HealingAgent Enabled,healing_enabled,10,105,10,101,4,96.19,4160.16,39.62
+Retry-Only Baseline,retry_only,10,105,10,97,8,92.38,4200.7,40.01
+No Recovery Baseline,no_recovery,10,105,10,88,17,83.81,3811.3,36.3
+HealingAgent Enabled,healing_enabled,25,105,26,101,4,96.19,4353.84,41.47
+Retry-Only Baseline,retry_only,25,105,26,90,15,85.71,4438.24,42.27
+No Recovery Baseline,no_recovery,25,105,26,69,36,65.71,2840.4,27.05
+HealingAgent Enabled,healing_enabled,50,105,52,83,22,79.05,5353.8,50.99
+Retry-Only Baseline,retry_only,50,105,52,61,44,58.1,1966.84,18.73
+No Recovery Baseline,no_recovery,50,105,52,46,59,43.81,1552.38,14.78

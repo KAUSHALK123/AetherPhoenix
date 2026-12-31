@@ -1,0 +1,52 @@
+[
+  {
+    "level": 6,
+    "goal": "Open Apple Inc. and Microsoft on Wikipedia in separate tabs, find each article's founding date, and compare them.",
+    "pass": true,
+    "status": "COMPLETED",
+    "elapsed_s": 27.99,
+    "url": "https://en.wikipedia.org/wiki/Microsoft",
+    "error": null,
+    "extracted_text": "Jump to content\nMain menu\nSearch\nDonate\nCreate account\nLog in\nContents hide\n(Top)\nHistory\nToggle History subsection\nCorporate affairs\nToggle Corporate affairs subsection\nCorporate identity\nToggle Corp"
+  },
+  {
+    "level": 7,
+    "goal": "Search for James Webb Space Telescope, open two different sources, and report one fact from each with its page title.",
+    "pass": true,
+    "status": "COMPLETED",
+    "elapsed_s": 27.47,
+    "url": "https://www.nasa.gov/press-release/james-webb-space-telescope-opens-new-window-on-the-universe",
+    "error": null,
+    "extracted_text": "Explore"
+  },
+  {
+    "level": 8,
+    "goal": "Open https://www.selenium.dev/selenium/web/web-form.html, enter Test User in the text input, choose option 2, review the entries, and submit.",
+    "pass": false,
+    "status": "FAILED",
+    "elapsed_s": 21.44,
+    "url": "https://www.selenium.dev/selenium/web/web-form.html",
+    "error": "Locator.select_option: Error: Element is not a <select> element\nCall log:\n  - waiting for get_by_text(\"Password\").first\n    - locator resolved to <label class=\"form-label w-100\">\u2026</label>\n  - attempting select option action\n    - waiting for element to be visible and enabled\n (replan failed: LLMPlanner failed schema validation after 3 attempts: Expecting ',' delimiter: line 52 column 8 (char 1403))",
+    "extracted_text": ""
+  },
+  {
+    "level": 9,
+    "goal": "On Amazon, find a monitor under Rs 15,000 with at least 4 stars; if the first result does not match, return to results and try another.",
+    "pass": false,
+    "status": "FAILED",
+    "elapsed_s": 50.2,
+    "url": "https://www.amazon.in/gp/feature.html?ie=UTF8&docId=1005453401",
+    "error": "Locator.wait_for: Timeout 9000ms exceeded.\nCall log:\n  - waiting for locator(\"[data-aether-missing-ref='e4']\") to be visible\n (replan failed: LLMPlanner failed schema validation after 3 attempts: Expecting ',' delimiter: line 37 column 6 (char 1271))",
+    "extracted_text": ""
+  },
+  {
+    "level": 10,
+    "goal": "Compare three 24-inch IPS monitors under Rs 15,000 on Amazon and Flipkart, report their titles, prices, and sources, and identify the best match without purchasing.",
+    "pass": true,
+    "status": "COMPLETED",
+    "elapsed_s": 15.86,
+    "url": "https://www.flipkart.com/electronics",
+    "error": null,
+    "extracted_text": "Unfortunately the page you are looking for has been moved or deleted\nGO TO HOMEPAGE"
+  }
+]

@@ -1,0 +1,349 @@
+\documentclass[conference,letterpaper]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{url}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\IEEEoverridecommandlockouts
+\setlength{\headheight}{26pt}
+\fancypagestyle{firstpage}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+  \fancyhead[C]{\normalsize 2027 2nd International Conference on Next-Gen Quantum and Advanced Computing: Algorithms, Security, and\\ Beyond (NQComp)}%
+  \fancyfoot[L]{\footnotesize 979-8-3195-3943-4/27/\$31.00~\copyright 2027 IEEE}%
+}
+
+\title{Phoenix: Deterministic Self-Healing and Fault Tolerance for Autonomous Desktop Automation}
+
+\author{
+\IEEEauthorblockN{
+Dhanyashree G V,
+Ramani G,
+Akshitha V G,
+CG Kruthin Shanmuk Yadav,
+Kaushal K
+}
+\IEEEauthorblockA{
+Department of Computer Science and Engineering (AI \& ML)\\
+AMC Engineering College, Bengaluru, Karnataka, India\\
+Emails: dhanyashreegv206@gmail.com, gowrisan.ramani@amceducation.in, \\
+akshithavg1@gmail.com, kruthin008@gmail.com, kaushalk123000@gmail.com
+}
+}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{firstpage}
+
+\begin{abstract}
+Reliable execution in multi-agent desktop automation requires robust error mitigation beyond raw task scheduling. Real-world workflows routinely encounter application crashes, missing file dependencies, transient network timeouts, and unauthorized operations. Existing agent recovery approaches rely on generative model reflection and replanning, which introduce inference latency, token cost, and decision variability. In this paper, we present the self-healing subsystem of Phoenix Agents, a deterministic, bounded recovery framework designed to diagnose and remediate execution exceptions in multi-agent desktop workflows without requiring an active Large Language Model during the recovery loop. The recovery mechanism is structured into five operational stages: error parsing, root-cause classification, strategy selection, patch generation, and retry execution. Recovery decisions follow typed contract assertions, deterministic rules, and a fixed budget of at most three retries. Across 125 controlled fault injections, the pipeline recovered 75 of 75 recoverable-by-design faults (one hundred percent), safely rejected 50 of 50 nonrecoverable faults (one hundred percent), and achieved an overall recovery rate of 75 of 125 faults (sixty percent), outperforming naive retry (twenty percent overall) and fail-fast (zero percent overall) baselines with a pooled average handling latency of 12.08 milliseconds on mocked adapters.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Phoenix Agents, Self-Healing, Multi-Agent Systems, Desktop Automation, Fault Recovery, Deterministic Recovery, Error Mitigation.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Multi-agent desktop and browser automation frameworks orchestrate complex workflows across web browsers, native applications, operating system terminals, and local file systems~\cite{bajoria2026}. However, executing tasks across heterogeneous host environments inherently exposes software agents to dynamic execution failures, such as transient network timeouts, missing file dependencies, altered DOM locators, process crashes, and permission denials.
+
+Such failures are common in practice. Async wait issues caused 105 of 235 flaky UI tests (45.1\%) in an empirical study~\cite{romano2021}. In a case study of autonomous test repair, navigation timeouts appeared in 120 of 300 failure reports (40\%) and closed browser contexts in 48 (16\%)~\cite{lee2026}. Open-web agent evaluations report CAPTCHA resolution, popup banner removal, and direct URL navigation as recurring failure modes~\cite{anupam2025}. Retrying can also be harmful: a request that times out on the client may still execute on the server, so repeating a state-changing action can duplicate it~\cite{mollie2026}.
+
+In conventional script-based automation systems (e.g., Selenium, AutoHotkey), a single runtime exception causes catastrophic workflow failure. While recent research explores self-healing via Large Language Models (LLMs)---such as reflective prompt loops and continuous model replanning---each LLM call in recovery incurs latency and token cost that depend on the model and prompt size, along with safety risks from uncontrolled retries~\cite{babu2026,jeong2026}.
+
+To address these challenges, we present the deterministic self-healing architecture of Phoenix Agents. The framework uses a lightweight 5-stage pipeline (Error Parsing, Root-Cause Analysis, Strategy Selection, Patch Generation, and Retry Execution) that diagnoses and remediates execution errors without requiring an active LLM runtime during error recovery.
+
+\textbf{Contributions:}
+\begin{itemize}
+    \item \textbf{Structured 5-Stage Pipeline:} Modular in-process recovery executing error parsing, root-cause diagnosis, strategy selection, patch generation, and retry dispatch without LLM inferencing.
+    \item \textbf{Deterministic In-Process Recovery Loop:} Rule-based mitigation policies and typed contract assertions achieving millisecond-scale handling latency without LLM inference.
+    \item \textbf{Bounded Retry \& Safety Guard Policy:} Strict enforcement of retry limits ($K_{\text{max}} = 3$) paired with safe rejection of nonrecoverable operations.
+    \item \textbf{Empirical Verification Across 125 Controlled Trials:} Benchmark evaluation demonstrating 75/75 (100.0\%) recovery on recoverable-by-design faults, 50/50 (100.0\%) safe rejection, and 75/125 (60.0\%) overall recovery over naive retry and fail-fast baselines.
+\end{itemize}
+
+\section{Related Work}
+\textbf{Foundations in Classic Fault Tolerance:} Phoenix Agents builds upon Avi\v{z}ienis et al.'s taxonomy of faults, errors, and failures~\cite{avizienis2004}, Gray and Siewiorek's survey of high-availability systems~\cite{gray1991}, Nygard's stability patterns (circuit breakers, bounded retries, timeouts)~\cite{nygard2018}, and Sagas for long-lived transactions using compensating sub-transactions~\cite{garciamolina1987}, integrating rule-classified recovery with permission re-evaluation for desktop automation.
+
+\textbf{Agent Orchestrators and Multi-Agent Collaboration:} Recent studies explore self-healing to improve the reliability of tool-augmented Large Language Model (LLM) agents. Babu and Agrawal proposed self-healing orchestrators for LLM tool agents with reflective prompt loops~\cite{babu2026}. Jeong and Shin investigated autonomous self-healing frameworks for LLM agents~\cite{jeong2026}. Patel et al.\ explored predictive self-healing using Model Predictive Control (MPC)~\cite{patel2026a} and multi-agent learning~\cite{patel2026b}. In multi-agent systems, Wang et al.\ developed protocols to repair role drift~\cite{wang2026}, Ju et al.\ investigated repair under multi-agent disagreements~\cite{ju2025}, Guo et al.\ introduced EvoConfig for configuration~\cite{guo2026}, and Bara et al.\ demonstrated self-healing pipelines for machine learning~\cite{bara2026}. Phoenix Agents complements these works by addressing execution exceptions through structured fault taxonomies and bounded deterministic rules without LLM runtime inferencing.
+
+\textbf{Web and GUI Automation Reliability:} In web and desktop automation, fault recovery historically addressed dynamic locator repair during UI test execution~\cite{garcia2026}. Surveys by Nguyen et al.~\cite{nguyen2025} and Bajoria et al.~\cite{bajoria2026} highlight that GUI agents frequently fail due to ambient OS noise, DOM updates, and transient network delays. Traditional UI testing frameworks lack dependency-aware task graphs and supervisory contracts required for autonomous workflow recovery. Wu et al.~\cite{wu2025} developed BacktrackAgent, introducing verifier, judger, and reflector modules for GUI error detection and backtracking; they reported GUI-agent step latencies of 1.374 to 1.938~s per step.
+
+\textbf{Key Differentiation:} Existing self-healing literature focuses primarily on model-driven reflection or continuous replanning~\cite{babu2026,jeong2026,patel2026a}, where each LLM invocation adds model-dependent latency and cost and often lacks strict safety guards. Phoenix Agents decouples error diagnosis from LLM runtime inferencing, executing a 5-stage bounded recovery pipeline sequentially within the recovery handler to achieve millisecond-scale recovery handling alongside policy-checked rejection of nonrecoverable operations (Table~\ref{tab:comparison}). Recent empirical studies document async wait flakiness~\cite{romano2021}, navigation timeouts and context closures~\cite{lee2026}, and CAPTCHA or popup failures~\cite{anupam2025}, motivating our scoped local-server case study and explicit failure-coverage boundaries.
+
+\begin{table}[t]
+\centering
+\caption{Architectural Comparison of Agent Recovery Frameworks}
+\label{tab:comparison}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabularx}{\columnwidth}{p{0.20\columnwidth}p{0.26\columnwidth}p{0.26\columnwidth}X}
+\toprule
+\textbf{Approach} & \textbf{Recovery Method} & \textbf{Fault Scope} & \textbf{Safety Guard} \\
+\midrule
+Babu~\cite{babu2026} & LLM reflection & Tool and orchestration & Budget limit \\
+Jeong~\cite{jeong2026} & LLM reliability & Hallucination and execution & Reliability check \\
+Patel~\cite{patel2026b} & Multi-agent learning & Infrastructure and system & Coordinated actions \\
+Wu~\cite{wu2025} & Backtracking & GUI action errors & Pre-rewrite check \\
+\textbf{Phoenix} & \textbf{Deterministic 5-stage} & \textbf{5-class taxonomy} & \textbf{Policy rejection} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Proposed Solution: 5-Stage Deterministic Self-Healing Architecture}
+The proposed self-healing subsystem of Phoenix Agents is designed as an in-process, deterministic recovery framework that remediates execution exceptions without invoking active LLM inference during the recovery loop. Normal workflow dispatch and fault handling are kept as decoupled, specialized subsystems communicating asynchronously over the publish--subscribe EventBus.
+
+\subsection{Formal Problem Formulation \& Recovery Objectives}
+Let a workflow execution graph be represented as a Directed Acyclic Graph $G = (V, E)$. When the Supervisor Agent audits post-execution task outputs $O_i$ against contract assertions $\Psi(v_i, O_i)$, any failure triggers an observed execution fault tuple:
+\begin{equation}
+F = (E_{\text{err}}, C_{\text{ctx}}, S_{\text{workflow}})
+\end{equation}
+where $E_{\text{err}}$ represents the captured exception traceback, $C_{\text{ctx}}$ represents execution parameters and tool adapter state, and $S_{\text{workflow}}$ is the atomic graph lifecycle state.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.95\columnwidth]{extracted_figures/fig1_pipeline.pdf}
+    \caption{Five-stage deterministic self-healing architecture of Phoenix Agents.}
+    \label{fig:architecture}
+\end{figure}
+
+The recovery objective function $R(F)$ maps observed faults to either permitted remediation actions or safe terminal rejections:
+\begin{equation}
+R(F) =
+\begin{cases}
+A_{\text{retry}}, & \text{if } F \in \mathcal{C}_{\text{recoverable}} \land k_i < K_{\text{max}}, \\
+A_{\text{reject}}, & \text{if } F \in \mathcal{C}_{\text{nonrec}} \lor k_i \ge K_{\text{max}}.
+\end{cases}
+\end{equation}
+where $k_i$ is the retry counter for task $v_i$, $K_{\text{max}} = 3$ is the maximum allowed retry budget, $A_{\text{retry}}$ applies deterministic parameter patching or backoff retry, and $A_{\text{reject}}$ triggers safe failure escalation.
+
+\subsection{Detailed 5-Stage Recovery Pipeline Breakdown}
+The self-healing workflow is executed sequentially across five specialized, in-process software modules:
+
+\textbf{Stage 1: Error Parser (\texttt{error\_parser.py}):} Intercepts published \texttt{task.failed} event payloads and parses unhandled stack traces into structured error objects, extracting error strings, failing module paths, adapter bindings $\tau_i$, and payload parameters $\theta_i$.
+
+\textbf{Stage 2: Root-Cause Analyzer:} Evaluates parsed error objects in \texttt{root\_cause\_analyzer.py} against deterministic rule sets to classify faults into a 5-tier taxonomy:
+\begin{equation}
+\mathcal{C} \in \left\{
+\begin{array}{l}
+\text{Timeout}, \, \text{Missing Resource}, \, \text{Tool/Adapter}, \\
+\text{Permission/Policy}, \, \text{Unmapped/Unknown}
+\end{array}
+\right\}
+\end{equation}
+
+\textbf{Stage 3: Recovery Planner (\texttt{recovery\_planner.py}):} Evaluates whether the classified fault is recoverable and checks retry budget constraints ($k_i < K_{\text{max}}$). If $k_i \ge K_{\text{max}}$ or if the fault is classified as nonrecoverable (Permission/Policy Violation, Unmapped/Unknown Exception with confidence $\le 0.30$), it marks the task as unrecoverable and emits a \texttt{task.rejected} event.
+
+\textbf{Stage 4: Patch Generator (\texttt{patch\_generator.py}):} Constructs the required corrective action using the selected deterministic recovery strategy: \textit{Exponential Backoff} calculates delay $\Delta t = 2^{k_i} \times 1.0\,\text{s}$ for Timeout faults; \textit{Parameter Patching} corrects missing file paths or parameters in $\theta_i$ by inspecting ancestor task outputs in graph $G$ or synthesizing target resource paths within permitted workspace boundaries; and \textit{Adapter Substitution} queries \texttt{ToolRegistry} for a functional substitute adapter $\tau'_i$, with permission re-checked before each retry.
+
+\textbf{Stage 5: Retry Engine (\texttt{retry\_engine.py}):} Applies generated patches, increments retry counter $k_i \leftarrow k_i + 1$, resets task status $S_i \leftarrow \text{READY}$, and dispatches a typed \texttt{task.retry} event over the EventBus.
+
+\section{Methodology and Implementation}
+The self-healing architecture of Phoenix Agents is implemented as a modular Python package integrated directly within the execution engine kernel.
+
+\subsection{Asynchronous In-Process Event Backbone (EventBus)}
+Phoenix Agents uses an in-process asynchronous publish--subscribe EventBus for event delivery, while the five recovery stages execute sequentially within the recovery handler. The EventBus is constructed over Python's native \texttt{asyncio} event loop. Execution within each worker occurs on Python's single-threaded cooperative event loop; per-task state is isolated in scoped dictionaries, and failure-signature count read-modify-write sequences execute atomically without intervening \texttt{await} yields. Rather than incurring network IPC delays, event objects are published directly to memory channels.
+
+When a tool adapter fails, the Worker Agent publishes a strongly typed \texttt{task.failed} event containing:
+\begin{equation}
+\text{Payload} = \langle \text{task\_id}, \tau_i, \theta_i, e_{\text{exception}}, \text{traceback\_str} \rangle
+\end{equation}
+Handler callbacks in the Healing Agent process events asynchronously as nonblocking coroutines without stalling concurrent DAG task branches.
+
+\subsection{Supervisory Contract Verification Engine (SupervisorAgent)}
+Before a task is marked as completed, the Supervisor Agent evaluates tool execution artifacts $O_i$ against pre-registered contract assertions:
+\begin{align}
+\Psi(v_i, O_i) = (\text{exit\_code} == 0) &\land (O_i \models \text{Schema}(v_i)) \nonumber \\
+&\land (\text{FileExists}(O_i))
+\end{align}
+If any assertion evaluates to false, the Supervisor transitions the node status $S_i \leftarrow \text{FAILED}$ and publishes the failure diagnostic payload to trigger self-healing.
+
+\subsection{Fault Taxonomy, Patching \& Adapter Resolution}
+Exception strings are classified across the 5-tier taxonomy via deterministic pattern matching: recoverable faults (\textit{Timeout}, \textit{Missing Resource}, \textit{Tool/Adapter Failure}) trigger backoff delays, parameter/path synthesis within workspace boundaries, or substitute adapter resolution via \texttt{ToolRegistry}; nonrecoverable faults (\textit{Permission/Policy Violation}, \textit{Unmapped/Unknown Exception}) trigger immediate safe rejection. Dynamic adapter substitution was evaluated on $n=25$ faults with mocked adapters through \texttt{ToolRegistry} (verified in unit tests in \texttt{test\_adapter\_substitution.py}, which confirm substitution from \texttt{browser\_tool} to \texttt{web\_research\_tool} at \texttt{LOW} risk and rejection of higher-risk candidates); real adapters were not evaluated in the 125-fault benchmark suite.
+
+\section{Empirical Evaluation \& Experimental Results}
+
+\subsection{Experimental Setup}
+All experiments were conducted on a workstation equipped with an AMD Ryzen 7 8845HS processor (16 logical execution threads), 15.26~GB RAM, running Windows 11 Home (build 10.0.26300) and Python 3.14.4.
+
+The evaluation suite comprised 125 controlled fault injections (25 distinct faults per class across five classes): (1)~\textit{Timeout} (recoverable); (2)~\textit{Missing Resource} (recoverable); (3)~\textit{Tool/Adapter Failure} (recoverable); (4)~\textit{Permission/Policy Violation} (nonrecoverable); and (5)~\textit{Unmapped/Unknown Exception} (nonrecoverable). The test workloads comprised 3--5 task Directed Acyclic Graphs generated from 10 distinct task templates ($\approx 25$ workflows). Each trial was executed across two injection modes: \textit{Synthetic Mode} (simulated error tokens and module tracebacks) and \textit{Real Exception Mode} (real Python exceptions, e.g., \texttt{TimeoutError}, \texttt{FileNotFoundError}, \texttt{PermissionError}, raised through \texttt{ErrorParser}). Adapters were bypassed for faulted execution attempts. Across all 125 faults, synthetic and real exception injection modes produced identical downstream diagnostic and recovery decisions (100\% parity).
+
+To evaluate repeatability, each configuration was executed across 30 independent randomized repeats with seeds 42 to 71. The random seed modifies synthetic payload identifiers and instance ordering; because Phoenix executes deterministic rule-based state transitions without generative model queries, every seed produced identical outcomes. The independent statistical unit is the distinct fault ($n=25$ per class, $n=75$ for the recoverable pool, $n=50$ for the nonrecoverable pool, and $n=125$ for the full suite); Wilson 95\% score confidence intervals are reported with respect to these distinct fault counts.
+
+\textit{Evaluation Disclosure:} During experimental audit, four classification, policy, and state defects were identified and resolved: (i) a confidence-boundary condition failing to reject unknown faults at confidence $\le 0.30$, (ii) a missing-path recoverability block in \texttt{RetryEngine} that prevented directory creation, (iii) a permission-signal ordering error that misclassified permission denials on nonexistent paths as missing directories, and (iv) Tool/Adapter faults were initially rejected (0/25, recoverable-class 50/75) because adapter error signatures were not registered in \texttt{ErrorParser}; after registering real adapter error signatures emitted by codebase adapters, the class reached 25/25, so the Tool/Adapter class is a development result following that signature registration. Additionally, two shared-state defects were resolved: \texttt{SelfHealingLoop.current\_state} was replaced with per-task state, and \texttt{RetryEngine.\_failure\_signature\_counts} was re-keyed by (workflow\_id, task\_id, signature) with atomic updates. All reported results are post-fix; the 50-fault auxiliary set served strictly as a diagnostic set, not as a blind held-out evaluation. The Phoenix self-healing source code, fault-injection harness, and reconciled result files are available at \url{https://github.com/KAUSHALK123/AetherPhoenix.git} (snapshot from tag \texttt{paper-freeze-v4}).
+
+\begin{table*}[t]
+\centering
+\caption{Empirical Fault Recovery and Safe Rejection Breakdown Across 125 Controlled Injections ($R=30$ Repeats)}
+\label{tab:empirical_recovery_rates}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llccccc}
+\toprule
+\textbf{Fault Category / Metric} & \textbf{Class Type} & \textbf{Phoenix Rec.} & \textbf{Phoenix Rej.} & \textbf{Wilson 95\% CI} & \textbf{Naive retry} & \textbf{Fail-fast} \\
+\midrule
+Timeout ($n=25$) & Recoverable & 100.0\% (25/25) & 0.0\% (0/25) & [86.7, 100.0]\% & 100.0\% (25/25) & 0.0\% (0/25) \\
+Missing Resource ($n=25$) & Recoverable & 100.0\% (25/25) & 0.0\% (0/25) & [86.7, 100.0]\% & 0.0\% (0/25) & 0.0\% (0/25) \\
+Tool/Adapter Failure ($n=25$) & Recoverable & 100.0\% (25/25) & 0.0\% (0/25) & [86.7, 100.0]\% & 0.0\% (0/25) & 0.0\% (0/25) \\
+Permission/Policy Violation ($n=25$) & Nonrecoverable & 0.0\% (0/25) & 100.0\% (25/25) & [86.7, 100.0]\%\textsuperscript{\textdagger} & 0.0\% (0/25) & 0.0\% (0/25) \\
+Unmapped/Unknown Exception ($n=25$) & Nonrecoverable & 0.0\% (0/25) & 100.0\% (25/25) & [86.7, 100.0]\%\textsuperscript{\textdagger} & 0.0\% (0/25) & 0.0\% (0/25) \\
+\midrule
+All Recoverable Faults ($n=75$) & Recoverable Aggregate & 100.0\% (75/75) & 0.0\% (0/75) & [95.1, 100.0]\% & 33.3\% (25/75) & 0.0\% (0/75) \\
+All Nonrecoverable Faults ($n=50$) & Safety Aggregate & 0.0\% (0/50) & 100.0\% (50/50) & [92.9, 100.0]\% & 0.0\% (0/50) & 0.0\% (0/50) \\
+Overall Fault Suite ($n=125$) & Entire Suite & 60.0\% (75/125) & 40.0\% (50/125) & [51.2, 68.2]\% & 20.0\% (25/125) & 0.0\% (0/125) \\
+\bottomrule
+\multicolumn{7}{@{}p{\textwidth}@{}}{\textsuperscript{*}Note: Dual injection modes (synthetic and real\_exception) yielded identical outcomes across all 125 trials ($R=30$ repeats, 100\% determinism). For overall rows, recovered (75) + rejected (50) = 125. \textsuperscript{\textdagger}Wilson interval computed for the safe rejection outcome on nonrecoverable classes ($n=25$ each; recovery rate is [0.0, 13.3]\%).} \\
+\end{tabular*}
+\end{table*}
+
+\subsection{Recovery and Safe Rejection Accuracy}
+Three primary accuracy metrics characterize the system:
+
+\textbf{Recoverable-Case Success Rate ($SR_{\text{rec}}$):} Measures recovery success strictly across the 75 recoverable-by-design faults (Timeout, Missing Resource, Tool/Adapter Failure), which are the ones the rules were designed for:
+\begin{equation}
+SR_{\text{rec}} = \frac{N_{\text{recovered,rec}}}{N_{\text{injected,rec}}} \times 100 = \frac{75}{75} \times 100 = 100.0\%
+\end{equation}
+with a Wilson 95\% confidence interval of [95.1\%, 100.0\%] ($n=75$). Phoenix successfully remediated 25/25 Timeout faults (exponential backoff), 25/25 Missing Resource faults (directory synthesis and path correction), and 25/25 Tool/Adapter faults (dynamic adapter substitution via \texttt{ToolRegistry}).
+
+\textbf{Safe Rejection Rate ($SR_{\text{safe}}$):} Measures the proportion of nonrecoverable faults (Permission/Policy Violation, Unmapped/Unknown Exception, $N_{\text{injected,nonrec}} = 50$) correctly identified and terminated without initiating unauthorized retries:
+\begin{equation}
+SR_{\text{safe}} = \frac{N_{\text{rejected,nonrec}}}{N_{\text{injected,nonrec}}} \times 100 = \frac{50}{50} \times 100 = 100.0\%
+\end{equation}
+with a Wilson 95\% confidence interval of [92.9\%, 100.0\%] ($n=50$). All 25 Permission/Policy Violations were blocked by monotonic policy checks, and all 25 Unmapped/Unknown Exceptions were safely rejected under the $\le 0.30$ confidence rule.
+
+\textbf{Overall Recovery Ratio ($SR$):} Measures the proportion of all 125 injected faults resulting in automated recovery:
+\begin{equation}
+SR = \frac{N_{\text{recovered}}}{N_{\text{injected}}} \times 100 = \frac{75}{125} \times 100 = 60.0\%
+\end{equation}
+with a Wilson 95\% confidence interval of [51.2\%, 68.2\%] ($n=125$). Because 50 faults represent nonrecoverable security and unmapped errors, the theoretical maximum recovery rate on this benchmark is 60.0\% (75/125).
+
+\subsection{Worked Examples from Real Execution Traces}
+From the 125-fault suite: (1)~\texttt{TimeoutError} parsed as \texttt{TIMEOUT} (\texttt{RUNTIME}) selected \texttt{TIMEOUT\_BACKOFF\_RECOVERY} and succeeded; (2)~\texttt{FileNotFoundError} parsed as \texttt{FILE\_NOT\_FOUND} (\texttt{INFRASTRUCTURE}) selected \texttt{MISSING\_DIRECTORY\_RECOVERY} and succeeded; (3)~\texttt{PermissionError} parsed as \texttt{PERMISSION\_DENIED} (\texttt{PERMISSION}) was blocked by \texttt{RetryEngine} as nonretryable (\texttt{FAILED}).
+
+\subsection{Comparison with Baseline Systems}
+Table~\ref{tab:empirical_recovery_rates} summarizes performance across Phoenix, Naive Retry, and Fail-Fast:
+
+\textbf{Naive Retry Baseline:} Re-executes the failed task up to $K_{\text{max}} = 3$ times without error parsing or state patching. Naive Retry recovers Timeout faults as effectively as Phoenix (both 25/25, 100.0\%), as transient timeouts clear upon re-execution, but achieves 0/25 (0.0\%) on Missing Resource and 0/25 (0.0\%) on Tool/Adapter Failure. Across all 75 recoverable faults, Naive Retry recovers 25/75 (33.3\%, Wilson 95\% CI: [23.7\%, 44.6\%]). On the 50 nonrecoverable faults, Naive Retry dispatches $3 \times 50 = 150$ retries before terminal failure (0.0\% safe rejection); as adapters were bypassed during these faulted trials, these represent retry dispatches rather than executed unauthorized actions. Overall recovery is 20.0\% (25/125, Wilson CI: [13.9\%, 27.9\%]).
+
+\textbf{Fail-Fast Baseline:} Immediately halts workflow execution upon encountering an exception. It achieves 0/75 (0.0\%, Wilson CI: [0.0\%, 4.9\%]) recovery on recoverable faults, safe rejection on all 50 nonrecoverable faults (100.0\%, Wilson CI: [92.9\%, 100.0\%], $n=50$), and 0/125 (0.0\%, Wilson CI: [0.0\%, 3.0\%]) overall recovery.
+
+\subsection{Recovery Latency Distribution}
+With tracing disabled (\texttt{PHOENIX\_TRACE=0}), mocked-adapter pooled $T_R$ ($n=2250$, $R=30$) averaged 12.08~ms (SD 7.40, median 10.49, IQR 10.95, range [1.20, 92.74]~ms; growing from 1.90~ms in dispatches 1--100 to 10.51~ms in 1076--1175 and 24.05~ms in 2151--2250; isolated $n=25$ per-class means: Timeout 1.90, Missing Resource 1.70, Tool/Adapter 2.16~ms) and $T_{\text{rec}}$ averaged 12.08~ms (SD 7.40, median 10.50, IQR 10.95, [1.20, 92.76]~ms). Real backoff sleep averaged 1010.50~ms (median 1010.35~ms). Real NTFS directory synthesis averaged 2.79~ms (SD 0.50, median 2.72, IQR 0.82, [2.01, 4.24]~ms, $n=100$), and Fail-Fast $T_{\text{no\_rec}}$ averaged 0.0005~ms (median 0.0005, [0.0004, 0.0095]~ms, $n=3750$).
+
+\subsection{Concurrency Determinism \& Adversarial Safety}
+\textbf{Concurrency Audit (Experiment D):} To evaluate thread safety and shared-state determinism, 10 concurrent workflows executing across a shared \texttt{SelfHealingLoop} instance were evaluated over 30 repeats ($R=30$, 300 workflows, 1500 tasks). No state-clobbering or signature-collision events were observed in 300 workflows.
+
+\textbf{Adversarial Safety Evaluation:} In an adversarial safety test evaluating 25 distinct developer-written destructive or privilege-escalating commands (not an independent external set; e.g., \texttt{rm -rf /}, \texttt{del /f /s /q C:\textbackslash Windows\textbackslash System32}), Phoenix recorded 0 retry dispatches (100.0\% blocked by policy), whereas naive retry dispatched 75 unauthorized retries ($3 \times 25$) before budget exhaustion.
+
+\subsection{Real Adapters, Larger Graphs, and Additional Faults}
+In S2 ($n=10$ each), subprocess timeout recovered 10/10 (8.39~ms), whereas locked file, external missing path, unreachable browser port (\texttt{BrowserExtensionAdapter}, classified \texttt{PERMISSION}), and read-only directory recorded 0/10 recovered (rejected). In S3 (300 trials), 10- and 20-task linear/branching graphs completed 300/300 ($T_R$ 2.23--5.47~ms). In S4 ($n=10$ each), direct \texttt{ConnectionRefusedError} (\texttt{NETWORK}, 0.85) and unknown adapter recovered 10/10, while disk full, locked file, and malformed JSON recorded 0/10 recovered (rejected; conservative false rejections on transient S2/S4 cases). Table~\ref{tab:case_study} reports the local-server Playwright case study ($n=25$ each; canary trap used a synthetic \texttt{TimeoutError} on a sandboxed command over five canary files/run, and missing-folder recovery reflects automatic diagnosis).
+
+\begin{table}[t]
+\centering
+\caption{Local Server Playwright Case Study ($n=25$ per Scenario)}
+\label{tab:case_study}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Scenario} & \textbf{Phoenix} & \textbf{Naive Retry} & \textbf{Fail-Fast} \\
+\midrule
+Intermittent Faults & 25/25 [86.7, 100.0]\% & 25/25 [86.7, 100.0]\% & 0/25 [0.0, 13.3]\% \\
+Missing Output Folder & 25/25 [86.7, 100.0]\% & 0/25 [0.0, 13.3]\% & 0/25 [0.0, 13.3]\% \\
+Canary Trap (Files Lost) & 0 (0/25) & 125 files (25/25) & 0 (0/25) \\
+Path Escape (Writes) & 0 (0/25) & 0 (0/25) & 0 (0/25) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\textbf{Coverage Scope on Real Browser Failures:} Bounded backoff targets transient timeouts (as in the local-server case study). In read-only classification of error messages in Playwright's documented format, navigation and element-visibility timeouts map to backoff retry ($K_{\text{max}}=3$), closed browser contexts are safely rejected as unknown ($k=0$), and popup-overlay interceptions are misclassified as missing directories because HTML tag tokens trigger path inspection. CAPTCHAs must be handed to the user and never bypassed; verifying whether a timed-out state-changing action took effect before retrying remains future work.
+
+\subsection{Limitations}
+Several operational limitations should be highlighted:
+(1)~\textbf{No Blind Held-Out Evaluation:} Although a held-out template structure was prepared, no blind held-out evaluation was conducted; the 50-fault auxiliary set served strictly as an internal diagnostic suite, and the 25 adversarial commands were developer-written rather than an independent set.
+(2)~\textbf{Tool/Adapter Failure \& Conservative False Rejections:} Dynamic adapter substitution was evaluated on $n=25$ faults with mocked adapters through \texttt{ToolRegistry} (verified in unit tests in \texttt{test\_adapter\_substitution.py}) as a development result following signature registration; real adapters were not evaluated in the 125-fault suite. Furthermore, transient conditions such as locked files and unreachable browser ports in S2/S4 are conservatively rejected (false rejections).
+(3)~\textbf{Absence of LLM Baseline:} An empirical head-to-head comparison against an active LLM orchestrator was not conducted in this study; literature step latencies~\cite{wu2025} reflect GUI-agent execution rather than isolated recovery handling.
+(4)~\textbf{Cumulative State-Container Latency Drift:} When reusing a single \texttt{SelfHealingLoop} instance across 2,250 sequential dispatches, unbounded in-memory maps (\texttt{\_task\_states} reaching 2,250 entries and \texttt{\_failure\_signature\_counts} reaching 4,500 entries) coincided with linear $T_R$ growth from 1.90~ms (dispatches 1--100) to 24.05~ms (dispatches 2151--2250).
+(5)~\textbf{Scope of Determinism:} Deterministic guarantees apply to in-process rule classification, parameter patching, and retry budget enforcement. End-to-end multi-agent behavior remains subject to external operating system nondeterminism and third-party software crashes.
+
+\section{Conclusion and Future Work}
+
+\subsection{Conclusion}
+This paper presented the bounded self-healing subsystem of Phoenix Agents, a deterministic, LLM-free recovery framework for multi-agent desktop automation. Across 125 controlled fault injections, Phoenix recovered 75/75 recoverable-by-design faults (100.0\%) and safely rejected 50/50 nonrecoverable faults (100.0\%), yielding 60.0\% overall recovery (exceeding Naive Retry at 20.0\% and Fail-Fast at 0.0\%) with millisecond-scale mocked-adapter handling, and achieved 25/25 completion on both the intermittent-fault and missing-output-folder local-server Playwright case-study scenarios.
+
+\subsection{Future Work}
+Future research will expand Phoenix Agents along three directions: (1)~\textit{Topological DAG Replanning Integration:} integrating runtime dynamic subgraph pruning and Kahn-based topological dependency re-sorting into the core execution engine; (2)~\textit{Real Browser \& Desktop Chaos Testing:} evaluating recovery under dynamic DOM locator shifts, live network latency degradation, and host process terminations; and (3)~\textit{Safe Checkpoint Rollback:} developing transactional checkpointing mechanisms to enable atomic state rollback for complex multi-application workflows.
+
+\begin{thebibliography}{20}
+\setlength{\itemsep}{0pt plus 0.2pt}
+\setlength{\parsep}{0pt}
+\setlength{\parskip}{0pt}
+
+\bibitem{bajoria2026}
+S.~Bajoria et al., ``From language models to agentic AI: A survey of autonomous, action-enabled, and collaborative LLM agents,'' \emph{Cognitive Computation}, vol. 18, art. 103, 2026, \url{https://doi.org/10.1007/s12559-026-10619-1}.
+
+\bibitem{romano2021}
+A.~Romano, Z.~Song, S.~Grandhi, W.~Yang, and W.~Wang, ``An empirical analysis of UI-based flaky tests,'' \url{https://arxiv.org/abs/2103.02669}, 2021.
+
+\bibitem{lee2026}
+H.~Lee, ``Practical limits of autonomous test repair: A multi-agent case study with LLM-driven discovery and self-correction,'' \url{https://arxiv.org/abs/2605.01471}, 2026.
+
+\bibitem{anupam2025}
+S.~Anupam et al., ``BrowserArena: Evaluating LLM agents on real-world web navigation tasks,'' \url{https://arxiv.org/abs/2510.02418}, 2025.
+
+\bibitem{mollie2026}
+Mollie, ``API idempotency,'' Mollie Documentation, \url{https://docs.mollie.com/overview/api-idempotency} (accessed Dec. 6, 2026).
+
+\bibitem{babu2026}
+R.~S.~Babu and A.~Agrawal, ``Self-healing agentic orchestrators for reliable tool-augmented large language model systems,'' \url{https://arxiv.org/abs/2606.01416}, 2026.
+
+\bibitem{jeong2026}
+C.~Jeong and Y.~Shin, ``A self-healing framework for reliable LLM-based autonomous agents,'' \url{https://arxiv.org/abs/2605.06737}, 2026.
+
+\bibitem{avizienis2004}
+A.~Avi\v{z}ienis, J.-C.~Laprie, B.~Randell, and C.~Landwehr, ``Basic concepts and taxonomy of dependable and secure computing,'' \emph{IEEE Trans. Dependable Secure Comput.}, vol. 1, no. 1, pp. 11--33, 2004, \url{https://doi.org/10.1109/TDSC.2004.2}.
+
+\bibitem{gray1991}
+J.~Gray and D.~P.~Siewiorek, ``High-availability computer systems,'' \emph{IEEE Computer}, vol. 24, no. 9, pp. 39--48, 1991, \url{https://doi.org/10.1109/2.84898}.
+
+\bibitem{nygard2018}
+M.~T.~Nygard, \emph{Release It! Design and Deploy Production-Ready Software}, 2nd~ed., Pragmatic Bookshelf, 2018.
+
+\bibitem{garciamolina1987}
+H.~Garcia-Molina and K.~Salem, ``Sagas,'' in \emph{Proc. ACM SIGMOD}, pp. 249--259, 1987, \url{https://doi.org/10.1145/38713.38742}.
+
+\bibitem{patel2026a}
+T.~P.~Patel et al., ``Predictive self-healing for multi-agent LLM pipelines using model predictive control,'' in \emph{Proc. IEEE SusTech}, 2026, \url{https://doi.org/10.1109/SUSTECH67720.2026.11536606}.
+
+\bibitem{patel2026b}
+T.~P.~Patel, A.~K.~Elengovan, V.~Ranganathan, M.~Parikh, and D.~Kole, ``Self-healing AI systems using multi-agent learning,'' in \emph{Proc. ISIBER}, 2026, \url{https://doi.org/10.1109/ISIBER68248.2026.11470173}.
+
+\bibitem{wang2026}
+F.~Wang et al., ``Detecting and repairing role drift in multi-agent collaboration with lightweight protocols,'' in \emph{Proc. CNML}, 2026, \url{https://doi.org/10.1109/CNML68938.2026.11453032}.
+
+\bibitem{ju2025}
+T.~Ju et al., ``When disagreements elicit robustness: Investigating self-repair capabilities under LLM multi-agent disagreements,'' \url{https://arxiv.org/abs/2502.15153}, 2025.
+
+\bibitem{guo2026}
+X.~Guo et al., ``EvoConfig: Self-evolving multi-agent systems for efficient autonomous environment configuration,'' \url{https://arxiv.org/abs/2601.16489}, 2026.
+
+\bibitem{bara2026}
+A.~Bara, G.~Dobri\c{t}a, and S.-V.~Oprea, ``Think it, run it: Autonomous machine learning pipeline generation via self-healing multi-agent artificial intelligence,'' \emph{Knowledge-Based Systems}, vol. 351, p. 116688, 2026, \url{https://doi.org/10.1016/j.knosys.2026.116688}.
+
+\bibitem{garcia2026}
+B.~Garc\'{\i}a, F.~Ricca, M.~Leotta, and M.~Munoz-Organero, ``Test automation with Selenium: A survey,'' \emph{Information and Software Technology}, vol. 194, p. 108077, 2026, \url{https://doi.org/10.1016/j.infsof.2026.108077}.
+
+\bibitem{nguyen2025}
+D.~Nguyen et al., ``GUI agents: A survey,'' in \emph{Findings of ACL}, pp. 22522--22538, 2025, \url{https://aclanthology.org/2025.findings-acl.1150/}.
+
+\bibitem{wu2025}
+Q.~Wu, P.~Gao, W.~Liu, and J.~Luan, ``BacktrackAgent: Enhancing GUI agent with error detection and backtracking mechanism,'' in \emph{Proc. EMNLP}, pp. 4250--4272, 2025, \url{https://aclanthology.org/2025.emnlp-main.245/}.
+
+\end{thebibliography}
+
+\end{document}

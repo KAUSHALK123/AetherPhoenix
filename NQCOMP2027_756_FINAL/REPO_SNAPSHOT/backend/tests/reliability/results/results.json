@@ -1,0 +1,234 @@
+{
+  "benchmark": "Task Success Rate under Injected Faults",
+  "methodology": "arXiv:2606.01416",
+  "total_runs": 12,
+  "results": [
+    {
+      "configuration": "HealingAgent Enabled",
+      "config_key": "healing_enabled",
+      "fault_intensity_pct": 0,
+      "total_tasks": 105,
+      "faulted_tasks": 0,
+      "completed_tasks": 105,
+      "failed_tasks": 0,
+      "success_rate_pct": 100.0,
+      "total_duration_ms": 4088.21,
+      "mean_latency_per_task_ms": 38.94
+    },
+    {
+      "configuration": "Retry-Only Baseline",
+      "config_key": "retry_only",
+      "fault_intensity_pct": 0,
+      "total_tasks": 105,
+      "faulted_tasks": 0,
+      "completed_tasks": 105,
+      "failed_tasks": 0,
+      "success_rate_pct": 100.0,
+      "total_duration_ms": 4190.32,
+      "mean_latency_per_task_ms": 39.91
+    },
+    {
+      "configuration": "No Recovery Baseline",
+      "config_key": "no_recovery",
+      "fault_intensity_pct": 0,
+      "total_tasks": 105,
+      "faulted_tasks": 0,
+      "completed_tasks": 105,
+      "failed_tasks": 0,
+      "success_rate_pct": 100.0,
+      "total_duration_ms": 4855.91,
+      "mean_latency_per_task_ms": 46.25
+    },
+    {
+      "configuration": "HealingAgent Enabled",
+      "config_key": "healing_enabled",
+      "fault_intensity_pct": 10,
+      "total_tasks": 105,
+      "faulted_tasks": 10,
+      "completed_tasks": 101,
+      "failed_tasks": 4,
+      "success_rate_pct": 96.19,
+      "total_duration_ms": 4160.16,
+      "mean_latency_per_task_ms": 39.62
+    },
+    {
+      "configuration": "Retry-Only Baseline",
+      "config_key": "retry_only",
+      "fault_intensity_pct": 10,
+      "total_tasks": 105,
+      "faulted_tasks": 10,
+      "completed_tasks": 97,
+      "failed_tasks": 8,
+      "success_rate_pct": 92.38,
+      "total_duration_ms": 4200.7,
+      "mean_latency_per_task_ms": 40.01
+    },
+    {
+      "configuration": "No Recovery Baseline",
+      "config_key": "no_recovery",
+      "fault_intensity_pct": 10,
+      "total_tasks": 105,
+      "faulted_tasks": 10,
+      "completed_tasks": 88,
+      "failed_tasks": 17,
+      "success_rate_pct": 83.81,
+      "total_duration_ms": 3811.3,
+      "mean_latency_per_task_ms": 36.3
+    },
+    {
+      "configuration": "HealingAgent Enabled",
+      "config_key": "healing_enabled",
+      "fault_intensity_pct": 25,
+      "total_tasks": 105,
+      "faulted_tasks": 26,
+      "completed_tasks": 101,
+      "failed_tasks": 4,
+      "success_rate_pct": 96.19,
+      "total_duration_ms": 4353.84,
+      "mean_latency_per_task_ms": 41.47
+    },
+    {
+      "configuration": "Retry-Only Baseline",
+      "config_key": "retry_only",
+      "fault_intensity_pct": 25,
+      "total_tasks": 105,
+      "faulted_tasks": 26,
+      "completed_tasks": 90,
+      "failed_tasks": 15,
+      "success_rate_pct": 85.71,
+      "total_duration_ms": 4438.24,
+      "mean_latency_per_task_ms": 42.27
+    },
+    {
+      "configuration": "No Recovery Baseline",
+      "config_key": "no_recovery",
+      "fault_intensity_pct": 25,
+      "total_tasks": 105,
+      "faulted_tasks": 26,
+      "completed_tasks": 69,
+      "failed_tasks": 36,
+      "success_rate_pct": 65.71,
+      "total_duration_ms": 2840.4,
+      "mean_latency_per_task_ms": 27.05
+    },
+    {
+      "configuration": "HealingAgent Enabled",
+      "config_key": "healing_enabled",
+      "fault_intensity_pct": 50,
+      "total_tasks": 105,
+      "faulted_tasks": 52,
+      "completed_tasks": 83,
+      "failed_tasks": 22,
+      "success_rate_pct": 79.05,
+      "total_duration_ms": 5353.8,
+      "mean_latency_per_task_ms": 50.99
+    },
+    {
+      "configuration": "Retry-Only Baseline",
+      "config_key": "retry_only",
+      "fault_intensity_pct": 50,
+      "total_tasks": 105,
+      "faulted_tasks": 52,
+      "completed_tasks": 61,
+      "failed_tasks": 44,
+      "success_rate_pct": 58.1,
+      "total_duration_ms": 1966.84,
+      "mean_latency_per_task_ms": 18.73
+    },
+    {
+      "configuration": "No Recovery Baseline",
+      "config_key": "no_recovery",
+      "fault_intensity_pct": 50,
+      "total_tasks": 105,
+      "faulted_tasks": 52,
+      "completed_tasks": 46,
+      "failed_tasks": 59,
+      "success_rate_pct": 43.81,
+      "total_duration_ms": 1552.38,
+      "mean_latency_per_task_ms": 14.78
+    }
+  ],
+  "category_recovery_stats": {
+    "healing_enabled": {
+      "TIMEOUT": {
+        "total": 24,
+        "faulted": 24,
+        "recovered": 22
+      },
+      "FILE_NOT_FOUND": {
+        "total": 13,
+        "faulted": 13,
+        "recovered": 12
+      },
+      "SYNTAX_ERROR": {
+        "total": 20,
+        "faulted": 20,
+        "recovered": 19
+      },
+      "INVALID_ARGUMENTS": {
+        "total": 10,
+        "faulted": 10,
+        "recovered": 9
+      },
+      "PERMISSION_DENIED": {
+        "total": 21,
+        "faulted": 21,
+        "recovered": 0
+      }
+    },
+    "retry_only": {
+      "TIMEOUT": {
+        "total": 24,
+        "faulted": 24,
+        "recovered": 22
+      },
+      "FILE_NOT_FOUND": {
+        "total": 13,
+        "faulted": 13,
+        "recovered": 0
+      },
+      "SYNTAX_ERROR": {
+        "total": 20,
+        "faulted": 20,
+        "recovered": 0
+      },
+      "INVALID_ARGUMENTS": {
+        "total": 10,
+        "faulted": 10,
+        "recovered": 0
+      },
+      "PERMISSION_DENIED": {
+        "total": 21,
+        "faulted": 21,
+        "recovered": 0
+      }
+    },
+    "no_recovery": {
+      "TIMEOUT": {
+        "total": 24,
+        "faulted": 24,
+        "recovered": 0
+      },
+      "FILE_NOT_FOUND": {
+        "total": 13,
+        "faulted": 13,
+        "recovered": 0
+      },
+      "SYNTAX_ERROR": {
+        "total": 20,
+        "faulted": 20,
+        "recovered": 0
+      },
+      "INVALID_ARGUMENTS": {
+        "total": 10,
+        "faulted": 10,
+        "recovered": 0
+      },
+      "PERMISSION_DENIED": {
+        "total": 21,
+        "faulted": 21,
+        "recovered": 0
+      }
+    }
+  }
+}

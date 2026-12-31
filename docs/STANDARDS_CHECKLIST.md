@@ -1,11 +1,11 @@
-# AetherPhoenix — Standards Checklist (Skydive-Inspired Target)
+# AetherPhoenix — Standards Checklist (AetherPhoenix-Inspired Target)
 
 > Branch: `feature/llm-planner-overlay-forms`
 > Rule: A box may be marked `[x]` ONLY when verified by an actual test/demo run with recorded evidence. Items not yet built or failing stay `[ ]` (or `[BLOCKED]` with reason).
 
 ---
 
-## 1. Reference Study: OpenAI "Skydive" (ChatGPT Desktop, Dec 2026)
+## 1. Reference Study: OpenAI "AetherPhoenix" (ChatGPT Desktop, Dec 2026)
 
 Publicly reported features and behaviours from OpenAI's announcement and press coverage (*TechCrunch*, *VentureBeat*, *Zapier*, *Fast Company*):
 
@@ -43,7 +43,7 @@ Publicly reported features and behaviours from OpenAI's announcement and press c
 | **C-1** | Live Set-of-Marks overlay rendered directly on the real browser page showing numbered boxes and pre-action target highlight | Headed Playwright demo + screenshot inspection showing live in-page numbered badges & highlighted chosen target before acting | In-page DOM overlay draws numbered boxes `[1..N]` on real page & highlights chosen target `bbox` before click/type | `[x]` | `tests/vision/test_live_som_cursor.py::test_c1_live_som_dom_boxes_and_chosen_highlight` (PASS: 3 DOM marks + 1 `TARGET [N]` highlight + screenshot saved) |
 | **C-2** | Combined DOM/A11y tree + vision fallback for unlabeled/custom widgets & `<canvas>` | `pytest tests/llm_planner/test_fix1_llm_planner.py -k test_som_perception` | Canvas/unlabeled controls detected (`needs_vision_fallback=True`) and SoM screenshot sent to multimodal `LLMProvider` | `[x]` | `tests/llm_planner/test_fix1_llm_planner.py::test_som_perception_canvas_and_vision_fallback` (PASS) |
 
-### D. Visible Action (Skydive-Like "Watch It Work")
+### D. Visible Action (AetherPhoenix-style "Watch It Work")
 
 | ID | Requirement | How to Verify | Pass Criteria | Status | Evidence |
 |---|---|---|---|---|---|

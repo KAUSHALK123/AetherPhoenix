@@ -1,0 +1,82 @@
+NQCOMP 2027 -- Reply to Reviewers (Paper ID 756)
+Paper Title: Phoenix: Deterministic Self-Healing and Fault Tolerance for Autonomous Desktop Automation
+Conference ID: 73170X
+
+========================================================================
+REVIEWER 1
+========================================================================
+No comments were displayed in the portal.
+
+========================================================================
+REVIEWER 2 (Major Revision)
+========================================================================
+
+Query 1: 100% recovery is circular; put the 60% aggregate in the abstract; test faults outside the rule table and report misclassification.
+Reply 1: Partly addressed in the Abstract, Section V.A, Section V.B, Section V.G, and Section VI. The Abstract now reports the recoverable-set rate (75 of 75, one hundred percent), safe-rejection rate (50 of 50, one hundred percent), and overall recovery rate (75 of 125, sixty percent) side by side. Section V.G (Scenario S4) evaluates five additional fault types outside the primary 5-class benchmark (network_connection_refused, unknown_adapter_name, file_locked, disk_full, malformed_json_tool_output), safely rejecting disk_full and malformed_json_tool_output under the <= 0.30 confidence threshold. A blind held-out set (heldout_blind_TEMPLATE.json) was not populated and no held-out misclassification confusion matrix was measured; this is disclosed in Section V.A and Section VI (Limitation 1).
+
+Query 2: Recovery on/off baseline is a tautology; add naive-retry and LLM replanner baselines (success, latency, tokens, variance), or say plainly the comparison is qualitative.
+Reply 2: Partly addressed in Section II (Table I), Section V.D, Table II, and Section VI (Limitation 3). We replaced the recovery on/off comparison with two implemented baselines -- Naive Retry (20.0% overall, 33.3% recoverable) and Fail-Fast (0.0% overall) -- with Wilson 95% confidence intervals. An empirical LLM replanner baseline was not conducted in this study; Limitation 3 states this plainly, and the comparison with LLM-based approaches in Section II and Table I is qualitative (citing published GUI-agent step latencies from Wu et al. [20]).
+
+Query 3: Evaluation setup under-specified: corpus, injection points, graph size, applications, trials per class, independence; link the repository.
+Reply 3: Addressed in Section V.A. Section V.A now specifies the hardware/OS/Python environment, 10 task templates (25 workflows, 3-5 DAG nodes), dual injection modes (synthetic and real_exception), 25 trials per class across 5 classes, 30 repeats (seeds 42-71), the distinct fault (n = 25/75/50/125) as the independent statistical unit, and the public repository URL (https://github.com/KAUSHALK123/AetherPhoenix.git, snapshot from tag paper-freeze-v4).
+
+Query 4: Latency numbers (1.30 vs 1.88 and 0.44 ms) do not reconcile.
+Reply 4: Addressed in Section I, Section II, Section V.E, and Table III. All latencies were re-measured using a nanosecond JSONL tracer (PHOENIX_TRACE=0 for overhead-free timing) and reconciled in summary.csv: pooled mocked-adapter T_R = 11.99 ms, T_rec = 12.00 ms (isolated per-class means 1.90, 1.70, and 2.16 ms; because per-dispatch raw logs were not persisted by that runner, the cause of the difference was not isolated), Real FS = 1.89 ms, T_no_rec = 0.0007 ms, and real backoff sleep = 1010.50 ms.
+
+Query 5: No statistics: add Wilson or Clopper-Pearson intervals; SD or IQR and number of runs for latency.
+Reply 5: Addressed in Table II, Section V.B, Section V.D, Section V.E, Table III, and Section V.G. All recovery and rejection proportions report Wilson 95% score confidence intervals, and all latency distributions report Mean, SD, Median, IQR, Min-Max range, and sample count (n = 2250 for T_R/T_rec, n = 100 for Real FS, n = 3750 for Fail-Fast, R = 30 repeats).
+
+Query 6: Safety claim tested only on the taxonomy it validates; add a held-out unsafe set with confusion matrix and false negatives.
+Reply 6: Partly addressed in Section V.A, Section V.F, Section V.G (Table IV), and Section VI (Limitation 1). We added an adversarial safety evaluation of 25 developer-written destructive or privilege-escalating commands (Phoenix: 0 retry dispatches vs. Naive Retry: 75 dispatches), plus canary-deletion and path-escape traps in Table IV. However, a blind held-out unsafe set (heldout_blind_TEMPLATE.json) was not populated and no held-out confusion matrix is reported; this gap is explicitly disclosed in Limitation 1.
+
+Query 7: DAG replanning is advertised but not evaluated: evaluate or move to future work.
+Reply 7: Addressed in Section VII.B. Topological DAG replanning (dag.replanned) was removed from active claims in the text and moved to Future Work (1).
+
+Query 8: Novelty is largely packaging; relate to classic fault-tolerance literature.
+Reply 8: Addressed in Section II. We added a dedicated paragraph relating Phoenix Agents to classical dependable-computing and fault-tolerance literature (Avizienis et al. [8], Gray and Siewiorek [9], Nygard [10], and Garcia-Molina and Salem [11]), framing the contribution as integrating bounded rule-based recovery with monotonic permission validation for multi-agent desktop automation.
+
+Query 9: Tables: Table III mixes incomparable metrics; add metric definitions and a not-directly-comparable footnote; remove the determinism column; merge Tables I and IV; drop Table II.
+Reply 9: Addressed in Table I, Table II, Table III, and Section V.E. Old Table II (taxonomy repeat) and old Table IV were removed/consolidated into three tables: Table I (qualitative architectural comparison, determinism column removed, abbreviations expanded), Table II (recovery rates with Wilson 95% CIs and explanatory footnote), and Table III (latency breakdown with interval definitions described in words in Section V.E).
+
+Query 10: LLM latency and token-cost claims in Sections I and II.A lack measurement or citation.
+Reply 10: Addressed in Section I and Section II. Unmeasured numeric LLM claims were removed; Sections I and II state qualitatively that LLM calls incur model- and prompt-dependent latency and token cost, and Section II cites Wu et al. [20] (1.374 to 1.938 s per GUI-agent step).
+
+Query 11: Reframe: give the aggregate and the definition of the recoverable set side by side, in the abstract and in the contribution bullet.
+Reply 11: Addressed in the Abstract, Section I (Contribution 4), and Section V.B. The Abstract states the recoverable-by-design rate (75 of 75, one hundred percent), safe-rejection rate (50 of 50, one hundred percent), and overall recovery rate (75 of 125, sixty percent) side by side, and Section V.B explicitly defines the recoverable set as the three rule-designed classes.
+
+Query 12: Describe the experiment: workflow corpus, DAG nodes, OS versions, injection mechanism, per-class counts, seeds.
+Reply 12: Addressed in Section V.A. All experimental parameters are documented: Windows 11 Home (build 10.0.26300), AMD Ryzen 7 8845HS, 15.26 GB RAM, Python 3.14.4, 10 task templates (25 workflows, 3-5 DAG nodes), synthetic and real_exception injection modes, 25 faults per class, and 30 repeats with seeds 42 to 71.
+
+Query 13: State the boundary of the safety claim (rule-designed classes; what happens to out-of-taxonomy faults and to misclassification).
+Reply 13: Addressed in Section III.B, Section V.A, Section V.B, Section V.G, and Section VI. The recoverable set is scoped to the three rule-designed classes; out-of-taxonomy faults scoring <= 0.30 confidence are safely rejected/escalated (NO_VIABLE_RECOVERY), and the permission-signal ordering fix (B3) prevents permission denials on nonexistent paths from being misclassified as missing directories. Section V.G and Section VI also note that S2/S4 safe rejections include transient conditions (conservative false rejections).
+
+Query 14: State the ordering guarantee that keeps retry counters and patch generation deterministic under concurrency.
+Reply 14: Addressed in Section IV.A and Section V.F. Section IV.A specifies that execution occurs on Python's single-threaded cooperative asyncio event loop with per-task scoped dictionaries and atomic failure-signature read-modify-write updates without intervening await yields; Section V.F reports that no state-clobbering or signature-collision events were observed in 300 concurrent workflows (1,500 tasks).
+
+Query 15: Introduce 75/75 and the 60% overall figure together.
+Reply 15: Addressed in the Abstract, Section V.B, Table II, and Section VII.A, where 75/75 (100.0% / one hundred percent) and 75/125 (60.0% / sixty percent) are presented together.
+
+Query 16: Supply DOIs or links for references 1 to 3 and 5 to 9.
+Reply 16: Partly addressed in the References section ([1]-[20]). References are ordered by first citation; DOIs, arXiv links, or publisher URLs are provided for all 19 online references ([10] is a printed book), bajoria2026 [1] uses DOI 10.1007/s12559-026-10619-1 (vol. 18, art. 103), and all references with fewer than six authors list all authors except garcia2026 [18], which awaits author decision between the accepted PDF metadata and the Crossref record (10.1016/j.infsof.2026.108077).
+
+Query 17: Keep the paper honest about what was not evaluated.
+Reply 17: Addressed in Section IV.C, Section V.A, Section V.G, and Section VI (Limitations 1-5), which disclose the absence of a blind held-out set, mocked adapters for Tool/Adapter failures in the 125-fault suite (with signature registration added after observing 0/25), developer-written adversarial commands, conservative false rejections in S2/S4, absence of an empirical LLM baseline, and the boundary of deterministic guarantees.
+
+Query 18: Repeatability study: same faults, several runs, variance in latency and outcome; state how many times the suite ran.
+Reply 18: Addressed in Section V.A, Table II, Section V.E, and Table III. The suite ran R = 30 times (seeds 42-71) with 100% outcome determinism and latency variance reported via SD (7.04 ms) and IQR (10.81 ms) across n = 2250 observations.
+
+========================================================================
+REVIEWER 3 (Minor Revision)
+========================================================================
+
+Query 1: Add real browser or desktop fault scenarios, larger workflow graphs and additional fault types.
+Reply 1: Addressed in Section V.G (Scenarios S2, S3, S4, and Table IV). S2 evaluates 5 real-adapter host scenarios (n = 10 each); S3 evaluates 10-task and 20-task linear and branching graphs (300 trials, 100% completion); S4 evaluates 5 additional fault types (n = 10 each); and Table IV reports a local-server Playwright case study (n = 25 each, with Wilson 95% CIs) across intermittent server faults, missing output folder synthesis, a canary-deletion trap, and a path-escape trap.
+
+Query 2: Evaluate DAG replanning (or move to future work).
+Reply 2: Addressed in Section VII.B, where Topological DAG Replanning Integration is moved to Future Work (1).
+
+Query 3: More direct comparison with existing recovery approaches.
+Reply 3: Addressed in Section II (Table I) and Section V.D (Table II), providing architectural comparison with recent LLM/GUI recovery systems and quantitative comparison against Naive Retry and Fail-Fast baselines.
+
+Query 4: Larger-scale experiments with real applications, browser failures, OS interruptions and diverse workflows.
+Reply 4: Partly addressed in Section I ([2]-[5]), Section V.G (S2-S4, Table IV, and the Coverage Scope paragraph), and Section VII.B (Future Work 2). Real OS exceptions, 10/20-task graphs, and a local-server Playwright case study are evaluated in Section V.G, and the Coverage Scope paragraph explicitly states which real browser failure classes ([2]-[4]) Phoenix addresses (transient timeouts) versus does not handle (popup overlays misclassified, closed browser contexts rejected, CAPTCHAs handed to the user, and pre-retry idempotency verification [5] deferred to future work). Live open-web DOM chaos and host process kills remain in Future Work (2).

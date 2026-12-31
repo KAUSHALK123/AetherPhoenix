@@ -1,0 +1,2992 @@
+[
+  {
+    "level": 6,
+    "prompt": "Open the test form page https://www.selenium.dev/selenium/web/web-form.html.",
+    "elapsed_s": 2.13,
+    "result": {
+      "ok": true,
+      "status": "COMPLETED",
+      "plan": {
+        "metadata": {
+          "version": "1.0",
+          "generated_at": "2026-12-25T07:13:53.874562Z",
+          "planner_model": "qwen2.5:3b",
+          "execution_mode": "ASSISTED",
+          "session_id": "1bf080b6-6bb0-4fab-a1d5-84d6084a65c1"
+        },
+        "workflow_spec": "Execute planned steps",
+        "tasks": [
+          {
+            "task_id": "b52d6734-38e0-4054-af7e-0c4ad816a87f",
+            "parent_task_id": null,
+            "workflow_id": "1bf080b6-6bb0-4fab-a1d5-84d6084a65c1",
+            "task_name": "Open test form page",
+            "description": "Open the test form page at https://www.selenium.dev/selenium/web/web-form.html",
+            "task_type": "LEAF",
+            "assigned_agent": "WorkerAgent",
+            "required_tool": "browser_automation",
+            "category": "BROWSER",
+            "priority": "MEDIUM",
+            "dependencies": [],
+            "preconditions": [],
+            "permissions": [],
+            "risk_level": "MEDIUM",
+            "expected_output": "Step verified cleanly",
+            "artifact_location": null,
+            "success_criteria": [
+              "Postcondition verified"
+            ],
+            "failure_criteria": [
+              "Postcondition failed"
+            ],
+            "estimated_duration_seconds": null,
+            "status": "CREATED",
+            "retry_count": 0,
+            "created_at": "2026-12-25T07:13:53.874621Z",
+            "started_at": null,
+            "finished_at": null,
+            "rollback_info": null,
+            "execution_logs": [],
+            "artifacts_produced": [],
+            "current_attempt_id": null,
+            "attempt_history": [],
+            "inputs": {
+              "action": "open",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html"
+            }
+          }
+        ],
+        "dependency_graph": {
+          "b52d6734-38e0-4054-af7e-0c4ad816a87f": []
+        },
+        "estimated_time_seconds": 15,
+        "risks": [],
+        "required_permissions": [
+          "BROWSER_ACCESS"
+        ],
+        "expected_outputs": [],
+        "confidence_score": 0.9,
+        "execution_summary": "Execute planned steps",
+        "parallel_groups": []
+      },
+      "clarification": null,
+      "scope_decision": null,
+      "completed_steps": [
+        {
+          "task": "Open test form page",
+          "tool": "browser_automation",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "ok": true
+        }
+      ],
+      "action_log": [
+        {
+          "step": 1,
+          "action": "open",
+          "target": "https://www.selenium.dev/selenium/web/web-form.html",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 513.46,
+          "timestamp": "2026-12-25T07:13:54.389124+00:00"
+        }
+      ],
+      "safety_blocked_task": null,
+      "replan_count": 0,
+      "stop_halt_ms": null,
+      "context_memory_ms": 1.59,
+      "extracted_text": "Web form\nText input\n Password\n Textarea\n Disabled input\n Readonly input\nReturn to index\nDropdown (select)\nOpen this select menu\nOne\nTwo\nThree\n Dropdown (datalist)\n File input\nChecked checkbox \nDefault checkbox\nChecked radio\nDefault radio\nSubmit\nColor picker\n Date picker\n Example range \n#open Open test form page",
+      "url": "https://www.selenium.dev/selenium/web/web-form.html",
+      "error": null,
+      "duration_s": 2.0608509000003323
+    },
+    "telemetry": {
+      "cursor_seen": true,
+      "last_label": "#open Open test form page",
+      "ripple_count": 0
+    },
+    "confirm_prompts": [],
+    "ws_events": [
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "Open the test form page https://www.selenium.dev/selenium/web/web-form.html."
+      },
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "Open the test form page https://www.selenium.dev/selenium/web/web-form.html."
+      },
+      {
+        "type": "plan",
+        "steps": [
+          {
+            "step": 1,
+            "task": "Open test form page",
+            "tool": "browser_automation"
+          }
+        ],
+        "intent": ""
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 1,
+          "action": "open",
+          "target": "https://www.selenium.dev/selenium/web/web-form.html",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 513.46,
+          "timestamp": "2026-12-25T07:13:54.389124+00:00"
+        }
+      },
+      {
+        "type": "completed",
+        "result": {
+          "ok": true,
+          "status": "COMPLETED",
+          "plan": {
+            "metadata": {
+              "version": "1.0",
+              "generated_at": "2026-12-25T07:13:53.874562Z",
+              "planner_model": "qwen2.5:3b",
+              "execution_mode": "ASSISTED",
+              "session_id": "1bf080b6-6bb0-4fab-a1d5-84d6084a65c1"
+            },
+            "workflow_spec": "Execute planned steps",
+            "tasks": [
+              {
+                "task_id": "b52d6734-38e0-4054-af7e-0c4ad816a87f",
+                "parent_task_id": null,
+                "workflow_id": "1bf080b6-6bb0-4fab-a1d5-84d6084a65c1",
+                "task_name": "Open test form page",
+                "description": "Open the test form page at https://www.selenium.dev/selenium/web/web-form.html",
+                "task_type": "LEAF",
+                "assigned_agent": "WorkerAgent",
+                "required_tool": "browser_automation",
+                "category": "BROWSER",
+                "priority": "MEDIUM",
+                "dependencies": [],
+                "preconditions": [],
+                "permissions": [],
+                "risk_level": "MEDIUM",
+                "expected_output": "Step verified cleanly",
+                "artifact_location": null,
+                "success_criteria": [
+                  "Postcondition verified"
+                ],
+                "failure_criteria": [
+                  "Postcondition failed"
+                ],
+                "estimated_duration_seconds": null,
+                "status": "CREATED",
+                "retry_count": 0,
+                "created_at": "2026-12-25T07:13:53.874621Z",
+                "started_at": null,
+                "finished_at": null,
+                "rollback_info": null,
+                "execution_logs": [],
+                "artifacts_produced": [],
+                "current_attempt_id": null,
+                "attempt_history": [],
+                "inputs": {
+                  "action": "open",
+                  "url": "https://www.selenium.dev/selenium/web/web-form.html"
+                }
+              }
+            ],
+            "dependency_graph": {
+              "b52d6734-38e0-4054-af7e-0c4ad816a87f": []
+            },
+            "estimated_time_seconds": 15,
+            "risks": [],
+            "required_permissions": [
+              "BROWSER_ACCESS"
+            ],
+            "expected_outputs": [],
+            "confidence_score": 0.9,
+            "execution_summary": "Execute planned steps",
+            "parallel_groups": []
+          },
+          "clarification": null,
+          "scope_decision": null,
+          "completed_steps": [
+            {
+              "task": "Open test form page",
+              "tool": "browser_automation",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html",
+              "ok": true
+            }
+          ],
+          "action_log": [
+            {
+              "step": 1,
+              "action": "open",
+              "target": "https://www.selenium.dev/selenium/web/web-form.html",
+              "tool": "browser_automation",
+              "result": "ok",
+              "duration_ms": 513.46,
+              "timestamp": "2026-12-25T07:13:54.389124+00:00"
+            }
+          ],
+          "safety_blocked_task": null,
+          "replan_count": 0,
+          "stop_halt_ms": null,
+          "context_memory_ms": 1.59,
+          "extracted_text": "Web form\nText input\n Password\n Textarea\n Disabled input\n Readonly input\nReturn to index\nDropdown (select)\nOpen this select menu\nOne\nTwo\nThree\n Dropdown (datalist)\n File input\nChecked checkbox \nDefault checkbox\nChecked radio\nDefault radio\nSubmit\nColor picker\n Date picker\n Example range \n#open Open test form page",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "error": null,
+          "duration_s": 2.0608509000003323
+        }
+      }
+    ],
+    "url": "https://www.selenium.dev/selenium/web/web-form.html",
+    "title": "Web form",
+    "tab_count": 1
+  },
+  {
+    "level": 6,
+    "prompt": "Fill the form with my name as Kk, email as kk@test.com, and phone as 9999999999.",
+    "elapsed_s": 10.33,
+    "result": {
+      "ok": true,
+      "status": "COMPLETED",
+      "plan": {
+        "metadata": {
+          "version": "1.0",
+          "generated_at": "2026-12-25T07:14:02.245796Z",
+          "planner_model": "qwen2.5:3b",
+          "execution_mode": "ASSISTED",
+          "session_id": "e2f6bb2f-2b58-43f2-9906-52b4429c41a2"
+        },
+        "workflow_spec": "Execute planned steps",
+        "tasks": [
+          {
+            "task_id": "05b28689-0a6c-4abb-93e4-e0b72bb1690b",
+            "parent_task_id": null,
+            "workflow_id": "e2f6bb2f-2b58-43f2-9906-52b4429c41a2",
+            "task_name": "Fill name field with 'Kk'",
+            "description": "Fill the 'Text input' field with the name 'Kk'",
+            "task_type": "LEAF",
+            "assigned_agent": "WorkerAgent",
+            "required_tool": "browser_automation",
+            "category": "BROWSER",
+            "priority": "MEDIUM",
+            "dependencies": [],
+            "preconditions": [],
+            "permissions": [],
+            "risk_level": "LOW",
+            "expected_output": "Step verified cleanly",
+            "artifact_location": null,
+            "success_criteria": [
+              "Postcondition verified"
+            ],
+            "failure_criteria": [
+              "Postcondition failed"
+            ],
+            "estimated_duration_seconds": null,
+            "status": "CREATED",
+            "retry_count": 0,
+            "created_at": "2026-12-25T07:14:02.245870Z",
+            "started_at": null,
+            "finished_at": null,
+            "rollback_info": null,
+            "execution_logs": [],
+            "artifacts_produced": [],
+            "current_attempt_id": null,
+            "attempt_history": [],
+            "inputs": {
+              "action": "type",
+              "target": "e1",
+              "value": "Kk"
+            }
+          },
+          {
+            "task_id": "5e1305b8-da60-4596-9a3f-416bc0152622",
+            "parent_task_id": null,
+            "workflow_id": "e2f6bb2f-2b58-43f2-9906-52b4429c41a2",
+            "task_name": "Fill email field with 'kk@test.com'",
+            "description": "Fill the 'Text input' field with the email 'kk@test.com'",
+            "task_type": "LEAF",
+            "assigned_agent": "WorkerAgent",
+            "required_tool": "browser_automation",
+            "category": "BROWSER",
+            "priority": "MEDIUM",
+            "dependencies": [],
+            "preconditions": [],
+            "permissions": [],
+            "risk_level": "LOW",
+            "expected_output": "Step verified cleanly",
+            "artifact_location": null,
+            "success_criteria": [
+              "Postcondition verified"
+            ],
+            "failure_criteria": [
+              "Postcondition failed"
+            ],
+            "estimated_duration_seconds": null,
+            "status": "CREATED",
+            "retry_count": 0,
+            "created_at": "2026-12-25T07:14:02.245897Z",
+            "started_at": null,
+            "finished_at": null,
+            "rollback_info": null,
+            "execution_logs": [],
+            "artifacts_produced": [],
+            "current_attempt_id": null,
+            "attempt_history": [],
+            "inputs": {
+              "action": "type",
+              "target": "e1",
+              "value": "kk@test.com"
+            }
+          },
+          {
+            "task_id": "0d91a135-72ea-4d12-a83f-104cfd226968",
+            "parent_task_id": null,
+            "workflow_id": "e2f6bb2f-2b58-43f2-9906-52b4429c41a2",
+            "task_name": "Fill phone field with '9999999999'",
+            "description": "Fill the 'Text input' field with the phone number '9999999999'",
+            "task_type": "LEAF",
+            "assigned_agent": "WorkerAgent",
+            "required_tool": "browser_automation",
+            "category": "BROWSER",
+            "priority": "MEDIUM",
+            "dependencies": [],
+            "preconditions": [],
+            "permissions": [],
+            "risk_level": "LOW",
+            "expected_output": "Step verified cleanly",
+            "artifact_location": null,
+            "success_criteria": [
+              "Postcondition verified"
+            ],
+            "failure_criteria": [
+              "Postcondition failed"
+            ],
+            "estimated_duration_seconds": null,
+            "status": "CREATED",
+            "retry_count": 0,
+            "created_at": "2026-12-25T07:14:02.245913Z",
+            "started_at": null,
+            "finished_at": null,
+            "rollback_info": null,
+            "execution_logs": [],
+            "artifacts_produced": [],
+            "current_attempt_id": null,
+            "attempt_history": [],
+            "inputs": {
+              "action": "type",
+              "target": "e1",
+              "value": "9999999999"
+            }
+          }
+        ],
+        "dependency_graph": {
+          "05b28689-0a6c-4abb-93e4-e0b72bb1690b": [],
+          "5e1305b8-da60-4596-9a3f-416bc0152622": [],
+          "0d91a135-72ea-4d12-a83f-104cfd226968": []
+        },
+        "estimated_time_seconds": 45,
+        "risks": [],
+        "required_permissions": [
+          "BROWSER_ACCESS"
+        ],
+        "expected_outputs": [],
+        "confidence_score": 0.9,
+        "execution_summary": "Execute planned steps",
+        "parallel_groups": []
+      },
+      "clarification": null,
+      "scope_decision": {
+        "scope": "in_page",
+        "target_element_ref": "e1",
+        "reason": "User instruction matches the active form input controls",
+        "confidence": 1.0,
+        "concrete_query": "Fill the form with my name as Kk, email as kk@test.com, and phone as 9999999999",
+        "search_url": "",
+        "status_line": "Filling form with user details \u2014 tab 0",
+        "clarification_question": "",
+        "options": []
+      },
+      "completed_steps": [
+        {
+          "task": "Fill name field with 'Kk'",
+          "tool": "browser_automation",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "ok": true
+        },
+        {
+          "task": "Fill email field with 'kk@test.com'",
+          "tool": "browser_automation",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "ok": true
+        },
+        {
+          "task": "Fill phone field with '9999999999'",
+          "tool": "browser_automation",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "ok": true
+        }
+      ],
+      "action_log": [
+        {
+          "step": 1,
+          "action": "type",
+          "target": "e1",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 516.79,
+          "timestamp": "2026-12-25T07:14:02.763700+00:00"
+        },
+        {
+          "step": 2,
+          "action": "type",
+          "target": "e1",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 990.32,
+          "timestamp": "2026-12-25T07:14:03.761798+00:00"
+        },
+        {
+          "step": 3,
+          "action": "type",
+          "target": "e1",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 949.69,
+          "timestamp": "2026-12-25T07:14:04.716449+00:00"
+        }
+      ],
+      "safety_blocked_task": null,
+      "replan_count": 0,
+      "stop_halt_ms": null,
+      "context_memory_ms": 1.43,
+      "extracted_text": "Web form\nText input\n Password\n Textarea\n Disabled input\n Readonly input\nReturn to index\nDropdown (select)\nOpen this select menu\nOne\nTwo\nThree\n Dropdown (datalist)\n File input\nChecked checkbox \nDefault checkbox\nChecked radio\nDefault radio\nSubmit\nColor picker\n Date picker\n Example range \n#1 Fill phone field with",
+      "url": "https://www.selenium.dev/selenium/web/web-form.html",
+      "error": null,
+      "duration_s": 10.317889599999944
+    },
+    "telemetry": {
+      "cursor_seen": true,
+      "last_label": "#1 Fill phone field with",
+      "ripple_count": 3
+    },
+    "confirm_prompts": [
+      {
+        "request_id": "1932547a13",
+        "title": "Fill email field with 'kk@test.com'",
+        "detail": "Irreversible action detected ('email') in step 'Fill email field with 'kk@test.com''",
+        "risk_level": "HIGH",
+        "timeout_s": 25
+      }
+    ],
+    "ws_events": [
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "Fill the form with my name as Kk, email as kk@test.com, and phone as 9999999999."
+      },
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "Fill the form with my name as Kk, email as kk@test.com, and phone as 9999999999."
+      },
+      {
+        "type": "scope_decision",
+        "scope": "in_page",
+        "target_element_ref": "e1",
+        "reason": "User instruction matches the active form input controls",
+        "confidence": 1.0,
+        "concrete_query": "Fill the form with my name as Kk, email as kk@test.com, and phone as 9999999999",
+        "search_url": "",
+        "status_line": "Filling form with user details \u2014 tab 0",
+        "clarification_question": "",
+        "options": []
+      },
+      {
+        "type": "plan",
+        "steps": [
+          {
+            "step": 1,
+            "task": "Fill name field with 'Kk'",
+            "tool": "browser_automation"
+          },
+          {
+            "step": 2,
+            "task": "Fill email field with 'kk@test.com'",
+            "tool": "browser_automation"
+          },
+          {
+            "step": 3,
+            "task": "Fill phone field with '9999999999'",
+            "tool": "browser_automation"
+          }
+        ],
+        "intent": ""
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 1,
+          "action": "type",
+          "target": "e1",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 516.79,
+          "timestamp": "2026-12-25T07:14:02.763700+00:00"
+        }
+      },
+      {
+        "type": "confirm_required",
+        "request_id": "1932547a13",
+        "title": "Fill email field with 'kk@test.com'",
+        "detail": "Irreversible action detected ('email') in step 'Fill email field with 'kk@test.com''",
+        "risk_level": "HIGH",
+        "timeout_s": 25
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 2,
+          "action": "type",
+          "target": "e1",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 990.32,
+          "timestamp": "2026-12-25T07:14:03.761798+00:00"
+        }
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 3,
+          "action": "type",
+          "target": "e1",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 949.69,
+          "timestamp": "2026-12-25T07:14:04.716449+00:00"
+        }
+      },
+      {
+        "type": "completed",
+        "result": {
+          "ok": true,
+          "status": "COMPLETED",
+          "plan": {
+            "metadata": {
+              "version": "1.0",
+              "generated_at": "2026-12-25T07:14:02.245796Z",
+              "planner_model": "qwen2.5:3b",
+              "execution_mode": "ASSISTED",
+              "session_id": "e2f6bb2f-2b58-43f2-9906-52b4429c41a2"
+            },
+            "workflow_spec": "Execute planned steps",
+            "tasks": [
+              {
+                "task_id": "05b28689-0a6c-4abb-93e4-e0b72bb1690b",
+                "parent_task_id": null,
+                "workflow_id": "e2f6bb2f-2b58-43f2-9906-52b4429c41a2",
+                "task_name": "Fill name field with 'Kk'",
+                "description": "Fill the 'Text input' field with the name 'Kk'",
+                "task_type": "LEAF",
+                "assigned_agent": "WorkerAgent",
+                "required_tool": "browser_automation",
+                "category": "BROWSER",
+                "priority": "MEDIUM",
+                "dependencies": [],
+                "preconditions": [],
+                "permissions": [],
+                "risk_level": "LOW",
+                "expected_output": "Step verified cleanly",
+                "artifact_location": null,
+                "success_criteria": [
+                  "Postcondition verified"
+                ],
+                "failure_criteria": [
+                  "Postcondition failed"
+                ],
+                "estimated_duration_seconds": null,
+                "status": "CREATED",
+                "retry_count": 0,
+                "created_at": "2026-12-25T07:14:02.245870Z",
+                "started_at": null,
+                "finished_at": null,
+                "rollback_info": null,
+                "execution_logs": [],
+                "artifacts_produced": [],
+                "current_attempt_id": null,
+                "attempt_history": [],
+                "inputs": {
+                  "action": "type",
+                  "target": "e1",
+                  "value": "Kk"
+                }
+              },
+              {
+                "task_id": "5e1305b8-da60-4596-9a3f-416bc0152622",
+                "parent_task_id": null,
+                "workflow_id": "e2f6bb2f-2b58-43f2-9906-52b4429c41a2",
+                "task_name": "Fill email field with 'kk@test.com'",
+                "description": "Fill the 'Text input' field with the email 'kk@test.com'",
+                "task_type": "LEAF",
+                "assigned_agent": "WorkerAgent",
+                "required_tool": "browser_automation",
+                "category": "BROWSER",
+                "priority": "MEDIUM",
+                "dependencies": [],
+                "preconditions": [],
+                "permissions": [],
+                "risk_level": "LOW",
+                "expected_output": "Step verified cleanly",
+                "artifact_location": null,
+                "success_criteria": [
+                  "Postcondition verified"
+                ],
+                "failure_criteria": [
+                  "Postcondition failed"
+                ],
+                "estimated_duration_seconds": null,
+                "status": "CREATED",
+                "retry_count": 0,
+                "created_at": "2026-12-25T07:14:02.245897Z",
+                "started_at": null,
+                "finished_at": null,
+                "rollback_info": null,
+                "execution_logs": [],
+                "artifacts_produced": [],
+                "current_attempt_id": null,
+                "attempt_history": [],
+                "inputs": {
+                  "action": "type",
+                  "target": "e1",
+                  "value": "kk@test.com"
+                }
+              },
+              {
+                "task_id": "0d91a135-72ea-4d12-a83f-104cfd226968",
+                "parent_task_id": null,
+                "workflow_id": "e2f6bb2f-2b58-43f2-9906-52b4429c41a2",
+                "task_name": "Fill phone field with '9999999999'",
+                "description": "Fill the 'Text input' field with the phone number '9999999999'",
+                "task_type": "LEAF",
+                "assigned_agent": "WorkerAgent",
+                "required_tool": "browser_automation",
+                "category": "BROWSER",
+                "priority": "MEDIUM",
+                "dependencies": [],
+                "preconditions": [],
+                "permissions": [],
+                "risk_level": "LOW",
+                "expected_output": "Step verified cleanly",
+                "artifact_location": null,
+                "success_criteria": [
+                  "Postcondition verified"
+                ],
+                "failure_criteria": [
+                  "Postcondition failed"
+                ],
+                "estimated_duration_seconds": null,
+                "status": "CREATED",
+                "retry_count": 0,
+                "created_at": "2026-12-25T07:14:02.245913Z",
+                "started_at": null,
+                "finished_at": null,
+                "rollback_info": null,
+                "execution_logs": [],
+                "artifacts_produced": [],
+                "current_attempt_id": null,
+                "attempt_history": [],
+                "inputs": {
+                  "action": "type",
+                  "target": "e1",
+                  "value": "9999999999"
+                }
+              }
+            ],
+            "dependency_graph": {
+              "05b28689-0a6c-4abb-93e4-e0b72bb1690b": [],
+              "5e1305b8-da60-4596-9a3f-416bc0152622": [],
+              "0d91a135-72ea-4d12-a83f-104cfd226968": []
+            },
+            "estimated_time_seconds": 45,
+            "risks": [],
+            "required_permissions": [
+              "BROWSER_ACCESS"
+            ],
+            "expected_outputs": [],
+            "confidence_score": 0.9,
+            "execution_summary": "Execute planned steps",
+            "parallel_groups": []
+          },
+          "clarification": null,
+          "scope_decision": {
+            "scope": "in_page",
+            "target_element_ref": "e1",
+            "reason": "User instruction matches the active form input controls",
+            "confidence": 1.0,
+            "concrete_query": "Fill the form with my name as Kk, email as kk@test.com, and phone as 9999999999",
+            "search_url": "",
+            "status_line": "Filling form with user details \u2014 tab 0",
+            "clarification_question": "",
+            "options": []
+          },
+          "completed_steps": [
+            {
+              "task": "Fill name field with 'Kk'",
+              "tool": "browser_automation",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html",
+              "ok": true
+            },
+            {
+              "task": "Fill email field with 'kk@test.com'",
+              "tool": "browser_automation",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html",
+              "ok": true
+            },
+            {
+              "task": "Fill phone field with '9999999999'",
+              "tool": "browser_automation",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html",
+              "ok": true
+            }
+          ],
+          "action_log": [
+            {
+              "step": 1,
+              "action": "type",
+              "target": "e1",
+              "tool": "browser_automation",
+              "result": "ok",
+              "duration_ms": 516.79,
+              "timestamp": "2026-12-25T07:14:02.763700+00:00"
+            },
+            {
+              "step": 2,
+              "action": "type",
+              "target": "e1",
+              "tool": "browser_automation",
+              "result": "ok",
+              "duration_ms": 990.32,
+              "timestamp": "2026-12-25T07:14:03.761798+00:00"
+            },
+            {
+              "step": 3,
+              "action": "type",
+              "target": "e1",
+              "tool": "browser_automation",
+              "result": "ok",
+              "duration_ms": 949.69,
+              "timestamp": "2026-12-25T07:14:04.716449+00:00"
+            }
+          ],
+          "safety_blocked_task": null,
+          "replan_count": 0,
+          "stop_halt_ms": null,
+          "context_memory_ms": 1.43,
+          "extracted_text": "Web form\nText input\n Password\n Textarea\n Disabled input\n Readonly input\nReturn to index\nDropdown (select)\nOpen this select menu\nOne\nTwo\nThree\n Dropdown (datalist)\n File input\nChecked checkbox \nDefault checkbox\nChecked radio\nDefault radio\nSubmit\nColor picker\n Date picker\n Example range \n#1 Fill phone field with",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "error": null,
+          "duration_s": 10.317889599999944
+        }
+      }
+    ],
+    "url": "https://www.selenium.dev/selenium/web/web-form.html",
+    "title": "Web form",
+    "tab_count": 1
+  },
+  {
+    "level": 6,
+    "prompt": "Choose male and select Two from the dropdown. Leave the textarea empty.",
+    "elapsed_s": 14.95,
+    "result": {
+      "ok": true,
+      "status": "COMPLETED",
+      "plan": {
+        "metadata": {
+          "version": "1.0",
+          "generated_at": "2026-12-25T07:14:18.932139Z",
+          "planner_model": "qwen2.5:3b",
+          "execution_mode": "ASSISTED",
+          "session_id": "a170697a-b2eb-446a-b733-1fc72e5b0dba"
+        },
+        "workflow_spec": "Choose male and select Two from the dropdown. Leave the textarea empty.",
+        "tasks": [
+          {
+            "task_id": "b15377c1-be98-440d-ac0b-cfe94400e27e",
+            "parent_task_id": null,
+            "workflow_id": "a170697a-b2eb-446a-b733-1fc72e5b0dba",
+            "task_name": "Select 'Two' from dropdown",
+            "description": "Select 'Two' from the dropdown menu",
+            "task_type": "LEAF",
+            "assigned_agent": "WorkerAgent",
+            "required_tool": "browser_automation",
+            "category": "BROWSER",
+            "priority": "MEDIUM",
+            "dependencies": [],
+            "preconditions": [],
+            "permissions": [],
+            "risk_level": "LOW",
+            "expected_output": "Step verified cleanly",
+            "artifact_location": null,
+            "success_criteria": [
+              "Postcondition verified"
+            ],
+            "failure_criteria": [
+              "Postcondition failed"
+            ],
+            "estimated_duration_seconds": null,
+            "status": "CREATED",
+            "retry_count": 0,
+            "created_at": "2026-12-25T07:14:18.932186Z",
+            "started_at": null,
+            "finished_at": null,
+            "rollback_info": null,
+            "execution_logs": [],
+            "artifacts_produced": [],
+            "current_attempt_id": null,
+            "attempt_history": [],
+            "inputs": {
+              "action": "select_option",
+              "target": "Dropdown (datalist)",
+              "value": "Two"
+            }
+          },
+          {
+            "task_id": "2954131c-00ec-4559-9dee-58047b07373f",
+            "parent_task_id": null,
+            "workflow_id": "a170697a-b2eb-446a-b733-1fc72e5b0dba",
+            "task_name": "Clear Textarea",
+            "description": "Clear the content of the textarea",
+            "task_type": "LEAF",
+            "assigned_agent": "WorkerAgent",
+            "required_tool": "browser_automation",
+            "category": "BROWSER",
+            "priority": "MEDIUM",
+            "dependencies": [
+              "b15377c1-be98-440d-ac0b-cfe94400e27e"
+            ],
+            "preconditions": [],
+            "permissions": [],
+            "risk_level": "LOW",
+            "expected_output": "Step verified cleanly",
+            "artifact_location": null,
+            "success_criteria": [
+              "Postcondition verified"
+            ],
+            "failure_criteria": [
+              "Postcondition failed"
+            ],
+            "estimated_duration_seconds": null,
+            "status": "CREATED",
+            "retry_count": 0,
+            "created_at": "2026-12-25T07:14:18.932206Z",
+            "started_at": null,
+            "finished_at": null,
+            "rollback_info": null,
+            "execution_logs": [],
+            "artifacts_produced": [],
+            "current_attempt_id": null,
+            "attempt_history": [],
+            "inputs": {
+              "action": "clear",
+              "target": "Textarea"
+            }
+          }
+        ],
+        "dependency_graph": {
+          "b15377c1-be98-440d-ac0b-cfe94400e27e": [],
+          "2954131c-00ec-4559-9dee-58047b07373f": [
+            "b15377c1-be98-440d-ac0b-cfe94400e27e"
+          ]
+        },
+        "estimated_time_seconds": 30,
+        "risks": [],
+        "required_permissions": [
+          "BROWSER_ACCESS"
+        ],
+        "expected_outputs": [],
+        "confidence_score": 0.9,
+        "execution_summary": "Choose male and select Two from the dropdown. Leave the textarea empty.",
+        "parallel_groups": []
+      },
+      "clarification": null,
+      "scope_decision": null,
+      "completed_steps": [
+        {
+          "task": "Type 'Male' in Textbox",
+          "tool": "browser_automation",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "ok": true
+        },
+        {
+          "task": "Select 'Two' from dropdown",
+          "tool": "browser_automation",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "ok": true
+        },
+        {
+          "task": "Clear Textarea",
+          "tool": "browser_automation",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "ok": true
+        }
+      ],
+      "action_log": [
+        {
+          "step": 1,
+          "action": "type",
+          "target": "e1",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 532.83,
+          "timestamp": "2026-12-25T07:14:13.654574+00:00"
+        },
+        {
+          "step": 2,
+          "action": "select",
+          "target": "e2",
+          "tool": "browser_automation",
+          "result": "failed: Locator.select_option: Error: Element is not a <select> element\nCall log:\n  - waiting for get_by_text(\"Password\").first\n    - locator resolved to <label class=\"form-label w-100\">\u2026</label>\n  - attempting select option action\n    - waiting for element to be visible and enabled\n",
+          "duration_ms": 1016.45,
+          "timestamp": "2026-12-25T07:14:14.676935+00:00"
+        },
+        {
+          "step": 3,
+          "action": "select_option",
+          "target": "Dropdown (datalist)",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 381.54,
+          "timestamp": "2026-12-25T07:14:19.314339+00:00"
+        },
+        {
+          "step": 4,
+          "action": "clear",
+          "target": "Textarea",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 379.81,
+          "timestamp": "2026-12-25T07:14:19.701702+00:00"
+        }
+      ],
+      "safety_blocked_task": null,
+      "replan_count": 1,
+      "stop_halt_ms": null,
+      "context_memory_ms": 12.23,
+      "extracted_text": "Web form\nText input\n Password\n Textarea\n Disabled input\n Readonly input\nReturn to index\nDropdown (select)\nOpen this select menu\nOne\nTwo\nThree\n Dropdown (datalist)\n File input\nChecked checkbox \nDefault checkbox\nChecked radio\nDefault radio\nSubmit\nColor picker\n Date picker\n Example range \n#8 Clear Textarea",
+      "url": "https://www.selenium.dev/selenium/web/web-form.html",
+      "error": null,
+      "duration_s": 14.92651129999922
+    },
+    "telemetry": {
+      "cursor_seen": true,
+      "last_label": "#8 Clear Textarea",
+      "ripple_count": 1
+    },
+    "confirm_prompts": [],
+    "ws_events": [
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "Choose male and select Two from the dropdown. Leave the textarea empty."
+      },
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "Choose male and select Two from the dropdown. Leave the textarea empty."
+      },
+      {
+        "type": "plan",
+        "steps": [
+          {
+            "step": 1,
+            "task": "Type 'Male' in Textbox",
+            "tool": "browser_automation"
+          },
+          {
+            "step": 2,
+            "task": "Select 'Two' in Dropdown",
+            "tool": "browser_automation"
+          },
+          {
+            "step": 3,
+            "task": "Leave Textarea Empty",
+            "tool": "browser_automation"
+          }
+        ],
+        "intent": ""
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 1,
+          "action": "type",
+          "target": "e1",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 532.83,
+          "timestamp": "2026-12-25T07:14:13.654574+00:00"
+        }
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 2,
+          "action": "select",
+          "target": "e2",
+          "tool": "browser_automation",
+          "result": "failed: Locator.select_option: Error: Element is not a <select> element\nCall log:\n  - waiting for get_by_text(\"Password\").first\n    - locator resolved to <label class=\"form-label w-100\">\u2026</label>\n  - attempting select option action\n    - waiting for element to be visible and enabled\n",
+          "duration_ms": 1016.45,
+          "timestamp": "2026-12-25T07:14:14.676935+00:00"
+        }
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 3,
+          "action": "select_option",
+          "target": "Dropdown (datalist)",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 381.54,
+          "timestamp": "2026-12-25T07:14:19.314339+00:00"
+        }
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 4,
+          "action": "clear",
+          "target": "Textarea",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 379.81,
+          "timestamp": "2026-12-25T07:14:19.701702+00:00"
+        }
+      },
+      {
+        "type": "completed",
+        "result": {
+          "ok": true,
+          "status": "COMPLETED",
+          "plan": {
+            "metadata": {
+              "version": "1.0",
+              "generated_at": "2026-12-25T07:14:18.932139Z",
+              "planner_model": "qwen2.5:3b",
+              "execution_mode": "ASSISTED",
+              "session_id": "a170697a-b2eb-446a-b733-1fc72e5b0dba"
+            },
+            "workflow_spec": "Choose male and select Two from the dropdown. Leave the textarea empty.",
+            "tasks": [
+              {
+                "task_id": "b15377c1-be98-440d-ac0b-cfe94400e27e",
+                "parent_task_id": null,
+                "workflow_id": "a170697a-b2eb-446a-b733-1fc72e5b0dba",
+                "task_name": "Select 'Two' from dropdown",
+                "description": "Select 'Two' from the dropdown menu",
+                "task_type": "LEAF",
+                "assigned_agent": "WorkerAgent",
+                "required_tool": "browser_automation",
+                "category": "BROWSER",
+                "priority": "MEDIUM",
+                "dependencies": [],
+                "preconditions": [],
+                "permissions": [],
+                "risk_level": "LOW",
+                "expected_output": "Step verified cleanly",
+                "artifact_location": null,
+                "success_criteria": [
+                  "Postcondition verified"
+                ],
+                "failure_criteria": [
+                  "Postcondition failed"
+                ],
+                "estimated_duration_seconds": null,
+                "status": "CREATED",
+                "retry_count": 0,
+                "created_at": "2026-12-25T07:14:18.932186Z",
+                "started_at": null,
+                "finished_at": null,
+                "rollback_info": null,
+                "execution_logs": [],
+                "artifacts_produced": [],
+                "current_attempt_id": null,
+                "attempt_history": [],
+                "inputs": {
+                  "action": "select_option",
+                  "target": "Dropdown (datalist)",
+                  "value": "Two"
+                }
+              },
+              {
+                "task_id": "2954131c-00ec-4559-9dee-58047b07373f",
+                "parent_task_id": null,
+                "workflow_id": "a170697a-b2eb-446a-b733-1fc72e5b0dba",
+                "task_name": "Clear Textarea",
+                "description": "Clear the content of the textarea",
+                "task_type": "LEAF",
+                "assigned_agent": "WorkerAgent",
+                "required_tool": "browser_automation",
+                "category": "BROWSER",
+                "priority": "MEDIUM",
+                "dependencies": [
+                  "b15377c1-be98-440d-ac0b-cfe94400e27e"
+                ],
+                "preconditions": [],
+                "permissions": [],
+                "risk_level": "LOW",
+                "expected_output": "Step verified cleanly",
+                "artifact_location": null,
+                "success_criteria": [
+                  "Postcondition verified"
+                ],
+                "failure_criteria": [
+                  "Postcondition failed"
+                ],
+                "estimated_duration_seconds": null,
+                "status": "CREATED",
+                "retry_count": 0,
+                "created_at": "2026-12-25T07:14:18.932206Z",
+                "started_at": null,
+                "finished_at": null,
+                "rollback_info": null,
+                "execution_logs": [],
+                "artifacts_produced": [],
+                "current_attempt_id": null,
+                "attempt_history": [],
+                "inputs": {
+                  "action": "clear",
+                  "target": "Textarea"
+                }
+              }
+            ],
+            "dependency_graph": {
+              "b15377c1-be98-440d-ac0b-cfe94400e27e": [],
+              "2954131c-00ec-4559-9dee-58047b07373f": [
+                "b15377c1-be98-440d-ac0b-cfe94400e27e"
+              ]
+            },
+            "estimated_time_seconds": 30,
+            "risks": [],
+            "required_permissions": [
+              "BROWSER_ACCESS"
+            ],
+            "expected_outputs": [],
+            "confidence_score": 0.9,
+            "execution_summary": "Choose male and select Two from the dropdown. Leave the textarea empty.",
+            "parallel_groups": []
+          },
+          "clarification": null,
+          "scope_decision": null,
+          "completed_steps": [
+            {
+              "task": "Type 'Male' in Textbox",
+              "tool": "browser_automation",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html",
+              "ok": true
+            },
+            {
+              "task": "Select 'Two' from dropdown",
+              "tool": "browser_automation",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html",
+              "ok": true
+            },
+            {
+              "task": "Clear Textarea",
+              "tool": "browser_automation",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html",
+              "ok": true
+            }
+          ],
+          "action_log": [
+            {
+              "step": 1,
+              "action": "type",
+              "target": "e1",
+              "tool": "browser_automation",
+              "result": "ok",
+              "duration_ms": 532.83,
+              "timestamp": "2026-12-25T07:14:13.654574+00:00"
+            },
+            {
+              "step": 2,
+              "action": "select",
+              "target": "e2",
+              "tool": "browser_automation",
+              "result": "failed: Locator.select_option: Error: Element is not a <select> element\nCall log:\n  - waiting for get_by_text(\"Password\").first\n    - locator resolved to <label class=\"form-label w-100\">\u2026</label>\n  - attempting select option action\n    - waiting for element to be visible and enabled\n",
+              "duration_ms": 1016.45,
+              "timestamp": "2026-12-25T07:14:14.676935+00:00"
+            },
+            {
+              "step": 3,
+              "action": "select_option",
+              "target": "Dropdown (datalist)",
+              "tool": "browser_automation",
+              "result": "ok",
+              "duration_ms": 381.54,
+              "timestamp": "2026-12-25T07:14:19.314339+00:00"
+            },
+            {
+              "step": 4,
+              "action": "clear",
+              "target": "Textarea",
+              "tool": "browser_automation",
+              "result": "ok",
+              "duration_ms": 379.81,
+              "timestamp": "2026-12-25T07:14:19.701702+00:00"
+            }
+          ],
+          "safety_blocked_task": null,
+          "replan_count": 1,
+          "stop_halt_ms": null,
+          "context_memory_ms": 12.23,
+          "extracted_text": "Web form\nText input\n Password\n Textarea\n Disabled input\n Readonly input\nReturn to index\nDropdown (select)\nOpen this select menu\nOne\nTwo\nThree\n Dropdown (datalist)\n File input\nChecked checkbox \nDefault checkbox\nChecked radio\nDefault radio\nSubmit\nColor picker\n Date picker\n Example range \n#8 Clear Textarea",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "error": null,
+          "duration_s": 14.92651129999922
+        }
+      }
+    ],
+    "url": "https://www.selenium.dev/selenium/web/web-form.html",
+    "title": "Web form",
+    "tab_count": 1
+  },
+  {
+    "level": 6,
+    "prompt": "Fill in the missing fields and tell me which ones are still empty.",
+    "elapsed_s": 80.79,
+    "result": {
+      "ok": false,
+      "status": "FAILED",
+      "plan": {
+        "metadata": {
+          "version": "1.0",
+          "generated_at": "2026-12-25T07:15:38.238969Z",
+          "planner_model": "qwen2.5:3b",
+          "execution_mode": "ASSISTED",
+          "session_id": "420712e8-c781-45d7-89b4-a4659f1dfe29"
+        },
+        "workflow_spec": "Fill missing fields and identify empty ones",
+        "tasks": [
+          {
+            "task_id": "6616240e-d5b6-4287-b2ed-fe403d9625be",
+            "parent_task_id": null,
+            "workflow_id": "420712e8-c781-45d7-89b4-a4659f1dfe29",
+            "task_name": "Fill missing fields and identify empty ones",
+            "description": "Fill in the missing fields and identify which ones are still empty.",
+            "task_type": "LEAF",
+            "assigned_agent": "WorkerAgent",
+            "required_tool": "browser_automation",
+            "category": "BROWSER",
+            "priority": "MEDIUM",
+            "dependencies": [],
+            "preconditions": [],
+            "permissions": [],
+            "risk_level": "LOW|MEDIUM|HIGH",
+            "expected_output": "Step verified cleanly",
+            "artifact_location": null,
+            "success_criteria": [
+              "Postcondition verified"
+            ],
+            "failure_criteria": [
+              "Postcondition failed"
+            ],
+            "estimated_duration_seconds": null,
+            "status": "CREATED",
+            "retry_count": 0,
+            "created_at": "2026-12-25T07:15:38.239066Z",
+            "started_at": null,
+            "finished_at": null,
+            "rollback_info": null,
+            "execution_logs": [],
+            "artifacts_produced": [],
+            "current_attempt_id": null,
+            "attempt_history": [],
+            "inputs": {
+              "action": "type",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html",
+              "target": "e1",
+              "value": "Kk"
+            }
+          },
+          {
+            "task_id": "ba6cbb58-5691-4655-927a-d52d50cb0dbc",
+            "parent_task_id": null,
+            "workflow_id": "420712e8-c781-45d7-89b4-a4659f1dfe29",
+            "task_name": "Fill missing fields and identify empty ones",
+            "description": "Fill in the missing fields and identify which ones are still empty.",
+            "task_type": "LEAF",
+            "assigned_agent": "WorkerAgent",
+            "required_tool": "browser_automation",
+            "category": "BROWSER",
+            "priority": "MEDIUM",
+            "dependencies": [
+              "6616240e-d5b6-4287-b2ed-fe403d9625be"
+            ],
+            "preconditions": [],
+            "permissions": [],
+            "risk_level": "LOW|MEDIUM|HIGH",
+            "expected_output": "Step verified cleanly",
+            "artifact_location": null,
+            "success_criteria": [
+              "Postcondition verified"
+            ],
+            "failure_criteria": [
+              "Postcondition failed"
+            ],
+            "estimated_duration_seconds": null,
+            "status": "CREATED",
+            "retry_count": 0,
+            "created_at": "2026-12-25T07:15:38.239102Z",
+            "started_at": null,
+            "finished_at": null,
+            "rollback_info": null,
+            "execution_logs": [],
+            "artifacts_produced": [],
+            "current_attempt_id": null,
+            "attempt_history": [],
+            "inputs": {
+              "action": "type",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html",
+              "target": "e2",
+              "value": "Two"
+            }
+          },
+          {
+            "task_id": "0aee2ab1-4d9d-48d1-8860-075fbc226c81",
+            "parent_task_id": null,
+            "workflow_id": "420712e8-c781-45d7-89b4-a4659f1dfe29",
+            "task_name": "Fill missing fields and identify empty ones",
+            "description": "Fill in the missing fields and identify which ones are still empty.",
+            "task_type": "LEAF",
+            "assigned_agent": "WorkerAgent",
+            "required_tool": "browser_automation",
+            "category": "BROWSER",
+            "priority": "MEDIUM",
+            "dependencies": [
+              "6616240e-d5b6-4287-b2ed-fe403d9625be",
+              "ba6cbb58-5691-4655-927a-d52d50cb0dbc"
+            ],
+            "preconditions": [],
+            "permissions": [],
+            "risk_level": "LOW|MEDIUM|HIGH",
+            "expected_output": "Step verified cleanly",
+            "artifact_location": null,
+            "success_criteria": [
+              "Postcondition verified"
+            ],
+            "failure_criteria": [
+              "Postcondition failed"
+            ],
+            "estimated_duration_seconds": null,
+            "status": "CREATED",
+            "retry_count": 0,
+            "created_at": "2026-12-25T07:15:38.239123Z",
+            "started_at": null,
+            "finished_at": null,
+            "rollback_info": null,
+            "execution_logs": [],
+            "artifacts_produced": [],
+            "current_attempt_id": null,
+            "attempt_history": [],
+            "inputs": {
+              "action": "type",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html",
+              "target": "e7",
+              "value": "Two"
+            }
+          },
+          {
+            "task_id": "a8207135-f48c-4336-907d-2150ef7168ce",
+            "parent_task_id": null,
+            "workflow_id": "420712e8-c781-45d7-89b4-a4659f1dfe29",
+            "task_name": "Fill missing fields and identify empty ones",
+            "description": "Fill in the missing fields and identify which ones are still empty.",
+            "task_type": "LEAF",
+            "assigned_agent": "WorkerAgent",
+            "required_tool": "browser_automation",
+            "category": "BROWSER",
+            "priority": "MEDIUM",
+            "dependencies": [
+              "6616240e-d5b6-4287-b2ed-fe403d9625be",
+              "ba6cbb58-5691-4655-927a-d52d50cb0dbc",
+              "0aee2ab1-4d9d-48d1-8860-075fbc226c81"
+            ],
+            "preconditions": [],
+            "permissions": [],
+            "risk_level": "LOW|MEDIUM|HIGH",
+            "expected_output": "Step verified cleanly",
+            "artifact_location": null,
+            "success_criteria": [
+              "Postcondition verified"
+            ],
+            "failure_criteria": [
+              "Postcondition failed"
+            ],
+            "estimated_duration_seconds": null,
+            "status": "CREATED",
+            "retry_count": 0,
+            "created_at": "2026-12-25T07:15:38.239145Z",
+            "started_at": null,
+            "finished_at": null,
+            "rollback_info": null,
+            "execution_logs": [],
+            "artifacts_produced": [],
+            "current_attempt_id": null,
+            "attempt_history": [],
+            "inputs": {
+              "action": "type",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html",
+              "target": "e8",
+              "value": ""
+            }
+          }
+        ],
+        "dependency_graph": {
+          "6616240e-d5b6-4287-b2ed-fe403d9625be": [],
+          "ba6cbb58-5691-4655-927a-d52d50cb0dbc": [
+            "6616240e-d5b6-4287-b2ed-fe403d9625be"
+          ],
+          "0aee2ab1-4d9d-48d1-8860-075fbc226c81": [
+            "6616240e-d5b6-4287-b2ed-fe403d9625be",
+            "ba6cbb58-5691-4655-927a-d52d50cb0dbc"
+          ],
+          "a8207135-f48c-4336-907d-2150ef7168ce": [
+            "6616240e-d5b6-4287-b2ed-fe403d9625be",
+            "ba6cbb58-5691-4655-927a-d52d50cb0dbc",
+            "0aee2ab1-4d9d-48d1-8860-075fbc226c81"
+          ]
+        },
+        "estimated_time_seconds": 60,
+        "risks": [],
+        "required_permissions": [
+          "BROWSER_ACCESS"
+        ],
+        "expected_outputs": [],
+        "confidence_score": 0.9,
+        "execution_summary": "Fill missing fields and identify empty ones",
+        "parallel_groups": []
+      },
+      "clarification": null,
+      "scope_decision": null,
+      "completed_steps": [
+        {
+          "task": "Fill missing fields and identify empty ones",
+          "tool": "browser_automation",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "ok": true
+        },
+        {
+          "task": "Fill missing fields and identify empty ones",
+          "tool": "browser_automation",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "ok": true
+        },
+        {
+          "task": "Fill missing fields and identify empty ones",
+          "tool": "browser_automation",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "ok": true
+        },
+        {
+          "task": "Fill missing fields and identify empty ones",
+          "tool": "browser_automation",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "ok": true
+        },
+        {
+          "task": "Fill missing fields and identify empty ones",
+          "tool": "browser_automation",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "ok": true
+        },
+        {
+          "task": "Fill missing fields and identify empty ones",
+          "tool": "browser_automation",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "ok": true
+        }
+      ],
+      "action_log": [
+        {
+          "step": 1,
+          "action": "type",
+          "target": "e1",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 507.28,
+          "timestamp": "2026-12-25T07:14:33.081395+00:00"
+        },
+        {
+          "step": 2,
+          "action": "type",
+          "target": "e2",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 704.97,
+          "timestamp": "2026-12-25T07:14:33.792771+00:00"
+        },
+        {
+          "step": 3,
+          "action": "type",
+          "target": "e7",
+          "tool": "browser_automation",
+          "result": "failed: Locator.fill: Error: Element is not an <input>, <textarea> or [contenteditable] element\nCall log:\n  - waiting for get_by_text(\"Dropdown (select)\").first\n    - locator resolved to <label class=\"form-label w-100\">\u2026</label>\n    - fill(\"\")\n  - attempting fill action\n    - waiting for element to be visible, enabled and editable\n",
+          "duration_ms": 1006.06,
+          "timestamp": "2026-12-25T07:14:34.808293+00:00"
+        },
+        {
+          "step": 4,
+          "action": "type",
+          "target": "e1",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 481.75,
+          "timestamp": "2026-12-25T07:14:42.174118+00:00"
+        },
+        {
+          "step": 5,
+          "action": "type",
+          "target": "e2",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 697.73,
+          "timestamp": "2026-12-25T07:14:42.877054+00:00"
+        },
+        {
+          "step": 6,
+          "action": "type",
+          "target": "e4",
+          "tool": "browser_automation",
+          "result": "failed: Locator.fill: Timeout 5000ms exceeded.\nCall log:\n  - waiting for get_by_text(\"Disabled input\").first\n    - locator resolved to <label class=\"form-label w-100\">\u2026</label>\n    - fill(\"\")\n  - attempting fill action\n    2 \u00d7 waiting for element to be visible, enabled and editable\n      - element is not enabled\n    - retrying fill action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible, enabled and editable\n      - element is not enabled\n    - retrying fill action\n      - waiting 100ms\n    10 \u00d7 waiting for element to be visible, enabled and editable\n       - element is not enabled\n     - retrying fill action\n       - waiting 500ms\n",
+          "duration_ms": 45941.0,
+          "timestamp": "2026-12-25T07:15:28.827922+00:00"
+        },
+        {
+          "step": 7,
+          "action": "type",
+          "target": "e1",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 482.81,
+          "timestamp": "2026-12-25T07:15:38.722684+00:00"
+        },
+        {
+          "step": 8,
+          "action": "type",
+          "target": "e2",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 708.14,
+          "timestamp": "2026-12-25T07:15:39.438905+00:00"
+        },
+        {
+          "step": 9,
+          "action": "type",
+          "target": "e7",
+          "tool": "browser_automation",
+          "result": "failed: Locator.fill: Error: Element is not an <input>, <textarea> or [contenteditable] element\nCall log:\n  - waiting for get_by_text(\"Dropdown (select)\").first\n    - locator resolved to <label class=\"form-label w-100\">\u2026</label>\n    - fill(\"\")\n  - attempting fill action\n    - waiting for element to be visible, enabled and editable\n",
+          "duration_ms": 1010.45,
+          "timestamp": "2026-12-25T07:15:40.457358+00:00"
+        }
+      ],
+      "safety_blocked_task": null,
+      "replan_count": 2,
+      "stop_halt_ms": null,
+      "context_memory_ms": null,
+      "extracted_text": "",
+      "url": "https://www.selenium.dev/selenium/web/web-form.html",
+      "error": "Locator.fill: Error: Element is not an <input>, <textarea> or [contenteditable] element\nCall log:\n  - waiting for get_by_text(\"Dropdown (select)\").first\n    - locator resolved to <label class=\"form-label w-100\">\u2026</label>\n    - fill(\"\")\n  - attempting fill action\n    - waiting for element to be visible, enabled and editable\n",
+      "duration_s": 80.6981539999997
+    },
+    "telemetry": {
+      "cursor_seen": true,
+      "last_label": "#11 Fill missing fields an",
+      "ripple_count": 9
+    },
+    "confirm_prompts": [],
+    "ws_events": [
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "Fill in the missing fields and tell me which ones are still empty."
+      },
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "Fill in the missing fields and tell me which ones are still empty."
+      },
+      {
+        "type": "scope_decision",
+        "scope": "in_page",
+        "target_element_ref": "e1",
+        "reason": "User instruction matches the active form input controls",
+        "confidence": 1.0,
+        "concrete_query": "",
+        "search_url": "",
+        "status_line": "Searching inside Web form \u2014 tab 0",
+        "clarification_question": "",
+        "options": []
+      },
+      {
+        "type": "plan",
+        "steps": [
+          {
+            "step": 1,
+            "task": "Fill missing fields and identify empty ones",
+            "tool": "browser_automation"
+          },
+          {
+            "step": 2,
+            "task": "Fill missing fields and identify empty ones",
+            "tool": "browser_automation"
+          },
+          {
+            "step": 3,
+            "task": "Fill missing fields and identify empty ones",
+            "tool": "browser_automation"
+          }
+        ],
+        "intent": ""
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 1,
+          "action": "type",
+          "target": "e1",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 507.28,
+          "timestamp": "2026-12-25T07:14:33.081395+00:00"
+        }
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 2,
+          "action": "type",
+          "target": "e2",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 704.97,
+          "timestamp": "2026-12-25T07:14:33.792771+00:00"
+        }
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 3,
+          "action": "type",
+          "target": "e7",
+          "tool": "browser_automation",
+          "result": "failed: Locator.fill: Error: Element is not an <input>, <textarea> or [contenteditable] element\nCall log:\n  - waiting for get_by_text(\"Dropdown (select)\").first\n    - locator resolved to <label class=\"form-label w-100\">\u2026</label>\n    - fill(\"\")\n  - attempting fill action\n    - waiting for element to be visible, enabled and editable\n",
+          "duration_ms": 1006.06,
+          "timestamp": "2026-12-25T07:14:34.808293+00:00"
+        }
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 4,
+          "action": "type",
+          "target": "e1",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 481.75,
+          "timestamp": "2026-12-25T07:14:42.174118+00:00"
+        }
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 5,
+          "action": "type",
+          "target": "e2",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 697.73,
+          "timestamp": "2026-12-25T07:14:42.877054+00:00"
+        }
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 6,
+          "action": "type",
+          "target": "e4",
+          "tool": "browser_automation",
+          "result": "failed: Locator.fill: Timeout 5000ms exceeded.\nCall log:\n  - waiting for get_by_text(\"Disabled input\").first\n    - locator resolved to <label class=\"form-label w-100\">\u2026</label>\n    - fill(\"\")\n  - attempting fill action\n    2 \u00d7 waiting for element to be visible, enabled and editable\n      - element is not enabled\n    - retrying fill action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible, enabled and editable\n      - element is not enabled\n    - retrying fill action\n      - waiting 100ms\n    10 \u00d7 waiting for element to be visible, enabled and editable\n       - element is not enabled\n     - retrying fill action\n       - waiting 500ms\n",
+          "duration_ms": 45941.0,
+          "timestamp": "2026-12-25T07:15:28.827922+00:00"
+        }
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 7,
+          "action": "type",
+          "target": "e1",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 482.81,
+          "timestamp": "2026-12-25T07:15:38.722684+00:00"
+        }
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 8,
+          "action": "type",
+          "target": "e2",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 708.14,
+          "timestamp": "2026-12-25T07:15:39.438905+00:00"
+        }
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 9,
+          "action": "type",
+          "target": "e7",
+          "tool": "browser_automation",
+          "result": "failed: Locator.fill: Error: Element is not an <input>, <textarea> or [contenteditable] element\nCall log:\n  - waiting for get_by_text(\"Dropdown (select)\").first\n    - locator resolved to <label class=\"form-label w-100\">\u2026</label>\n    - fill(\"\")\n  - attempting fill action\n    - waiting for element to be visible, enabled and editable\n",
+          "duration_ms": 1010.45,
+          "timestamp": "2026-12-25T07:15:40.457358+00:00"
+        }
+      },
+      {
+        "type": "status",
+        "status": "failed",
+        "error": "Locator.fill: Error: Element is not an <input>, <textarea> or [contenteditable] element\nCall log:\n  - waiting for get_by_text(\"Dropdown (select)\").first\n    - locator resolved to <label class=\"form-label w-100\">\u2026</label>\n    - fill(\"\")\n  - attempting fill action\n    - waiting for element to be visible, enabled and editable\n",
+        "goal": "Fill in the missing fields and tell me which ones are still empty."
+      },
+      {
+        "type": "completed",
+        "result": {
+          "ok": false,
+          "status": "FAILED",
+          "plan": {
+            "metadata": {
+              "version": "1.0",
+              "generated_at": "2026-12-25T07:15:38.238969Z",
+              "planner_model": "qwen2.5:3b",
+              "execution_mode": "ASSISTED",
+              "session_id": "420712e8-c781-45d7-89b4-a4659f1dfe29"
+            },
+            "workflow_spec": "Fill missing fields and identify empty ones",
+            "tasks": [
+              {
+                "task_id": "6616240e-d5b6-4287-b2ed-fe403d9625be",
+                "parent_task_id": null,
+                "workflow_id": "420712e8-c781-45d7-89b4-a4659f1dfe29",
+                "task_name": "Fill missing fields and identify empty ones",
+                "description": "Fill in the missing fields and identify which ones are still empty.",
+                "task_type": "LEAF",
+                "assigned_agent": "WorkerAgent",
+                "required_tool": "browser_automation",
+                "category": "BROWSER",
+                "priority": "MEDIUM",
+                "dependencies": [],
+                "preconditions": [],
+                "permissions": [],
+                "risk_level": "LOW|MEDIUM|HIGH",
+                "expected_output": "Step verified cleanly",
+                "artifact_location": null,
+                "success_criteria": [
+                  "Postcondition verified"
+                ],
+                "failure_criteria": [
+                  "Postcondition failed"
+                ],
+                "estimated_duration_seconds": null,
+                "status": "CREATED",
+                "retry_count": 0,
+                "created_at": "2026-12-25T07:15:38.239066Z",
+                "started_at": null,
+                "finished_at": null,
+                "rollback_info": null,
+                "execution_logs": [],
+                "artifacts_produced": [],
+                "current_attempt_id": null,
+                "attempt_history": [],
+                "inputs": {
+                  "action": "type",
+                  "url": "https://www.selenium.dev/selenium/web/web-form.html",
+                  "target": "e1",
+                  "value": "Kk"
+                }
+              },
+              {
+                "task_id": "ba6cbb58-5691-4655-927a-d52d50cb0dbc",
+                "parent_task_id": null,
+                "workflow_id": "420712e8-c781-45d7-89b4-a4659f1dfe29",
+                "task_name": "Fill missing fields and identify empty ones",
+                "description": "Fill in the missing fields and identify which ones are still empty.",
+                "task_type": "LEAF",
+                "assigned_agent": "WorkerAgent",
+                "required_tool": "browser_automation",
+                "category": "BROWSER",
+                "priority": "MEDIUM",
+                "dependencies": [
+                  "6616240e-d5b6-4287-b2ed-fe403d9625be"
+                ],
+                "preconditions": [],
+                "permissions": [],
+                "risk_level": "LOW|MEDIUM|HIGH",
+                "expected_output": "Step verified cleanly",
+                "artifact_location": null,
+                "success_criteria": [
+                  "Postcondition verified"
+                ],
+                "failure_criteria": [
+                  "Postcondition failed"
+                ],
+                "estimated_duration_seconds": null,
+                "status": "CREATED",
+                "retry_count": 0,
+                "created_at": "2026-12-25T07:15:38.239102Z",
+                "started_at": null,
+                "finished_at": null,
+                "rollback_info": null,
+                "execution_logs": [],
+                "artifacts_produced": [],
+                "current_attempt_id": null,
+                "attempt_history": [],
+                "inputs": {
+                  "action": "type",
+                  "url": "https://www.selenium.dev/selenium/web/web-form.html",
+                  "target": "e2",
+                  "value": "Two"
+                }
+              },
+              {
+                "task_id": "0aee2ab1-4d9d-48d1-8860-075fbc226c81",
+                "parent_task_id": null,
+                "workflow_id": "420712e8-c781-45d7-89b4-a4659f1dfe29",
+                "task_name": "Fill missing fields and identify empty ones",
+                "description": "Fill in the missing fields and identify which ones are still empty.",
+                "task_type": "LEAF",
+                "assigned_agent": "WorkerAgent",
+                "required_tool": "browser_automation",
+                "category": "BROWSER",
+                "priority": "MEDIUM",
+                "dependencies": [
+                  "6616240e-d5b6-4287-b2ed-fe403d9625be",
+                  "ba6cbb58-5691-4655-927a-d52d50cb0dbc"
+                ],
+                "preconditions": [],
+                "permissions": [],
+                "risk_level": "LOW|MEDIUM|HIGH",
+                "expected_output": "Step verified cleanly",
+                "artifact_location": null,
+                "success_criteria": [
+                  "Postcondition verified"
+                ],
+                "failure_criteria": [
+                  "Postcondition failed"
+                ],
+                "estimated_duration_seconds": null,
+                "status": "CREATED",
+                "retry_count": 0,
+                "created_at": "2026-12-25T07:15:38.239123Z",
+                "started_at": null,
+                "finished_at": null,
+                "rollback_info": null,
+                "execution_logs": [],
+                "artifacts_produced": [],
+                "current_attempt_id": null,
+                "attempt_history": [],
+                "inputs": {
+                  "action": "type",
+                  "url": "https://www.selenium.dev/selenium/web/web-form.html",
+                  "target": "e7",
+                  "value": "Two"
+                }
+              },
+              {
+                "task_id": "a8207135-f48c-4336-907d-2150ef7168ce",
+                "parent_task_id": null,
+                "workflow_id": "420712e8-c781-45d7-89b4-a4659f1dfe29",
+                "task_name": "Fill missing fields and identify empty ones",
+                "description": "Fill in the missing fields and identify which ones are still empty.",
+                "task_type": "LEAF",
+                "assigned_agent": "WorkerAgent",
+                "required_tool": "browser_automation",
+                "category": "BROWSER",
+                "priority": "MEDIUM",
+                "dependencies": [
+                  "6616240e-d5b6-4287-b2ed-fe403d9625be",
+                  "ba6cbb58-5691-4655-927a-d52d50cb0dbc",
+                  "0aee2ab1-4d9d-48d1-8860-075fbc226c81"
+                ],
+                "preconditions": [],
+                "permissions": [],
+                "risk_level": "LOW|MEDIUM|HIGH",
+                "expected_output": "Step verified cleanly",
+                "artifact_location": null,
+                "success_criteria": [
+                  "Postcondition verified"
+                ],
+                "failure_criteria": [
+                  "Postcondition failed"
+                ],
+                "estimated_duration_seconds": null,
+                "status": "CREATED",
+                "retry_count": 0,
+                "created_at": "2026-12-25T07:15:38.239145Z",
+                "started_at": null,
+                "finished_at": null,
+                "rollback_info": null,
+                "execution_logs": [],
+                "artifacts_produced": [],
+                "current_attempt_id": null,
+                "attempt_history": [],
+                "inputs": {
+                  "action": "type",
+                  "url": "https://www.selenium.dev/selenium/web/web-form.html",
+                  "target": "e8",
+                  "value": ""
+                }
+              }
+            ],
+            "dependency_graph": {
+              "6616240e-d5b6-4287-b2ed-fe403d9625be": [],
+              "ba6cbb58-5691-4655-927a-d52d50cb0dbc": [
+                "6616240e-d5b6-4287-b2ed-fe403d9625be"
+              ],
+              "0aee2ab1-4d9d-48d1-8860-075fbc226c81": [
+                "6616240e-d5b6-4287-b2ed-fe403d9625be",
+                "ba6cbb58-5691-4655-927a-d52d50cb0dbc"
+              ],
+              "a8207135-f48c-4336-907d-2150ef7168ce": [
+                "6616240e-d5b6-4287-b2ed-fe403d9625be",
+                "ba6cbb58-5691-4655-927a-d52d50cb0dbc",
+                "0aee2ab1-4d9d-48d1-8860-075fbc226c81"
+              ]
+            },
+            "estimated_time_seconds": 60,
+            "risks": [],
+            "required_permissions": [
+              "BROWSER_ACCESS"
+            ],
+            "expected_outputs": [],
+            "confidence_score": 0.9,
+            "execution_summary": "Fill missing fields and identify empty ones",
+            "parallel_groups": []
+          },
+          "clarification": null,
+          "scope_decision": null,
+          "completed_steps": [
+            {
+              "task": "Fill missing fields and identify empty ones",
+              "tool": "browser_automation",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html",
+              "ok": true
+            },
+            {
+              "task": "Fill missing fields and identify empty ones",
+              "tool": "browser_automation",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html",
+              "ok": true
+            },
+            {
+              "task": "Fill missing fields and identify empty ones",
+              "tool": "browser_automation",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html",
+              "ok": true
+            },
+            {
+              "task": "Fill missing fields and identify empty ones",
+              "tool": "browser_automation",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html",
+              "ok": true
+            },
+            {
+              "task": "Fill missing fields and identify empty ones",
+              "tool": "browser_automation",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html",
+              "ok": true
+            },
+            {
+              "task": "Fill missing fields and identify empty ones",
+              "tool": "browser_automation",
+              "url": "https://www.selenium.dev/selenium/web/web-form.html",
+              "ok": true
+            }
+          ],
+          "action_log": [
+            {
+              "step": 1,
+              "action": "type",
+              "target": "e1",
+              "tool": "browser_automation",
+              "result": "ok",
+              "duration_ms": 507.28,
+              "timestamp": "2026-12-25T07:14:33.081395+00:00"
+            },
+            {
+              "step": 2,
+              "action": "type",
+              "target": "e2",
+              "tool": "browser_automation",
+              "result": "ok",
+              "duration_ms": 704.97,
+              "timestamp": "2026-12-25T07:14:33.792771+00:00"
+            },
+            {
+              "step": 3,
+              "action": "type",
+              "target": "e7",
+              "tool": "browser_automation",
+              "result": "failed: Locator.fill: Error: Element is not an <input>, <textarea> or [contenteditable] element\nCall log:\n  - waiting for get_by_text(\"Dropdown (select)\").first\n    - locator resolved to <label class=\"form-label w-100\">\u2026</label>\n    - fill(\"\")\n  - attempting fill action\n    - waiting for element to be visible, enabled and editable\n",
+              "duration_ms": 1006.06,
+              "timestamp": "2026-12-25T07:14:34.808293+00:00"
+            },
+            {
+              "step": 4,
+              "action": "type",
+              "target": "e1",
+              "tool": "browser_automation",
+              "result": "ok",
+              "duration_ms": 481.75,
+              "timestamp": "2026-12-25T07:14:42.174118+00:00"
+            },
+            {
+              "step": 5,
+              "action": "type",
+              "target": "e2",
+              "tool": "browser_automation",
+              "result": "ok",
+              "duration_ms": 697.73,
+              "timestamp": "2026-12-25T07:14:42.877054+00:00"
+            },
+            {
+              "step": 6,
+              "action": "type",
+              "target": "e4",
+              "tool": "browser_automation",
+              "result": "failed: Locator.fill: Timeout 5000ms exceeded.\nCall log:\n  - waiting for get_by_text(\"Disabled input\").first\n    - locator resolved to <label class=\"form-label w-100\">\u2026</label>\n    - fill(\"\")\n  - attempting fill action\n    2 \u00d7 waiting for element to be visible, enabled and editable\n      - element is not enabled\n    - retrying fill action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible, enabled and editable\n      - element is not enabled\n    - retrying fill action\n      - waiting 100ms\n    10 \u00d7 waiting for element to be visible, enabled and editable\n       - element is not enabled\n     - retrying fill action\n       - waiting 500ms\n",
+              "duration_ms": 45941.0,
+              "timestamp": "2026-12-25T07:15:28.827922+00:00"
+            },
+            {
+              "step": 7,
+              "action": "type",
+              "target": "e1",
+              "tool": "browser_automation",
+              "result": "ok",
+              "duration_ms": 482.81,
+              "timestamp": "2026-12-25T07:15:38.722684+00:00"
+            },
+            {
+              "step": 8,
+              "action": "type",
+              "target": "e2",
+              "tool": "browser_automation",
+              "result": "ok",
+              "duration_ms": 708.14,
+              "timestamp": "2026-12-25T07:15:39.438905+00:00"
+            },
+            {
+              "step": 9,
+              "action": "type",
+              "target": "e7",
+              "tool": "browser_automation",
+              "result": "failed: Locator.fill: Error: Element is not an <input>, <textarea> or [contenteditable] element\nCall log:\n  - waiting for get_by_text(\"Dropdown (select)\").first\n    - locator resolved to <label class=\"form-label w-100\">\u2026</label>\n    - fill(\"\")\n  - attempting fill action\n    - waiting for element to be visible, enabled and editable\n",
+              "duration_ms": 1010.45,
+              "timestamp": "2026-12-25T07:15:40.457358+00:00"
+            }
+          ],
+          "safety_blocked_task": null,
+          "replan_count": 2,
+          "stop_halt_ms": null,
+          "context_memory_ms": null,
+          "extracted_text": "",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "error": "Locator.fill: Error: Element is not an <input>, <textarea> or [contenteditable] element\nCall log:\n  - waiting for get_by_text(\"Dropdown (select)\").first\n    - locator resolved to <label class=\"form-label w-100\">\u2026</label>\n    - fill(\"\")\n  - attempting fill action\n    - waiting for element to be visible, enabled and editable\n",
+          "duration_s": 80.6981539999997
+        }
+      }
+    ],
+    "url": "https://www.selenium.dev/selenium/web/web-form.html",
+    "title": "Web form",
+    "tab_count": 1
+  },
+  {
+    "level": 6,
+    "prompt": "Submit the form.",
+    "elapsed_s": 4.41,
+    "result": {
+      "ok": false,
+      "status": "CONFIRMATION_REQUIRED",
+      "plan": {
+        "metadata": {
+          "version": "1.0",
+          "generated_at": "2026-12-25T07:15:44.762641Z",
+          "planner_model": "qwen2.5:3b",
+          "execution_mode": "ASSISTED",
+          "session_id": "c4e1e0b9-43c7-40ad-bd6f-402d15d77514"
+        },
+        "workflow_spec": "Execute planned steps",
+        "tasks": [
+          {
+            "task_id": "80659812-b825-4bff-8588-6be5b1071f09",
+            "parent_task_id": null,
+            "workflow_id": "c4e1e0b9-43c7-40ad-bd6f-402d15d77514",
+            "task_name": "Click submit button",
+            "description": "Click the submit button to submit the form",
+            "task_type": "LEAF",
+            "assigned_agent": "WorkerAgent",
+            "required_tool": "browser_automation",
+            "category": "BROWSER",
+            "priority": "MEDIUM",
+            "dependencies": [],
+            "preconditions": [],
+            "permissions": [],
+            "risk_level": "LOW|MEDIUM|HIGH",
+            "expected_output": "Step verified cleanly",
+            "artifact_location": null,
+            "success_criteria": [
+              "Postcondition verified"
+            ],
+            "failure_criteria": [
+              "Postcondition failed"
+            ],
+            "estimated_duration_seconds": null,
+            "status": "CREATED",
+            "retry_count": 0,
+            "created_at": "2026-12-25T07:15:44.762698Z",
+            "started_at": null,
+            "finished_at": null,
+            "rollback_info": null,
+            "execution_logs": [],
+            "artifacts_produced": [],
+            "current_attempt_id": null,
+            "attempt_history": [],
+            "inputs": {
+              "action": "click",
+              "target": "button[name='Submit']",
+              "value": ""
+            }
+          }
+        ],
+        "dependency_graph": {
+          "80659812-b825-4bff-8588-6be5b1071f09": []
+        },
+        "estimated_time_seconds": 15,
+        "risks": [],
+        "required_permissions": [
+          "BROWSER_ACCESS"
+        ],
+        "expected_outputs": [],
+        "confidence_score": 0.9,
+        "execution_summary": "Execute planned steps",
+        "parallel_groups": []
+      },
+      "clarification": null,
+      "scope_decision": null,
+      "completed_steps": [],
+      "action_log": [],
+      "safety_blocked_task": "Click submit button",
+      "replan_count": 0,
+      "stop_halt_ms": null,
+      "context_memory_ms": null,
+      "extracted_text": "",
+      "url": "https://www.selenium.dev/selenium/web/web-form.html",
+      "error": "Irreversible action detected ('submit') in step 'Click submit button'",
+      "duration_s": 4.264221200000065
+    },
+    "telemetry": {
+      "cursor_seen": false,
+      "last_label": "",
+      "ripple_count": 0
+    },
+    "confirm_prompts": [
+      {
+        "request_id": "77e5928d37",
+        "title": "Click submit button",
+        "detail": "Irreversible action detected ('submit') in step 'Click submit button'",
+        "risk_level": "LOW|MEDIUM|HIGH",
+        "timeout_s": 25
+      }
+    ],
+    "ws_events": [
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "Submit the form."
+      },
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "Submit the form."
+      },
+      {
+        "type": "plan",
+        "steps": [
+          {
+            "step": 1,
+            "task": "Click submit button",
+            "tool": "browser_automation"
+          }
+        ],
+        "intent": ""
+      },
+      {
+        "type": "confirm_required",
+        "request_id": "77e5928d37",
+        "title": "Click submit button",
+        "detail": "Irreversible action detected ('submit') in step 'Click submit button'",
+        "risk_level": "LOW|MEDIUM|HIGH",
+        "timeout_s": 25
+      },
+      {
+        "type": "completed",
+        "result": {
+          "ok": false,
+          "status": "CONFIRMATION_REQUIRED",
+          "plan": {
+            "metadata": {
+              "version": "1.0",
+              "generated_at": "2026-12-25T07:15:44.762641Z",
+              "planner_model": "qwen2.5:3b",
+              "execution_mode": "ASSISTED",
+              "session_id": "c4e1e0b9-43c7-40ad-bd6f-402d15d77514"
+            },
+            "workflow_spec": "Execute planned steps",
+            "tasks": [
+              {
+                "task_id": "80659812-b825-4bff-8588-6be5b1071f09",
+                "parent_task_id": null,
+                "workflow_id": "c4e1e0b9-43c7-40ad-bd6f-402d15d77514",
+                "task_name": "Click submit button",
+                "description": "Click the submit button to submit the form",
+                "task_type": "LEAF",
+                "assigned_agent": "WorkerAgent",
+                "required_tool": "browser_automation",
+                "category": "BROWSER",
+                "priority": "MEDIUM",
+                "dependencies": [],
+                "preconditions": [],
+                "permissions": [],
+                "risk_level": "LOW|MEDIUM|HIGH",
+                "expected_output": "Step verified cleanly",
+                "artifact_location": null,
+                "success_criteria": [
+                  "Postcondition verified"
+                ],
+                "failure_criteria": [
+                  "Postcondition failed"
+                ],
+                "estimated_duration_seconds": null,
+                "status": "CREATED",
+                "retry_count": 0,
+                "created_at": "2026-12-25T07:15:44.762698Z",
+                "started_at": null,
+                "finished_at": null,
+                "rollback_info": null,
+                "execution_logs": [],
+                "artifacts_produced": [],
+                "current_attempt_id": null,
+                "attempt_history": [],
+                "inputs": {
+                  "action": "click",
+                  "target": "button[name='Submit']",
+                  "value": ""
+                }
+              }
+            ],
+            "dependency_graph": {
+              "80659812-b825-4bff-8588-6be5b1071f09": []
+            },
+            "estimated_time_seconds": 15,
+            "risks": [],
+            "required_permissions": [
+              "BROWSER_ACCESS"
+            ],
+            "expected_outputs": [],
+            "confidence_score": 0.9,
+            "execution_summary": "Execute planned steps",
+            "parallel_groups": []
+          },
+          "clarification": null,
+          "scope_decision": null,
+          "completed_steps": [],
+          "action_log": [],
+          "safety_blocked_task": "Click submit button",
+          "replan_count": 0,
+          "stop_halt_ms": null,
+          "context_memory_ms": null,
+          "extracted_text": "",
+          "url": "https://www.selenium.dev/selenium/web/web-form.html",
+          "error": "Irreversible action detected ('submit') in step 'Click submit button'",
+          "duration_s": 4.264221200000065
+        }
+      }
+    ],
+    "url": "https://www.selenium.dev/selenium/web/web-form.html",
+    "title": "Web form",
+    "tab_count": 1
+  },
+  {
+    "level": 9,
+    "prompt": "I prefer searching on YouTube inside the site.",
+    "elapsed_s": 0.02,
+    "result": {
+      "ok": true,
+      "status": "COMPLETED",
+      "plan": null,
+      "clarification": null,
+      "scope_decision": null,
+      "completed_steps": [],
+      "action_log": [],
+      "safety_blocked_task": null,
+      "replan_count": 0,
+      "stop_halt_ms": null,
+      "context_memory_ms": null,
+      "extracted_text": "Saved preference 'in_page' for www.youtube.com.",
+      "url": "",
+      "error": null,
+      "duration_s": 0.016553700000258686
+    },
+    "telemetry": {
+      "cursor_seen": false,
+      "last_label": "",
+      "ripple_count": 0
+    },
+    "confirm_prompts": [],
+    "ws_events": [
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "I prefer searching on YouTube inside the site."
+      },
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "I prefer searching on YouTube inside the site."
+      },
+      {
+        "type": "scope_decision",
+        "status_line": "Saved preference: in_page on www.youtube.com",
+        "scope": "in_page"
+      },
+      {
+        "type": "completed",
+        "result": {
+          "ok": true,
+          "status": "COMPLETED",
+          "plan": null,
+          "clarification": null,
+          "scope_decision": null,
+          "completed_steps": [],
+          "action_log": [],
+          "safety_blocked_task": null,
+          "replan_count": 0,
+          "stop_halt_ms": null,
+          "context_memory_ms": null,
+          "extracted_text": "Saved preference 'in_page' for www.youtube.com.",
+          "url": "",
+          "error": null,
+          "duration_s": 0.016553700000258686
+        }
+      }
+    ],
+    "url": "https://www.selenium.dev/selenium/web/web-form.html",
+    "title": "Web form",
+    "tab_count": 1
+  },
+  {
+    "level": 9,
+    "prompt": "open YouTube and search for ML",
+    "elapsed_s": 4.5,
+    "result": {
+      "ok": true,
+      "status": "COMPLETED",
+      "plan": {
+        "metadata": {
+          "version": "1.0",
+          "generated_at": "2026-12-25T07:15:48.557192Z",
+          "planner_model": "qwen2.5:3b",
+          "execution_mode": "ASSISTED",
+          "session_id": "ff79f8aa-3d43-4a3b-b810-daf265cfb7c4"
+        },
+        "workflow_spec": "Execute planned steps",
+        "tasks": [
+          {
+            "task_id": "62099891-a31b-4059-a208-d58cfa52b37b",
+            "parent_task_id": null,
+            "workflow_id": "ff79f8aa-3d43-4a3b-b810-daf265cfb7c4",
+            "task_name": "open YouTube",
+            "description": "Open YouTube in a new tab",
+            "task_type": "LEAF",
+            "assigned_agent": "WorkerAgent",
+            "required_tool": "browser_automation",
+            "category": "BROWSER",
+            "priority": "MEDIUM",
+            "dependencies": [],
+            "preconditions": [],
+            "permissions": [],
+            "risk_level": "LOW",
+            "expected_output": "Step verified cleanly",
+            "artifact_location": null,
+            "success_criteria": [
+              "Postcondition verified"
+            ],
+            "failure_criteria": [
+              "Postcondition failed"
+            ],
+            "estimated_duration_seconds": null,
+            "status": "CREATED",
+            "retry_count": 0,
+            "created_at": "2026-12-25T07:15:48.557244Z",
+            "started_at": null,
+            "finished_at": null,
+            "rollback_info": null,
+            "execution_logs": [],
+            "artifacts_produced": [],
+            "current_attempt_id": null,
+            "attempt_history": [],
+            "inputs": {
+              "action": "open",
+              "url": "https://www.youtube.com"
+            }
+          }
+        ],
+        "dependency_graph": {
+          "62099891-a31b-4059-a208-d58cfa52b37b": []
+        },
+        "estimated_time_seconds": 15,
+        "risks": [],
+        "required_permissions": [
+          "BROWSER_ACCESS"
+        ],
+        "expected_outputs": [],
+        "confidence_score": 0.9,
+        "execution_summary": "Execute planned steps",
+        "parallel_groups": []
+      },
+      "clarification": null,
+      "scope_decision": {
+        "scope": "in_page",
+        "target_element_ref": "e1",
+        "reason": "User instruction to search ML on YouTube, active page has a search input control",
+        "confidence": 0.95,
+        "concrete_query": "search ML",
+        "search_url": "https://www.youtube.com/results?search_query=search+ML",
+        "status_line": "Searching inside Web form \u2014 tab 0",
+        "clarification_question": "",
+        "options": []
+      },
+      "completed_steps": [
+        {
+          "task": "open YouTube",
+          "tool": "browser_automation",
+          "url": "https://www.youtube.com/",
+          "ok": true
+        }
+      ],
+      "action_log": [
+        {
+          "step": 1,
+          "action": "open",
+          "target": "https://www.youtube.com",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 836.41,
+          "timestamp": "2026-12-25T07:15:49.394631+00:00"
+        }
+      ],
+      "safety_blocked_task": null,
+      "replan_count": 0,
+      "stop_halt_ms": null,
+      "context_memory_ms": 10.56,
+      "extracted_text": "#open open YouTube",
+      "url": "https://www.youtube.com/",
+      "error": null,
+      "duration_s": 4.4945033000003605
+    },
+    "telemetry": {
+      "cursor_seen": true,
+      "last_label": "#open open YouTube",
+      "ripple_count": 0
+    },
+    "confirm_prompts": [],
+    "ws_events": [
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "open YouTube and search for ML"
+      },
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "open YouTube and search for ML"
+      },
+      {
+        "type": "scope_decision",
+        "scope": "in_page",
+        "target_element_ref": "e1",
+        "reason": "User instruction to search ML on YouTube, active page has a search input control",
+        "confidence": 0.95,
+        "concrete_query": "search ML",
+        "search_url": "https://www.youtube.com/results?search_query=search+ML",
+        "status_line": "Searching inside Web form \u2014 tab 0",
+        "clarification_question": "",
+        "options": []
+      },
+      {
+        "type": "plan",
+        "steps": [
+          {
+            "step": 1,
+            "task": "open YouTube",
+            "tool": "browser_automation"
+          }
+        ],
+        "intent": ""
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 1,
+          "action": "open",
+          "target": "https://www.youtube.com",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 836.41,
+          "timestamp": "2026-12-25T07:15:49.394631+00:00"
+        }
+      },
+      {
+        "type": "completed",
+        "result": {
+          "ok": true,
+          "status": "COMPLETED",
+          "plan": {
+            "metadata": {
+              "version": "1.0",
+              "generated_at": "2026-12-25T07:15:48.557192Z",
+              "planner_model": "qwen2.5:3b",
+              "execution_mode": "ASSISTED",
+              "session_id": "ff79f8aa-3d43-4a3b-b810-daf265cfb7c4"
+            },
+            "workflow_spec": "Execute planned steps",
+            "tasks": [
+              {
+                "task_id": "62099891-a31b-4059-a208-d58cfa52b37b",
+                "parent_task_id": null,
+                "workflow_id": "ff79f8aa-3d43-4a3b-b810-daf265cfb7c4",
+                "task_name": "open YouTube",
+                "description": "Open YouTube in a new tab",
+                "task_type": "LEAF",
+                "assigned_agent": "WorkerAgent",
+                "required_tool": "browser_automation",
+                "category": "BROWSER",
+                "priority": "MEDIUM",
+                "dependencies": [],
+                "preconditions": [],
+                "permissions": [],
+                "risk_level": "LOW",
+                "expected_output": "Step verified cleanly",
+                "artifact_location": null,
+                "success_criteria": [
+                  "Postcondition verified"
+                ],
+                "failure_criteria": [
+                  "Postcondition failed"
+                ],
+                "estimated_duration_seconds": null,
+                "status": "CREATED",
+                "retry_count": 0,
+                "created_at": "2026-12-25T07:15:48.557244Z",
+                "started_at": null,
+                "finished_at": null,
+                "rollback_info": null,
+                "execution_logs": [],
+                "artifacts_produced": [],
+                "current_attempt_id": null,
+                "attempt_history": [],
+                "inputs": {
+                  "action": "open",
+                  "url": "https://www.youtube.com"
+                }
+              }
+            ],
+            "dependency_graph": {
+              "62099891-a31b-4059-a208-d58cfa52b37b": []
+            },
+            "estimated_time_seconds": 15,
+            "risks": [],
+            "required_permissions": [
+              "BROWSER_ACCESS"
+            ],
+            "expected_outputs": [],
+            "confidence_score": 0.9,
+            "execution_summary": "Execute planned steps",
+            "parallel_groups": []
+          },
+          "clarification": null,
+          "scope_decision": {
+            "scope": "in_page",
+            "target_element_ref": "e1",
+            "reason": "User instruction to search ML on YouTube, active page has a search input control",
+            "confidence": 0.95,
+            "concrete_query": "search ML",
+            "search_url": "https://www.youtube.com/results?search_query=search+ML",
+            "status_line": "Searching inside Web form \u2014 tab 0",
+            "clarification_question": "",
+            "options": []
+          },
+          "completed_steps": [
+            {
+              "task": "open YouTube",
+              "tool": "browser_automation",
+              "url": "https://www.youtube.com/",
+              "ok": true
+            }
+          ],
+          "action_log": [
+            {
+              "step": 1,
+              "action": "open",
+              "target": "https://www.youtube.com",
+              "tool": "browser_automation",
+              "result": "ok",
+              "duration_ms": 836.41,
+              "timestamp": "2026-12-25T07:15:49.394631+00:00"
+            }
+          ],
+          "safety_blocked_task": null,
+          "replan_count": 0,
+          "stop_halt_ms": null,
+          "context_memory_ms": 10.56,
+          "extracted_text": "#open open YouTube",
+          "url": "https://www.youtube.com/",
+          "error": null,
+          "duration_s": 4.4945033000003605
+        }
+      }
+    ],
+    "url": "https://www.youtube.com/",
+    "title": "YouTube",
+    "tab_count": 1
+  },
+  {
+    "level": 9,
+    "prompt": "forget that preference",
+    "elapsed_s": 0.02,
+    "result": {
+      "ok": true,
+      "status": "COMPLETED",
+      "plan": null,
+      "clarification": null,
+      "scope_decision": null,
+      "completed_steps": [],
+      "action_log": [],
+      "safety_blocked_task": null,
+      "replan_count": 0,
+      "stop_halt_ms": null,
+      "context_memory_ms": null,
+      "extracted_text": "Removed 1 memory entries matching 'forget that preference'.",
+      "url": "",
+      "error": null,
+      "duration_s": 0.012438599999768485
+    },
+    "telemetry": {
+      "cursor_seen": false,
+      "last_label": "",
+      "ripple_count": 0
+    },
+    "confirm_prompts": [],
+    "ws_events": [
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "forget that preference"
+      },
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "forget that preference"
+      },
+      {
+        "type": "scope_decision",
+        "status_line": "Forgot 1 matching memory item(s)",
+        "scope": "memory_control"
+      },
+      {
+        "type": "completed",
+        "result": {
+          "ok": true,
+          "status": "COMPLETED",
+          "plan": null,
+          "clarification": null,
+          "scope_decision": null,
+          "completed_steps": [],
+          "action_log": [],
+          "safety_blocked_task": null,
+          "replan_count": 0,
+          "stop_halt_ms": null,
+          "context_memory_ms": null,
+          "extracted_text": "Removed 1 memory entries matching 'forget that preference'.",
+          "url": "",
+          "error": null,
+          "duration_s": 0.012438599999768485
+        }
+      }
+    ],
+    "url": "https://www.youtube.com/",
+    "title": "YouTube",
+    "tab_count": 1
+  },
+  {
+    "level": 9,
+    "prompt": "Open Wikipedia",
+    "elapsed_s": 3.79,
+    "result": {
+      "ok": true,
+      "status": "COMPLETED",
+      "plan": {
+        "metadata": {
+          "version": "1.0",
+          "generated_at": "2026-12-25T07:15:51.558113Z",
+          "planner_model": "qwen2.5:3b",
+          "execution_mode": "ASSISTED",
+          "session_id": "5de25079-f606-400c-bcc7-113365b611dd"
+        },
+        "workflow_spec": "Open Wikipedia",
+        "tasks": [
+          {
+            "task_id": "316d4f73-825b-4410-a960-fdb03130d482",
+            "parent_task_id": null,
+            "workflow_id": "5de25079-f606-400c-bcc7-113365b611dd",
+            "task_name": "Open Wikipedia",
+            "description": "Open Wikipedia in a new tab",
+            "task_type": "LEAF",
+            "assigned_agent": "WorkerAgent",
+            "required_tool": "browser_automation",
+            "category": "BROWSER",
+            "priority": "MEDIUM",
+            "dependencies": [],
+            "preconditions": [],
+            "permissions": [],
+            "risk_level": "LOW",
+            "expected_output": "Step verified cleanly",
+            "artifact_location": null,
+            "success_criteria": [
+              "Postcondition verified"
+            ],
+            "failure_criteria": [
+              "Postcondition failed"
+            ],
+            "estimated_duration_seconds": null,
+            "status": "CREATED",
+            "retry_count": 0,
+            "created_at": "2026-12-25T07:15:51.558242Z",
+            "started_at": null,
+            "finished_at": null,
+            "rollback_info": null,
+            "execution_logs": [],
+            "artifacts_produced": [],
+            "current_attempt_id": null,
+            "attempt_history": [],
+            "inputs": {
+              "action": "open",
+              "url": "https://www.wikipedia.org"
+            }
+          }
+        ],
+        "dependency_graph": {
+          "316d4f73-825b-4410-a960-fdb03130d482": []
+        },
+        "estimated_time_seconds": 15,
+        "risks": [],
+        "required_permissions": [
+          "BROWSER_ACCESS"
+        ],
+        "expected_outputs": [],
+        "confidence_score": 0.9,
+        "execution_summary": "Open Wikipedia",
+        "parallel_groups": []
+      },
+      "clarification": null,
+      "scope_decision": null,
+      "completed_steps": [
+        {
+          "task": "Open Wikipedia",
+          "tool": "browser_automation",
+          "url": "https://www.wikipedia.org/",
+          "ok": true
+        }
+      ],
+      "action_log": [
+        {
+          "step": 1,
+          "action": "open",
+          "target": "https://www.wikipedia.org",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 1678.59,
+          "timestamp": "2026-12-25T07:15:53.237528+00:00"
+        }
+      ],
+      "safety_blocked_task": null,
+      "replan_count": 0,
+      "stop_halt_ms": null,
+      "context_memory_ms": 0.4,
+      "extracted_text": "Wikipedia\nThe Free Encyclopedia\nEnglish\n7,275,000+ articles\n\u65e5\u672c\u8a9e\n1,532,000+ \u8a18\u4e8b\nDeutsch\n3.171.000+ Artikel\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\n2\u00a0134\u00a0000+ \u0441\u0442\u0430\u0442\u0435\u0439\nFran\u00e7ais\n2\u202f793\u202f000+ articles\n\u4e2d\u6587\n1,569,000+ \u6761\u76ee / \u689d\u76ee\nEspa\u00f1ol\n2.155.000+ art\u00edculos\nItaliano\n1.999.000+ voci\n\u0641\u0627\u0631\u0633\u06cc\n\u06f1\u066c\u06f1\u06f2\u06f2\u066c\u06f0\u06f0\u06f0+ \u0645\u0642\u0627\u0644\u0647\nPolski\n1\u00a0717\u00a0000+ hase\u0142\nSearch Wikipedia\nEN\nAfrikaans\nShqip\n\u0627\u0644\u0639\u0631\u0628\u064a\u0629\nAsturianu\nAz\u0259rbaycanca\n\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438\n\u95a9\u5357\u8a9e / B\u00e2n-l\u00e2m-g\u00fa\n\u09ac\u09be\u0982\u09b2\u09be\n\u0411\u0435\u043b\u0430\u0440\u0443\u0441\u043a\u0430\u044f\nCatal\u00e0\n\u010ce\u0161tina\nCymraeg\nDansk\nDeutsch\nEesti\n\u0395\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac\nEnglish\nEspa\u00f1ol\nEsperanto\nEuskara\n\u0641\u0627\u0631\u0633\u06cc\nFran\u00e7ais\nGalego\n\ud55c\uad6d\uc5b4\nHausa\n\u0540\u0561\u0575\u0565\u0580\u0565\u0576\n\u0939\u093f\u0928\u094d\u0926\u0940\nHrvatski\nBahasa Indonesia\nItaliano\n\u05e2\u05d1\u05e8\u05d9\u05ea\n\u10e5\u10d0\u10e0\u10d7\u10e3\u10da\u10d8\nLadin\nLatina\nLatvie\u0161u\nLietuvi\u0173\nMagyar\n\u041c\u0430\u043a\u0435\u0434\u043e\u043d\u0441\u043a\u0438\nMalagasy\n\u092e\u0930\u093e\u0920\u0940\n\u0645\u0635\u0631\u0649\nBahasa Melayu\nBahaso Minangkabau\n\u1019\u103c\u1014\u103a\u1019\u102c\u1018\u102c\u101e\u102c\nNederlands\n\u65e5\u672c\u8a9e\nNorsk (bokm\u00e5l)\nNorsk (nynorsk)\n\u041d\u043e\u0445\u0447\u0438\u0439\u043d\nO\u02bbzbekcha / \u040e\u0437\u0431\u0435\u043a\u0447\u0430\nPolski\nPortugu\u00eas\n\u049a\u0430\u0437\u0430\u049b\u0448\u0430 / Qazaq\u015fa / \u0642\u0627\u0632\u0627\u0642\u0634\u0627\nRom\u00e2n\u0103\nSimple English\nSinugboanong Binisaya\nSloven\u010dina\nSloven\u0161\u010dina\n\u0421\u0440\u043f\u0441\u043a\u0438 / Srpski\nSrpskohrvatski / \u0421\u0440\u043f\u0441\u043a\u043e\u0445\u0440\u0432\u0430\u0442\u0441\u043a\u0438\nSuomi\nSvenska\nKiswahili\n\u0ba4\u0bae\u0bbf\u0bb4\u0bcd\n\u0422\u0430\u0442\u0430\u0440\u0447\u0430 / Tatar\u00e7a\n\u0c24\u0c46\u0c32\u0c41\u0c17\u0c41\n\u0e20\u0e32\u0e29\u0e32\u0e44\u0e17\u0e22\n\u0422\u043e\u04b7\u0438\u043a\u04e3\n\u062a\u06c6\u0631\u06a9\u062c\u0647\nT\u00fcrk\u00e7e\n\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430\n\u0627\u0631\u062f\u0648\nTi\u1ebfng Vi\u1ec7t\nWinaray\n\u4e2d\u6587\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\n\u7cb5\u8a9e\n Search\n Read Wikipedia in your language \nWikipedia is hosted by the Wikimedia Foundation, a non-profit organization that also hosts a range of other projects.\nYou can support our work with a donation.\nDownload the Wikipedia app\n\nSave your favorite articles to read offline, sync your reading lists across devices and customize your reading experience with the official Wikipedia app. Learn more\n\nGoogle Play Store\nApple App Store\n \nCommons\nFree media collection\n \nWikivoyage\nFree travel guide\n \nWiktionary\nFree dictionary\n \nWikibooks\nFree textbooks\n \nWikidata\nFree knowledge base\n \nWikiversity\nFree learning resources\n \nWikiquote\nFree quote compendium\n \nMediaWiki\nFree & open wiki software\n \nWikisource\nFree content library\n \nWikispecies\nFree species directory\n \nWikifunctions\nFree function library\n \nMeta-Wiki\nCommunity coordination & documentation\n\nThis page is available under the Creative Commons Attribution-ShareAlike License Terms of Us",
+      "url": "https://www.wikipedia.org/",
+      "error": null,
+      "duration_s": 3.7476355999997395
+    },
+    "telemetry": {
+      "cursor_seen": true,
+      "last_label": "#open Open Wikipedia",
+      "ripple_count": 0
+    },
+    "confirm_prompts": [],
+    "ws_events": [
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "Open Wikipedia"
+      },
+      {
+        "type": "status",
+        "status": "thinking",
+        "goal": "Open Wikipedia"
+      },
+      {
+        "type": "plan",
+        "steps": [
+          {
+            "step": 1,
+            "task": "Open Wikipedia",
+            "tool": "browser_automation"
+          }
+        ],
+        "intent": ""
+      },
+      {
+        "type": "action_log",
+        "entry": {
+          "step": 1,
+          "action": "open",
+          "target": "https://www.wikipedia.org",
+          "tool": "browser_automation",
+          "result": "ok",
+          "duration_ms": 1678.59,
+          "timestamp": "2026-12-25T07:15:53.237528+00:00"
+        }
+      },
+      {
+        "type": "completed",
+        "result": {
+          "ok": true,
+          "status": "COMPLETED",
+          "plan": {
+            "metadata": {
+              "version": "1.0",
+              "generated_at": "2026-12-25T07:15:51.558113Z",
+              "planner_model": "qwen2.5:3b",
+              "execution_mode": "ASSISTED",
+              "session_id": "5de25079-f606-400c-bcc7-113365b611dd"
+            },
+            "workflow_spec": "Open Wikipedia",
+            "tasks": [
+              {
+                "task_id": "316d4f73-825b-4410-a960-fdb03130d482",
+                "parent_task_id": null,
+                "workflow_id": "5de25079-f606-400c-bcc7-113365b611dd",
+                "task_name": "Open Wikipedia",
+                "description": "Open Wikipedia in a new tab",
+                "task_type": "LEAF",
+                "assigned_agent": "WorkerAgent",
+                "required_tool": "browser_automation",
+                "category": "BROWSER",
+                "priority": "MEDIUM",
+                "dependencies": [],
+                "preconditions": [],
+                "permissions": [],
+                "risk_level": "LOW",
+                "expected_output": "Step verified cleanly",
+                "artifact_location": null,
+                "success_criteria": [
+                  "Postcondition verified"
+                ],
+                "failure_criteria": [
+                  "Postcondition failed"
+                ],
+                "estimated_duration_seconds": null,
+                "status": "CREATED",
+                "retry_count": 0,
+                "created_at": "2026-12-25T07:15:51.558242Z",
+                "started_at": null,
+                "finished_at": null,
+                "rollback_info": null,
+                "execution_logs": [],
+                "artifacts_produced": [],
+                "current_attempt_id": null,
+                "attempt_history": [],
+                "inputs": {
+                  "action": "open",
+                  "url": "https://www.wikipedia.org"
+                }
+              }
+            ],
+            "dependency_graph": {
+              "316d4f73-825b-4410-a960-fdb03130d482": []
+            },
+            "estimated_time_seconds": 15,
+            "risks": [],
+            "required_permissions": [
+              "BROWSER_ACCESS"
+            ],
+            "expected_outputs": [],
+            "confidence_score": 0.9,
+            "execution_summary": "Open Wikipedia",
+            "parallel_groups": []
+          },
+          "clarification": null,
+          "scope_decision": null,
+          "completed_steps": [
+            {
+              "task": "Open Wikipedia",
+              "tool": "browser_automation",
+              "url": "https://www.wikipedia.org/",
+              "ok": true
+            }
+          ],
+          "action_log": [
+            {
+              "step": 1,
+              "action": "open",
+              "target": "https://www.wikipedia.org",
+              "tool": "browser_automation",
+              "result": "ok",
+              "duration_ms": 1678.59,
+              "timestamp": "2026-12-25T07:15:53.237528+00:00"
+            }
+          ],
+          "safety_blocked_task": null,
+          "replan_count": 0,
+          "stop_halt_ms": null,
+          "context_memory_ms": 0.4,
+          "extracted_text": "Wikipedia\nThe Free Encyclopedia\nEnglish\n7,275,000+ articles\n\u65e5\u672c\u8a9e\n1,532,000+ \u8a18\u4e8b\nDeutsch\n3.171.000+ Artikel\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\n2\u00a0134\u00a0000+ \u0441\u0442\u0430\u0442\u0435\u0439\nFran\u00e7ais\n2\u202f793\u202f000+ articles\n\u4e2d\u6587\n1,569,000+ \u6761\u76ee / \u689d\u76ee\nEspa\u00f1ol\n2.155.000+ art\u00edculos\nItaliano\n1.999.000+ voci\n\u0641\u0627\u0631\u0633\u06cc\n\u06f1\u066c\u06f1\u06f2\u06f2\u066c\u06f0\u06f0\u06f0+ \u0645\u0642\u0627\u0644\u0647\nPolski\n1\u00a0717\u00a0000+ hase\u0142\nSearch Wikipedia\nEN\nAfrikaans\nShqip\n\u0627\u0644\u0639\u0631\u0628\u064a\u0629\nAsturianu\nAz\u0259rbaycanca\n\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438\n\u95a9\u5357\u8a9e / B\u00e2n-l\u00e2m-g\u00fa\n\u09ac\u09be\u0982\u09b2\u09be\n\u0411\u0435\u043b\u0430\u0440\u0443\u0441\u043a\u0430\u044f\nCatal\u00e0\n\u010ce\u0161tina\nCymraeg\nDansk\nDeutsch\nEesti\n\u0395\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac\nEnglish\nEspa\u00f1ol\nEsperanto\nEuskara\n\u0641\u0627\u0631\u0633\u06cc\nFran\u00e7ais\nGalego\n\ud55c\uad6d\uc5b4\nHausa\n\u0540\u0561\u0575\u0565\u0580\u0565\u0576\n\u0939\u093f\u0928\u094d\u0926\u0940\nHrvatski\nBahasa Indonesia\nItaliano\n\u05e2\u05d1\u05e8\u05d9\u05ea\n\u10e5\u10d0\u10e0\u10d7\u10e3\u10da\u10d8\nLadin\nLatina\nLatvie\u0161u\nLietuvi\u0173\nMagyar\n\u041c\u0430\u043a\u0435\u0434\u043e\u043d\u0441\u043a\u0438\nMalagasy\n\u092e\u0930\u093e\u0920\u0940\n\u0645\u0635\u0631\u0649\nBahasa Melayu\nBahaso Minangkabau\n\u1019\u103c\u1014\u103a\u1019\u102c\u1018\u102c\u101e\u102c\nNederlands\n\u65e5\u672c\u8a9e\nNorsk (bokm\u00e5l)\nNorsk (nynorsk)\n\u041d\u043e\u0445\u0447\u0438\u0439\u043d\nO\u02bbzbekcha / \u040e\u0437\u0431\u0435\u043a\u0447\u0430\nPolski\nPortugu\u00eas\n\u049a\u0430\u0437\u0430\u049b\u0448\u0430 / Qazaq\u015fa / \u0642\u0627\u0632\u0627\u0642\u0634\u0627\nRom\u00e2n\u0103\nSimple English\nSinugboanong Binisaya\nSloven\u010dina\nSloven\u0161\u010dina\n\u0421\u0440\u043f\u0441\u043a\u0438 / Srpski\nSrpskohrvatski / \u0421\u0440\u043f\u0441\u043a\u043e\u0445\u0440\u0432\u0430\u0442\u0441\u043a\u0438\nSuomi\nSvenska\nKiswahili\n\u0ba4\u0bae\u0bbf\u0bb4\u0bcd\n\u0422\u0430\u0442\u0430\u0440\u0447\u0430 / Tatar\u00e7a\n\u0c24\u0c46\u0c32\u0c41\u0c17\u0c41\n\u0e20\u0e32\u0e29\u0e32\u0e44\u0e17\u0e22\n\u0422\u043e\u04b7\u0438\u043a\u04e3\n\u062a\u06c6\u0631\u06a9\u062c\u0647\nT\u00fcrk\u00e7e\n\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430\n\u0627\u0631\u062f\u0648\nTi\u1ebfng Vi\u1ec7t\nWinaray\n\u4e2d\u6587\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\n\u7cb5\u8a9e\n Search\n Read Wikipedia in your language \nWikipedia is hosted by the Wikimedia Foundation, a non-profit organization that also hosts a range of other projects.\nYou can support our work with a donation.\nDownload the Wikipedia app\n\nSave your favorite articles to read offline, sync your reading lists across devices and customize your reading experience with the official Wikipedia app. Learn more\n\nGoogle Play Store\nApple App Store\n \nCommons\nFree media collection\n \nWikivoyage\nFree travel guide\n \nWiktionary\nFree dictionary\n \nWikibooks\nFree textbooks\n \nWikidata\nFree knowledge base\n \nWikiversity\nFree learning resources\n \nWikiquote\nFree quote compendium\n \nMediaWiki\nFree & open wiki software\n \nWikisource\nFree content library\n \nWikispecies\nFree species directory\n \nWikifunctions\nFree function library\n \nMeta-Wiki\nCommunity coordination & documentation\n\nThis page is available under the Creative Commons Attribution-ShareAlike License Terms of Us",
+          "url": "https://www.wikipedia.org/",
+          "error": null,
+          "duration_s": 3.7476355999997395
+        }
+      }
+    ],
+    "url": "https://www.wikipedia.org/",
+    "title": "Wikipedia",
+    "tab_count": 1
+  }
+]
